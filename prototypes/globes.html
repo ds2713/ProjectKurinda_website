@@ -113,7 +113,7 @@ footer a{color:inherit}
   </div>
 </section>
 
-<footer>Coastlines: Natural Earth 1:50m (public domain). The ISU 2025 pin sits in the middle of South Korea until the host city is confirmed.</footer>
+<footer>Coastlines: Natural Earth 1:50m (public domain). ISU 2025 was held in Seoul.</footer>
 </div>
 
 <script src="../assets/data/world-50m.js"></script>
@@ -148,7 +148,7 @@ function landPath(V){const P=new Path2D();for(const r of RINGS){const pts=[];let
   if(!any)continue;P.moveTo(pts[0],pts[1]);for(let k=2;k<pts.length;k+=2)P.lineTo(pts[k],pts[k+1])}return P}
 function front(V,pts,off){const F=new Path2D();let pen=false;for(const q of pts){let[X,Y,z,x,y]=V.P(q[0],q[1],q[2]);if(z>=0||x*x+y*y>1){if(off){const o=off(z);X+=o[0];Y+=o[1]}pen?F.lineTo(X,Y):F.moveTo(X,Y);pen=true}else pen=false}return F}
 function arcPts(a,b,lift){const A=xyz(a[1],a[0]),C=xyz(b[1],b[0]),om=Math.acos(A[0]*C[0]+A[1]*C[1]+A[2]*C[2]);return Array.from({length:81},(_,k)=>{const t=k/80,s1=Math.sin((1-t)*om)/Math.sin(om),s2=Math.sin(t*om)/Math.sin(om),hh=1+lift*Math.sin(Math.PI*t);return[0,1,2].map(d=>(s1*A[d]+s2*C[d])*hh)})}
-const VEN=[{t:'ISU 2025',l:'Korea',ll:[36.4,127.8],side:1},{t:'IAC 2025',l:'Sydney',ll:[-33.87,151.21],side:1},{t:'IAC 2026',l:'Antalya',ll:[36.89,30.71],side:-1},{t:'Rwanda',l:'first case study',ll:[-1.95,29.9],side:-1,home:true}];
+const VEN=[{t:'ISU 2025',l:'Korea',ll:[37.5665,126.978],side:1},{t:'IAC 2025',l:'Sydney',ll:[-33.87,151.21],side:1},{t:'IAC 2026',l:'Antalya',ll:[36.89,30.71],side:-1},{t:'Rwanda',l:'first case study',ll:[-1.95,29.9],side:-1,home:true}];
 const ROUTE=[arcPts(VEN[0].ll,VEN[1].ll,.06),arcPts(VEN[1].ll,VEN[2].ll,.1)];
 
 // painted sphere texture, as the orthographic view of the globe

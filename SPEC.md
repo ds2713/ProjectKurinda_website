@@ -12,7 +12,7 @@ Nav, in camera order: Our work, Our plan, Our team, Work with us (shows info@kur
 
 0. Orbit: one-line mission statement saying who we are and what we ask of partners. TODO: wording and the specific ask.
 1. Earth: where we met and where the research went, as a route with each stop linking its paper:
-   - ISU Space Studies Program 2025, Republic of Korea (team project; case studies in Rwanda and Korea; ISU-paper-summary-2025.pdf)
+   - ISU Space Studies Program 2025, Seoul, Republic of Korea (team project; case studies in Rwanda and Korea; ISU-paper-summary-2025.pdf)
    - 76th IAC, Sydney, 29 Sep-3 Oct 2025 (the ISU team paper, about 45 authors; IAC-paper-2025.pdf)
    - 77th IAC, Antalya, Turkey, 5-9 Oct 2026 (Kurinda's own paper, 7 authors; IAC-paper-2026.pdf)
    Satellites on orbit lines. No team locations here (they belong to Our team).
