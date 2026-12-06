@@ -8,7 +8,7 @@ Sources: RSA overview (1 Dec 2026), STFC application, IAC 2025 and 2026 papers (
 ## Structure
 One page, one fixed scene. The camera zooms in from orbit to the sensors on the ground (Our work), then back out (Our plan, Our team, Work with us).
 Scroll, Next/Back, arrow keys or the nav move it. An altitude readout falls to 0 m at the sensors, then climbs again on the way out.
-Chosen: the zoom flow in prototypes/zoom-flow.html. The text cards scroll over a pinned scene; each stop holds still, then the camera moves on. Each view is drawn once as a card picture and the camera scales between them around a shared point (Rwanda, or the catchment), cross-fading where one picture gives way to the next: small globe, globe, Africa, East Africa, Rwanda, catchment, then back out through Rwanda to the UK-Rwanda map and the world map. Only small live parts (satellites, tracks, clouds, nodes) are redrawn each frame.
+Chosen: the zoom flow in prototypes/zoom-flow.html, but stepped like the Stage 0 prototypes, not tied to scroll position. One wheel notch, swipe, key press or click moves exactly one stop: the camera flies there in a timed move (about 1.2 to 1.6 s) and catches on the stop. Input during a move, and trackpad momentum after it, is ignored, so one flick never skips a stop. The old stop's paper card peels off and the new one is taped on. A card taller than the space scrolls inside itself first. Each view is drawn once as a card picture and the camera scales between them around a shared point (Rwanda, or the catchment), cross-fading where one picture gives way to the next: small globe, globe, Africa, East Africa, Rwanda, catchment, then back out through Rwanda to the UK-Rwanda map and the world map. Only small live parts (satellites, tracks, clouds, nodes) are redrawn each frame.
 Nav, in camera order: Our work, Our plan, Our team, Work with us (shows info@kurinda.space). Our work opens a small menu: its stops, plus "Papers and hardware". One idea and one short paragraph per stop; depth goes behind links (papers, PCB repo), not extra pages.
 
 0. Orbit: one-line mission statement saying who we are and what we ask of partners. TODO: wording and the specific ask.
@@ -20,7 +20,7 @@ Nav, in camera order: Our work, Our plan, Our team, Work with us (shows info@kur
    Next: Dec 2026 spec, Jan 2027 modular V1.5, Feb V2 and ground station, Mar testing at Magdrive (Harwell, UK) and open release, then field-trial planning in Rwanda. Partners placeholder ("Partnerships in progress").
 5. Our team (zoom out): world map marking where each team member is based, with team cards.
 6. Work with us: world map gently shading regions with the same gap (floods and landslides faster than satellite revisits). Data must come from a cited published dataset or our papers. Calm shading only: no pings or alert-like motion. Worded as "places with the same gap", not expansion plans. Final CTA: email info@kurinda.space.
-Footer: "Papers and hardware" (the three PDFs and the PCB repo), contact, data credits.
+Footer: "Papers and hardware" (the three PDFs and the PCB repo), contact, data credits. One step past stop 6 it slides up as a paper sheet; the nav menu also opens it. Without JavaScript, the cards and footer read as an ordinary long page.
 
 ## Look
 Chosen: direction 04, cardboard contour, kept simple. Reference pages: prototypes/zoom-flow.html (structure, motion, drawing code) and prototypes/full-page.html (the same look as a long scroll; text fallback layout).
