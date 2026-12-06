@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kurinda mood board: four analog directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=IBM+Plex+Mono:wght@400;500&family=Oswald:wght@500;700&family=Source+Serif+4:ital,wght@0,400;0,700;1,400&family=Jost:wght@400;700;800&family=Stardos+Stencil:wght@400;700&family=Courier+Prime&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#d6ccb9;color:#2a2118;font:16px/1.5 "Source Serif 4",Georgia,serif}
+a{color:inherit}
+.wrap{max-width:1280px;margin:0 auto;padding:0 16px}
+header.board{padding:28px 0 8px}
+header.board img{height:64px;mix-blend-mode:multiply;display:block;margin-bottom:12px}
+header.board h1{font:700 clamp(30px,5vw,52px)/1.02 "Cormorant Garamond",Georgia,serif;margin:0 0 .3em}
+header.board p{max-width:64ch;margin:.4em 0}
+section.dir{margin:28px auto;padding:18px;display:grid;gap:22px;grid-template-columns:minmax(0,1fr);border-radius:2px;box-shadow:0 2px 0 rgba(0,0,0,.08),0 18px 40px -24px rgba(40,25,10,.55)}
+@media(min-width:900px){section.dir{grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);padding:28px;align-items:start}}
+canvas{display:block;width:100%;height:auto}
+.info h2{margin:0;line-height:1}
+.info .no{font:500 13px/1 "IBM Plex Mono",Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;opacity:.7}
+.info h3{font:500 12px/1 "IBM Plex Mono",Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;margin:18px 0 6px;opacity:.75}
+.info p{margin:.35em 0}
+.sw{display:flex;flex-wrap:wrap;gap:6px}
+.sw span{width:58px;font:10px/1.3 "IBM Plex Mono",Consolas,monospace}
+.sw span i{display:block;height:34px;margin-bottom:3px;border:1px solid rgba(0,0,0,.18)}
+.spec{border-top:1px solid currentColor;border-bottom:1px solid currentColor;padding:10px 0;margin-top:6px}
+.spec .big{font-size:30px;line-height:1.05}
+.spec .small{font-size:14px;margin-top:6px}
+ul.refs{margin:0;padding-left:18px;font-size:14px}
+/* 1 survey */
+#survey{background:#efe6d2}
+#survey h2{font:700 40px/1 "Cormorant Garamond",Georgia,serif}
+#survey .spec .big{font:italic 500 32px/1.05 "Cormorant Garamond",Georgia,serif}
+#survey .spec .small{font:400 13px/1.5 "IBM Plex Mono",Consolas,monospace}
+/* 2 bulletin */
+#bulletin{background:#ebe5d6}
+#bulletin h2{font:700 38px/1 Oswald,"Arial Narrow",Impact,sans-serif;text-transform:uppercase;letter-spacing:.01em}
+#bulletin .spec .big{font:700 34px/1 Oswald,"Arial Narrow",Impact,sans-serif;text-transform:uppercase}
+.paper{background:#f1ecdf;padding:14px 16px 18px;box-shadow:inset 0 0 0 1px #cfc6b2}
+.mast{display:flex;justify-content:space-between;align-items:end;gap:8px;border-bottom:4px double #1f1a16;padding-bottom:6px;font:500 11px/1.2 "IBM Plex Mono",Consolas,monospace;text-transform:uppercase;letter-spacing:.06em}
+.mast b{font:700 clamp(20px,3.6vw,38px)/.9 Oswald,"Arial Narrow",Impact,sans-serif;letter-spacing:.02em}
+.head{font:700 clamp(26px,4.4vw,44px)/.98 Oswald,"Arial Narrow",Impact,sans-serif;text-transform:uppercase;margin:12px 0 6px}
+.deck{font:italic 400 17px/1.35 "Source Serif 4",Georgia,serif;margin:0 0 10px}
+.cols{columns:1;column-gap:18px;column-rule:1px solid #bdb39d;font-size:14px;line-height:1.45;margin-top:10px}
+@media(min-width:620px){.cols{columns:2}}
+.cols p{margin:0 0 .6em}
+.cols p:first-child::first-letter{float:left;font:700 46px/.8 Oswald,Impact,sans-serif;margin:4px 6px 0 0}
+.cap{font:500 11px/1.4 "IBM Plex Mono",Consolas,monospace;margin-top:4px;border-bottom:1px solid #1f1a16;padding-bottom:6px}
+/* 3 poster */
+#poster{background:#1f2b2d;color:#efe2c4}
+#poster h2{font:800 40px/1 Jost,Futura,"Century Gothic","Trebuchet MS",sans-serif;text-transform:uppercase;letter-spacing:.08em}
+#poster .spec .big{font:800 34px/1 Jost,Futura,"Century Gothic","Trebuchet MS",sans-serif;text-transform:uppercase;letter-spacing:.06em}
+#poster .spec .small{font:400 15px/1.5 Jost,Futura,"Century Gothic",sans-serif}
+#poster .art{max-width:620px;width:100%;justify-self:center}
+/* 4 cardboard */
+#cardboard{background:#b88f63}
+#cardboard .info{background:#f3ead7;padding:18px 18px 20px;transform:rotate(-.4deg);box-shadow:2px 4px 10px rgba(40,25,10,.35);position:relative}
+#cardboard .info::before{content:"";position:absolute;top:-10px;left:40%;width:90px;height:22px;background:rgba(236,226,196,.85);transform:rotate(3deg);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+#cardboard h2{font:700 40px/1 "Stardos Stencil","Courier New",monospace;text-transform:uppercase}
+#cardboard .spec .big{font:700 34px/1 "Stardos Stencil","Courier New",monospace;text-transform:uppercase}
+#cardboard .spec .small{font:400 14px/1.5 "Courier Prime","Courier New",monospace}
+footer{font-size:13px;padding:10px 0 40px;max-width:80ch}
+.note{font:500 12px/1.4 "IBM Plex Mono",Consolas,monospace;opacity:.75}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="board">
+  <img src="../assets/img/kurinda-logo.jpg" alt="Kurinda">
+  <h1>Four analog directions, one real landscape</h1>
+  <p>Every panel draws the same thing: Rwanda's real relief, from elevation data, not a stock picture. Only the print technique changes. Pick the one that feels like Kurinda, or the parts of two.</p>
+  <p class="note">Fonts load from Google Fonts. Offline you will see fallback fonts. Nothing here is final copy.</p>
+</header>
+
+<section class="dir" id="survey">
+  <div class="art"><canvas id="cv-survey" aria-label="Shaded relief survey map of Rwanda with contour lines"></canvas></div>
+  <div class="info">
+    <div class="no">Direction 01</div>
+    <h2>Survey sheet</h2>
+    <p>A hand-finished survey map: warm paper, earth tints, long shadows off the hills, brown contour ink, italic place names. Quiet authority, like a field office drawing.</p>
+    <h3>Across the arc</h3>
+    <p>Orbit: a printed hemisphere with graticule and orbit lines in ink. Ground: a large-scale sheet with the sensor nodes in the legend, as survey marks.</p>
+    <h3>Watch out</h3>
+    <p>Can tip into academic and busy on a phone. Needs strict restraint with labels.</p>
+    <h3>Palette</h3>
+    <div class="sw" data-sw="#efe6d2 paper,#d9c99c tan,#bf9770 clay,#a47a5a umber,#6b4426 contour,#3c5f6b lake ink,#2f6d9c logo blue,#e3b62c logo yellow,#5f8a3a logo green"></div>
+    <h3>Type</h3>
+    <div class="spec"><div class="big">Satellites revisit every few days. Floods move in hours.</div><div class="small">Cormorant Garamond for names and headlines · IBM Plex Mono for data, coordinates and captions</div></div>
+    <h3>References</h3>
+    <ul class="refs"><li><a href="https://www.thisiscolossal.com/2019/01/maps-by-scott-reinhard/">Scott Reinhard, relief-shaded survey maps</a></li><li>Swiss and USGS shaded-relief sheets</li></ul>
+  </div>
+</section>
+
+<section class="dir" id="bulletin">
+  <div class="art paper">
+    <div class="mast"><span>No. 1 · Dec 2026</span><b>Kurinda Field Bulletin</b><span>Ground notes</span></div>
+    <div class="head">Satellites revisit every few days. Floods and landslides move in hours.</div>
+    <p class="deck">A low-cost, open-source ground sensor, target under $80 a node, built to fill that gap and feed the systems already in use.</p>
+    <canvas id="cv-bulletin" aria-label="Halftone relief map of Rwanda"></canvas>
+    <div class="cap">Fig. 1. Rwanda in relief, two-ink halftone. Rwanda is the first case study.</div>
+    <div class="cols">
+      <p>Radar satellites see through cloud, but they pass over any one valley only every few days. A flash flood or a slope failure can start and finish in between.</p>
+      <p>Kurinda's sensor measures soil moisture, ground movement, temperature and humidity where it happens, and is designed to hand that data to existing systems.</p>
+      <p>The team met at the ISU Space Studies Program in 2025, presented at the IAC in Sydney that year, and returns with its own paper in Antalya in 2026.</p>
+    </div>
+  </div>
+  <div class="info">
+    <div class="no">Direction 02</div>
+    <h2>Field bulletin</h2>
+    <p>A two-ink broadsheet: condensed headlines, a drop cap, column rules and halftone dots. Every stop on the page is an edition. Punchy where it matters, like Practical Action, without the menus.</p>
+    <h3>Across the arc</h3>
+    <p>Orbit: the front page with the globe as a halftone plate. Ground: real sensor photos turn into halftones too, so desk photos look deliberate.</p>
+    <h3>Watch out</h3>
+    <p>Text-heavy by nature. We must keep one idea per stop, not a full newspaper.</p>
+    <h3>Palette</h3>
+    <div class="sw" data-sw="#f1ecdf newsprint,#1f1a16 ink,#bdb39d rule,#f2cf4a spot yellow,#2f6d9c spot blue,#5f8a3a logo green"></div>
+    <h3>Type</h3>
+    <div class="spec"><div class="big">The gap between passes</div><div class="small">Oswald for headlines · Source Serif 4 for body text and decks</div></div>
+    <h3>References</h3>
+    <ul class="refs"><li>Analog newspaper design, two-colour print</li><li><a href="https://practicalaction.org/">Practical Action</a> (punchy, simple)</li></ul>
+  </div>
+</section>
+
+<section class="dir" id="poster">
+  <div class="art"><canvas id="cv-poster" aria-label="Poster: Rwanda's hills seen from the south at dawn, with a satellite crossing the sky"></canvas></div>
+  <div class="info">
+    <div class="no">Direction 03</div>
+    <h2>Expedition poster</h2>
+    <p>A travel poster from the future: flat posterised layers of real terrain seen at eye level, dawn sky, a satellite crossing it, heavy grain. Each stop is a poster in one series.</p>
+    <h3>Across the arc</h3>
+    <p>Orbit: a satellite over Earth's limb. Ground: one valley at eye level. The layers can drift at different speeds as you scroll, for depth (off for reduced motion).</p>
+    <h3>Watch out</h3>
+    <p>Little room for words, and every stop needs its own illustration. The most work of the four.</p>
+    <h3>Palette</h3>
+    <div class="sw" data-sw="#213a40 night teal,#e7c27c dawn,#7f8a4a olive,#b09155 ochre,#c06a3e terracotta,#62382d shadow,#efe2c4 cream,#2f6d9c logo blue,#f2c230 logo yellow"></div>
+    <h3>Type</h3>
+    <div class="spec"><div class="big">Between the passes</div><div class="small">Jost (geometric, Futura-like) for titles and body</div></div>
+    <h3>References</h3>
+    <ul class="refs"><li><a href="https://www.jpl.nasa.gov/galleries/visions-of-the-future/">NASA JPL, Visions of the Future</a></li><li>WPA national park posters</li></ul>
+  </div>
+</section>
+
+<section class="dir" id="cardboard">
+  <div class="art"><canvas id="cv-cardboard" aria-label="Rwanda's relief as stacked cardboard contour layers"></canvas></div>
+  <div class="info">
+    <div class="no">Direction 04</div>
+    <h2>Cardboard contour</h2>
+    <p>Rwanda cut from stacked card, one sheet per 250 m of height, sitting on a board with real shadows. It reads as handmade, and it can become a real object.</p>
+    <h3>Build it for real</h3>
+    <p id="phys">Calculating…</p>
+    <h3>Across the arc</h3>
+    <p>Orbit: a card globe with wire orbits. Ground: one valley cut at a larger scale, with the sensor as a small model. Photograph the physical version and swap it in later.</p>
+    <h3>Watch out</h3>
+    <p>Can look like a school project if the cuts are sloppy. Text needs its own clean surface (labels on paper tags).</p>
+    <h3>Palette</h3>
+    <div class="sw" data-sw="#8f6b47 board,#c9a27a kraft,#e3c9a0 cut edge,#f3ead7 tag paper,#4f7f96 painted lake,#e3b62c pin,#2a2118 pencil"></div>
+    <h3>Type</h3>
+    <div class="spec"><div class="big">Ground truth</div><div class="small">Stardos Stencil for titles · Courier Prime for labels, like a typed tag</div></div>
+    <h3>References</h3>
+    <ul class="refs"><li><a href="https://www.behance.net/gallery/134366229/Samsung-Small-World-Cardboard-Animation">Samsung "Small World" cardboard animation</a></li><li>Architects' contour site models</li></ul>
+  </div>
+</section>
+
+<footer>
+  Elevation: Terrain Tiles on AWS Open Data, built from SRTM (NASA/USGS), ETOPO1 and other sources (<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">attribution</a>). Borders: Natural Earth (public domain). Lakes are found from flat areas in the data, so they are approximate. Place names are for orientation only.
+</footer>
+</div>
+
+<script src="../assets/data/world-50m.js"></script>
+<script>
+(async function(){
+'use strict';
+const Z=9,TX0=297,TX1=299,TY0=257,TY1=260,NW=256*2**Z,CS=305.6;
+const B={w:28.84,e:30.93,n:-1.0,s:-2.9};
+const mx=lon=>(lon+180)/360*NW-TX0*256;
+const my=lat=>{const s=Math.sin(lat*Math.PI/180);return(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*NW-TY0*256};
+const PLACES={kigali:[-1.9441,30.0619],kivu:[-2.0,29.18],karisimbi:[-1.5075,29.4458],nyungwe:[-2.47,29.24],akagera:[-1.85,30.68]};
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const tick=()=>new Promise(r=>requestAnimationFrame(()=>r()));
+
+// swatches
+document.querySelectorAll('[data-sw]').forEach(el=>{el.innerHTML=el.dataset.sw.split(',').map(s=>{const[h,...n]=s.trim().split(' ');return`<span><i style="background:${h}"></i>${n.join(' ')}<br>${h}</span>`}).join('')});
+
+// ---------- terrain ----------
+const T0=mk((TX1-TX0+1)*256,(TY1-TY0+1)*256),tg=T0.getContext('2d',{willReadFrequently:true});
+const jobs=[];
+for(let x=TX0;x<=TX1;x++)for(let y=TY0;y<=TY1;y++)jobs.push(new Promise((ok,no)=>{const i=new Image();i.onload=()=>{tg.drawImage(i,(x-TX0)*256,(y-TY0)*256);ok()};i.onerror=()=>no(i.src);i.src=`../assets/data/terrain-rwanda/${Z}_${x}_${y}.png`}));
+try{await Promise.all(jobs)}catch(e){document.querySelector('header.board').insertAdjacentHTML('beforeend','<p><b>Terrain tiles did not load. Open this page through the local server (http://localhost:8080/prototypes/moodboard.html).</b></p>');return}
+const X0=Math.floor(mx(B.w)),Y0=Math.floor(my(B.n)),w=Math.ceil(mx(B.e))-X0,h=Math.ceil(my(B.s))-Y0;
+const raw=tg.getImageData(X0,Y0,w,h).data,E=new Float32Array(w*h);
+for(let i=0;i<w*h;i++)E[i]=raw[i*4]*256+raw[i*4+1]+raw[i*4+2]/256-32768;
+
+function blur(F,r,n){let a=F.slice(),b=new Float32Array(w*h);for(let it=0;it<n;it++){
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0,c=0;for(let d=-r;d<=r;d++){const xx=x+d;if(xx>=0&&xx<w){s+=a[y*w+xx];c++}}b[y*w+x]=s/c}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0,c=0;for(let d=-r;d<=r;d++){const yy=y+d;if(yy>=0&&yy<h){s+=b[yy*w+x];c++}}a[y*w+x]=s/c}}return a}
+const S=blur(E,1,2),S2=blur(E,2,3);
+// lakes: flat patches (SRTM water is flattened)
+const water=new Uint8Array(w*h);
+for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){let lo=1e9,hi=-1e9;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const v=E[(y+dy)*w+x+dx];if(v<lo)lo=v;if(v>hi)hi=v}if(hi-lo<.6)for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)water[(y+dy)*w+x+dx]=1}
+function shade(az,alt,ex,F=S){const o=new Float32Array(w*h),a=az*Math.PI/180,l=alt*Math.PI/180,lx=Math.sin(a)*Math.cos(l),ly=-Math.cos(a)*Math.cos(l),lz=Math.sin(l);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const xl=Math.max(0,x-1),xr=Math.min(w-1,x+1),yu=Math.max(0,y-1),yd=Math.min(h-1,y+1);
+    const p=(F[y*w+xr]-F[y*w+xl])/((xr-xl)*CS)*ex,q=(F[yd*w+x]-F[yu*w+x])/((yd-yu)*CS)*ex,n=Math.hypot(p,q,1);o[y*w+x]=Math.max(0,(-p*lx-q*ly+lz)/n)}return o}
+function cast(az,alt,ex){const o=new Float32Array(w*h),a=az*Math.PI/180,dx=Math.sin(a),dy=-Math.cos(a),rise=Math.tan(alt*Math.PI/180)*CS/ex;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const e0=S[y*w+x];for(let s=1;s<60;s++){const xx=Math.round(x+dx*s),yy=Math.round(y+dy*s);if(xx<0||yy<0||xx>=w||yy>=h)break;if(S[yy*w+xx]-e0>s*rise){o[y*w+x]=1;break}}}
+  return blur(o,1,1)}
+// Rwanda outline in grid coords
+const rw=new Path2D(),rwPts=[];
+(function(){const t=window.WORLD;if(!t)return;const[sx,sy]=t.transform.scale,[tx,ty]=t.transform.translate;
+  const arc=i=>{let x=0,y=0;const a=t.arcs[i<0?~i:i].map(([u,v])=>{x+=u;y+=v;return[x*sx+tx,y*sy+ty]});return i<0?a.reverse():a};
+  const g=t.objects.countries.geometries.find(g=>g.id==='646');const polys=g.type==='Polygon'?[g.arcs]:g.arcs;
+  polys.forEach(p=>p.forEach(ring=>{const pts=[];ring.forEach(i=>{const a=arc(i);pts.push(...(pts.length?a.slice(1):a))});
+    pts.forEach(([lo,la],j)=>{rwPts.push([lo,la]);j?rw.lineTo(mx(lo)-X0,my(la)-Y0):rw.moveTo(mx(lo)-X0,my(la)-Y0)});rw.closePath()}))})();
+const inR=new Uint8Array(w*h);
+{const c=mk(w,h),g=c.getContext('2d',{willReadFrequently:true});g.fill(rw);const d=g.getImageData(0,0,w,h).data;for(let i=0;i<w*h;i++)inR[i]=d[i*4+3]>127?1:0}
+const gp=([la,lo])=>[mx(lo)-X0,my(la)-Y0];
+
+function contours(F,levels,st){const P=levels.map(()=>new Path2D()),L0=levels[0],dL=levels[1]-levels[0];
+  for(let y=0;y+st<h;y+=st)for(let x=0;x+st<w;x+=st){const a=F[y*w+x],b=F[y*w+x+st],c=F[(y+st)*w+x+st],d=F[(y+st)*w+x];
+    let k0=Math.max(0,Math.ceil((Math.min(a,b,c,d)-L0)/dL)),k1=Math.min(levels.length-1,Math.floor((Math.max(a,b,c,d)-L0)/dL));
+    for(let k=k0;k<=k1;k++){const L=levels[k],p=[];
+      if((a>L)!==(b>L))p.push(x+st*(L-a)/(b-a),y);
+      if((b>L)!==(c>L))p.push(x+st,y+st*(L-b)/(c-b));
+      if((d>L)!==(c>L))p.push(x+st*(L-d)/(c-d),y+st);
+      if((a>L)!==(d>L))p.push(x,y+st*(L-a)/(d-a));
+      const Q=P[k];
+      if(p.length===4){Q.moveTo(p[0],p[1]);Q.lineTo(p[2],p[3])}
+      else if(p.length===8){if(a>L){Q.moveTo(p[0],p[1]);Q.lineTo(p[6],p[7]);Q.moveTo(p[2],p[3]);Q.lineTo(p[4],p[5])}else{Q.moveTo(p[0],p[1]);Q.lineTo(p[2],p[3]);Q.moveTo(p[4],p[5]);Q.lineTo(p[6],p[7])}}}}
+  return P}
+function ramp(stops,v){if(v<=stops[0][0])return stops[0][1];for(let i=1;i<stops.length;i++)if(v<=stops[i][0]){const[a,ca]=stops[i-1],[b,cb]=stops[i],t=(v-a)/(b-a);return ca.map((c,j)=>c+(cb[j]-c)*t)}return stops[stops.length-1][1]}
+function noise(n,seed,alpha,lo=0,hi=255){const c=mk(n,n),g=c.getContext('2d'),d=g.createImageData(n,n),r=rng(seed);for(let i=0;i<n*n;i++){const v=lo+r()*(hi-lo);d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=v;d.data[i*4+3]=alpha*255}g.putImageData(d,0,0);return c}
+function grain(ctx,W,H,alpha,seed,mode='multiply',lo=120){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation=mode;ctx.fillStyle=ctx.createPattern(noise(256,seed,alpha,lo),'repeat');ctx.fillRect(0,0,W,H);ctx.restore()}
+function prep(cv,aspect){const dpr=Math.min(2,window.devicePixelRatio||1);cv.style.aspectRatio=aspect;const W=Math.round(Math.min(1600,cv.clientWidth*dpr)),H=Math.round(W/aspect);cv.width=W;cv.height=H;return{ctx:cv.getContext('2d'),W,H}}
+function label(ctx,t,x,y,font,color,opts={}){ctx.save();ctx.font=font;ctx.fillStyle=color;ctx.textAlign=opts.align||'left';ctx.textBaseline='middle';if(opts.rot){ctx.translate(x,y);ctx.rotate(opts.rot);x=y=0}
+  if(opts.spacing)ctx.letterSpacing=opts.spacing;if(opts.halo){ctx.strokeStyle=opts.halo;ctx.lineWidth=opts.hw||3;ctx.lineJoin='round';ctx.strokeText(t,x,y)}ctx.fillText(t,x,y);ctx.restore()}
+
+// ---------- 1 survey sheet ----------
+let surveyRaster;
+function buildSurvey(){const sh=shade(315,30,3),fill=shade(30,55,2),cs=cast(315,16,3);
+  const st=[[900,'#a9a77c'],[1300,'#c4bd8c'],[1600,'#d9c99c'],[1900,'#d5b585'],[2300,'#bf9770'],[2800,'#a47a5a'],[3400,'#e9dfcb']].map(([v,c])=>[v,hex(c)]);
+  const c=mk(w,h),g=c.getContext('2d'),d=g.createImageData(w,h),p=d.data,pap=hex('#efe6d2'),lake=hex('#a9c0bb');
+  for(let i=0;i<w*h;i++){let col,l;if(water[i]){col=lake;l=1}else{col=ramp(st,E[i]);l=.5+.6*sh[i]+.1*fill[i]-.22*cs[i]}
+    const f=inR[i]?.08:.5;for(let j=0;j<3;j++)p[i*4+j]=Math.min(255,col[j]*l)*(1-f)+pap[j]*f;p[i*4+3]=255}
+  g.putImageData(d,0,0);surveyRaster={c,P:contours(S2,Array.from({length:20},(_,i)=>1000+i*200),1)}}
+function drawSurvey(){const m=34,{ctx,W,H}=prep(document.getElementById('cv-survey'),(w+2*m)/(h+2*m)),k=W/(w+2*m),u=W/1000;
+  ctx.fillStyle='#efe6d2';ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.translate(m*k,m*k);ctx.scale(k,k);ctx.imageSmoothingQuality='high';ctx.drawImage(surveyRaster.c,0,0);
+  ctx.save();ctx.clip(rw);surveyRaster.P.forEach((P,i)=>{const idx=(1000+i*200)%1000===0;ctx.strokeStyle=idx?'rgba(95,58,30,.6)':'rgba(107,68,38,.26)';ctx.lineWidth=(idx?1.3:.6)*u/k;ctx.stroke(P)});ctx.restore();
+  // graticule
+  ctx.strokeStyle='rgba(42,33,24,.28)';ctx.lineWidth=.8*u/k;ctx.beginPath();[29,29.5,30,30.5].forEach(lo=>{ctx.moveTo(mx(lo)-X0,0);ctx.lineTo(mx(lo)-X0,h)});[-1.5,-2,-2.5].forEach(la=>{ctx.moveTo(0,my(la)-Y0);ctx.lineTo(w,my(la)-Y0)});ctx.stroke();
+  ctx.setLineDash([7*u/k,3*u/k,1.5*u/k,3*u/k]);ctx.strokeStyle='#2a2118';ctx.lineWidth=1.6*u/k;ctx.stroke(rw);ctx.setLineDash([]);ctx.restore();
+  // neat line + ticks
+  const L=m*k,R=W-m*k,T=m*k,Bt=H-m*k;ctx.strokeStyle='#2a2118';ctx.lineWidth=2*u;ctx.strokeRect(L,T,R-L,Bt-T);ctx.lineWidth=.8*u;ctx.strokeRect(L-6*u,T-6*u,R-L+12*u,Bt-T+12*u);
+  const mono=`500 ${Math.max(9,11*u)}px "IBM Plex Mono",Consolas,monospace`,dms=v=>{const a=Math.abs(v),d=Math.floor(a),mm=Math.round((a-d)*60);return`${d}°${mm?String(mm).padStart(2,'0')+'′':''}`};
+  [29,29.5,30,30.5].forEach(lo=>{const x=L+(mx(lo)-X0)*k;label(ctx,dms(lo)+'E',x,T-16*u,mono,'#2a2118',{align:'center'});label(ctx,dms(lo)+'E',x,Bt+16*u,mono,'#2a2118',{align:'center'})});
+  [-1.5,-2,-2.5].forEach(la=>{const y=T+(my(la)-Y0)*k;label(ctx,dms(la)+'S',L-16*u,y,mono,'#2a2118',{align:'center',rot:-Math.PI/2});label(ctx,dms(la)+'S',R+16*u,y,mono,'#2a2118',{align:'center',rot:-Math.PI/2})});
+  const at=p=>{const[x,y]=gp(p);return[L+x*k,T+y*k]},it=s=>`italic 500 ${s*u}px "Cormorant Garamond",Georgia,serif`,halo='rgba(239,230,210,.85)';
+  let[x,y]=at(PLACES.kigali);ctx.fillStyle='#2a2118';ctx.beginPath();ctx.arc(x,y,4*u,0,7);ctx.fill();ctx.fillStyle='#efe6d2';ctx.beginPath();ctx.arc(x,y,1.6*u,0,7);ctx.fill();
+  label(ctx,'KIGALI',x+9*u,y-1*u,`700 ${17*u}px "Cormorant Garamond",Georgia,serif`,'#2a2118',{spacing:`${2*u}px`,halo,hw:4*u});
+  [x,y]=at(PLACES.karisimbi);ctx.fillStyle='#2a2118';ctx.beginPath();ctx.moveTo(x,y-5*u);ctx.lineTo(x+4.5*u,y+3*u);ctx.lineTo(x-4.5*u,y+3*u);ctx.fill();label(ctx,'Karisimbi',x+8*u,y,it(17),'#2a2118',{halo,hw:4*u});
+  [x,y]=at(PLACES.kivu);label(ctx,'L a k e   K i v u',x,y,it(19),'#3c5f6b',{align:'center',rot:-Math.PI/2.3});
+  [x,y]=at(PLACES.nyungwe);label(ctx,'Nyungwe',x,y,it(18),'#4c5a2c',{align:'center',halo,hw:4*u,spacing:`${1*u}px`});
+  [x,y]=at(PLACES.akagera);label(ctx,'Akagera',x,y,it(18),'#4c5a2c',{align:'center',halo,hw:4*u,spacing:`${1*u}px`});
+  // cartouche
+  const cw=250*u,ch=78*u,cx=R-cw-14*u,cy=Bt-ch-14*u;ctx.fillStyle='rgba(239,230,210,.94)';ctx.fillRect(cx,cy,cw,ch);ctx.strokeStyle='#2a2118';ctx.lineWidth=1.2*u;ctx.strokeRect(cx,cy,cw,ch);ctx.strokeRect(cx+4*u,cy+4*u,cw-8*u,ch-8*u);
+  label(ctx,'RWANDA',cx+cw/2,cy+27*u,`700 ${26*u}px "Cormorant Garamond",Georgia,serif`,'#2a2118',{align:'center',spacing:`${6*u}px`});
+  label(ctx,'Shaded relief · contours every 200 m',cx+cw/2,cy+52*u,`400 ${Math.max(8,10*u)}px "IBM Plex Mono",Consolas,monospace`,'#2a2118',{align:'center'});
+  grain(ctx,W,H,.16,7)}
+
+// ---------- 2 field bulletin ----------
+let bulTone;
+function buildBulletin(){const sh=shade(315,35,3,S2);bulTone=new Float32Array(w*h);for(let i=0;i<w*h;i++){let t=Math.pow(Math.max(0,1-sh[i]*1.25),1.35)*1.1+(E[i]-1000)/3500*.12;bulTone[i]=Math.max(0,Math.min(1,inR[i]?t:t*.4))}}
+function drawBulletin(){const{ctx,W,H}=prep(document.getElementById('cv-bulletin'),w/h),k=W/w,u=W/1000;
+  ctx.fillStyle='#f1ecdf';ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.scale(k,k);ctx.globalCompositeOperation='multiply';ctx.fillStyle='rgba(242,207,74,.5)';ctx.fill(rw);ctx.restore();
+  const dots=(ang,cell,tone,color)=>{const ca=Math.cos(ang),sa=Math.sin(ang),R=Math.hypot(W,H)/2,n=Math.ceil(R/cell),P=new Path2D();
+    for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){const X=W/2+(i*ca-j*sa)*cell,Y=H/2+(i*sa+j*ca)*cell;if(X<0||Y<0||X>=W||Y>=H)continue;const t=tone((X/k)|0,(Y/k)|0);if(t<=.02)continue;const r=cell*.56*Math.sqrt(t);P.moveTo(X+r,Y);P.arc(X,Y,r,0,6.2832)}
+    ctx.fillStyle=color;ctx.fill(P)};
+  const cell=Math.max(4.5,W/120);
+  dots(Math.PI/4,cell,(x,y)=>{const i=y*w+x;return water[i]?0:bulTone[i]},'#1f1a16');
+  dots(Math.PI/12,cell,(x,y)=>water[y*w+x]?.42:0,'#2f6d9c');
+  ctx.save();ctx.scale(k,k);ctx.strokeStyle='#1f1a16';ctx.lineWidth=2*u/k;ctx.stroke(rw);ctx.restore();
+  const[x,y]=gp(PLACES.kigali);ctx.fillStyle='#1f1a16';ctx.fillRect(x*k-5*u,y*k-5*u,10*u,10*u);
+  label(ctx,'KIGALI',x*k+10*u,y*k,`700 ${22*u}px Oswald,"Arial Narrow",Impact,sans-serif`,'#1f1a16',{halo:'#f1ecdf',hw:5*u,spacing:`${1*u}px`});
+  const[kx,ky]=gp(PLACES.kivu);label(ctx,'LAKE KIVU',kx*k,ky*k,`700 ${18*u}px Oswald,"Arial Narrow",Impact,sans-serif`,'#2f6d9c',{align:'center',rot:-Math.PI/2.3,halo:'#f1ecdf',hw:4*u,spacing:`${3*u}px`});
+  grain(ctx,W,H,.12,11)}
+
+// ---------- 3 expedition poster ----------
+let posterShade;
+function drawPoster(){const{ctx,W,H}=prep(document.getElementById('cv-poster'),4/5),u=W/1000;posterShade=posterShade||shade(285,34,3,S2);
+  const sky=['#1d3238','#28454a','#3f6164','#6f8273','#b19c6c','#dcb672','#ecca86'],hz=H*.47;
+  sky.forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,hz*i/sky.length,W,hz/sky.length+1)});ctx.fillStyle=sky[sky.length-1];ctx.fillRect(0,hz-2,W,H-hz+2);
+  ctx.fillStyle='#f4d98c';ctx.beginPath();ctx.arc(W*.72,hz*.62,W*.11,0,7);ctx.fill();ctx.strokeStyle='rgba(244,217,140,.35)';ctx.lineWidth=6*u;ctx.beginPath();ctx.arc(W*.72,hz*.62,W*.15,0,7);ctx.stroke();
+  // orbit and satellite
+  ctx.strokeStyle='rgba(239,226,196,.7)';ctx.lineWidth=2.2*u;ctx.setLineDash([2*u,7*u]);ctx.beginPath();ctx.ellipse(W*.5,hz*.95,W*.78,hz*.7,-.12,Math.PI*1.08,Math.PI*1.92);ctx.stroke();ctx.setLineDash([]);
+  const sa=Math.PI*1.4,sx=W*.5+Math.cos(sa)*W*.78*Math.cos(-.12)-Math.sin(sa)*hz*.7*Math.sin(-.12),sy=hz*.95+Math.cos(sa)*W*.78*Math.sin(-.12)+Math.sin(sa)*hz*.7*Math.cos(-.12);
+  ctx.save();ctx.translate(sx,sy);ctx.rotate(-.35);ctx.fillStyle='#2f6d9c';ctx.fillRect(-46*u,-9*u,32*u,18*u);ctx.fillRect(14*u,-9*u,32*u,18*u);ctx.fillStyle='#efe2c4';ctx.fillRect(-14*u,-1*u,28*u,2*u);ctx.fillStyle='#f2c230';ctx.fillRect(-10*u,-11*u,20*u,22*u);ctx.restore();
+  // terrain, voxel style, looking north from the south
+  const img=ctx.createImageData(W,H),p=img.data,yb=new Int32Array(W).fill(H),camX=w/2,camY=h+6,camH=3700,ex=4.2,scale=H*2.1,fov=.5,zmax=camY,fogc=hex(sky[sky.length-1]);
+  const bands=[[1200,'#55704a','#3b523a'],[1550,'#7f8a4a','#5c6a3a'],[1850,'#b09155','#86693e'],[2250,'#c06a3e','#8f4a30'],[2900,'#8a4f3c','#62382d'],[1e5,'#efe2c4','#c9b893']].map(([v,a,b])=>[v,hex(a),hex(b)]),lake=[hex('#3c6f7c'),hex('#2e5a66')];
+  for(let z=8,dz=.35;z<zmax;z+=dz,dz*=1.011){const yi=Math.floor(camY-z);if(yi<0)break;if(yi>=h)continue;const half=z*fov,fq=Math.floor(Math.pow(z/zmax,.85)*5)/5*.78;
+    for(let sx2=0;sx2<W;sx2++){const xi=Math.floor(camX-half+sx2/W*2*half);if(xi<0||xi>=w)continue;const i=yi*w+xi,e=S2[i];let hs=Math.floor((camH-e)*ex/CS/z*scale+hz);if(hs<0)hs=0;if(hs>=yb[sx2])continue;
+      const dk=posterShade[i]<.52?1:0;let col;if(water[i])col=lake[dk];else{let b=0;while(e>bands[b][0])b++;col=bands[b][1+dk]}
+      const r=col[0]+(fogc[0]-col[0])*fq,g=col[1]+(fogc[1]-col[1])*fq,bl=col[2]+(fogc[2]-col[2])*fq;
+      for(let y=hs;y<yb[sx2];y++){const o=(y*W+sx2)*4;p[o]=r;p[o+1]=g;p[o+2]=bl;p[o+3]=255}yb[sx2]=hs}}
+  const tc=mk(W,H);tc.getContext('2d').putImageData(img,0,0);ctx.drawImage(tc,0,0);
+  // type
+  const jost=(wt,s)=>`${wt} ${s*u}px Jost,Futura,"Century Gothic","Trebuchet MS",sans-serif`;
+  ctx.fillStyle='rgba(29,40,42,.0)';
+  label(ctx,'BETWEEN THE PASSES',W/2,70*u,jost(700,30),'#efe2c4',{align:'center',spacing:`${9*u}px`});
+  ctx.fillStyle='#1d2b2d';ctx.fillRect(0,H-190*u,W,190*u);
+  label(ctx,'RWANDA',W/2,H-118*u,jost(800,150),'#efe2c4',{align:'center',spacing:`${14*u}px`});
+  label(ctx,'KURINDA  ·  LOW-COST GROUND SENSORS  ·  OPEN SOURCE',W/2,H-38*u,jost(400,24),'#e7c27c',{align:'center',spacing:`${3*u}px`});
+  grain(ctx,W,H,.22,23,'overlay',0)}
+
+// ---------- 4 cardboard contour ----------
+let kraft;
+function makeKraft(){const n=512,c=mk(n,n),g=c.getContext('2d'),r=rng(5);g.fillStyle='#c9a27a';g.fillRect(0,0,n,n);g.drawImage(noise(n,3,.18,60,230),0,0);
+  for(let i=0;i<900;i++){const x=r()*n,y=r()*n,l=4+r()*18,a=r()*Math.PI;g.strokeStyle=r()<.5?'rgba(90,60,30,.18)':'rgba(255,240,210,.18)';g.lineWidth=.6+r()*.8;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(a)*l/2+r()*3,y+Math.sin(a)*l/2,x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}
+  for(let y=0;y<n;y+=6){g.fillStyle='rgba(80,50,20,.05)';g.fillRect(0,y,n,3)}return c}
+async function drawCardboard(){const m=26,{ctx,W,H}=prep(document.getElementById('cv-cardboard'),(w+2*m)/(h+2*m)),k=W/(w+2*m),u=W/1000,ox=m*k,oy=m*k;kraft=kraft||makeKraft();
+  ctx.fillStyle='#8f6b47';ctx.fillRect(0,0,W,H);ctx.save();ctx.globalAlpha=.55;ctx.globalCompositeOperation='multiply';ctx.fillStyle=ctx.createPattern(kraft,'repeat');ctx.fillRect(0,0,W,H);ctx.restore();
+  // elevation index at canvas resolution
+  const step=250,base=1250,idx=new Int8Array(W*H).fill(-1),wat=new Uint8Array(W*H);let top=0;
+  for(let Y=0;Y<H;Y++){const gy=(Y-oy)/k;if(gy<0||gy>=h-1)continue;const y0=gy|0,fy=gy-y0;for(let X=0;X<W;X++){const gx=(X-ox)/k;if(gx<0||gx>=w-1)continue;const x0=gx|0,fx=gx-x0,i=y0*w+x0;
+    const e=(S2[i]*(1-fx)+S2[i+1]*fx)*(1-fy)+(S2[i+w]*(1-fx)+S2[i+w+1]*fx)*fy,v=e<base?0:1+Math.floor((e-base)/step);idx[Y*W+X]=v;if(v>top)top=v;wat[Y*W+X]=water[Math.round(gy)*w+Math.round(gx)]}}
+  const rim=hex('#e3c9a0'),lake=hex('#4f7f96'),mask=(test,col)=>{const c=mk(W,H),g=c.getContext('2d'),d=g.createImageData(W,H),p=d.data;for(let i=0;i<W*H;i++)if(test(i)){p[i*4]=col[0];p[i*4+1]=col[1];p[i*4+2]=col[2];p[i*4+3]=255}
+    g.putImageData(d,0,0);g.globalCompositeOperation='destination-in';g.setTransform(k,0,0,k,ox,oy);g.fill(rw);return c};
+  const sheet=(m,lv)=>{const c=mk(W,H),g=c.getContext('2d');g.fillStyle=g.createPattern(kraft,'repeat');g.fillRect(0,0,W,H);g.fillStyle=lv%2?'rgba(255,236,200,.10)':'rgba(70,40,15,.06)';g.fillRect(0,0,W,H);g.globalCompositeOperation='destination-in';g.drawImage(m,0,0);return c};
+  const tint=(m,c)=>{const t=mk(W,H),g=t.getContext('2d');g.drawImage(m,0,0);g.globalCompositeOperation='source-in';g.fillStyle=c;g.fillRect(0,0,W,H);return t};
+  const lift=1.6*u;let heights=0;
+  for(let lv=0;lv<=top;lv++){const m=mask(i=>idx[i]>=lv,rim),side=tint(m,lv%2?'#8d6844':'#7d5a3a'),dy=-lv*lift;
+    // card thickness: a darker side wall under each sheet, casting a shadow on what is below
+    ctx.save();ctx.shadowColor='rgba(40,22,8,.5)';ctx.shadowBlur=(lv?6:12)*u;ctx.shadowOffsetX=(lv?3:5)*u;ctx.shadowOffsetY=(lv?4:8)*u;ctx.drawImage(side,0,dy+lift);ctx.restore();
+    for(let s=lift-1;s>0;s-=1)ctx.drawImage(side,0,dy+s);
+    ctx.drawImage(m,-.8*u,dy-.8*u);ctx.drawImage(sheet(m,lv),0,dy);heights++;
+    if(lv===1){const lm=mask(i=>wat[i]&&idx[i]===1,lake);ctx.save();ctx.globalAlpha=.9;ctx.drawImage(lm,0,dy);ctx.globalCompositeOperation='multiply';ctx.globalAlpha=.35;ctx.drawImage(sheet(lm,3),0,dy);ctx.restore()}
+    if(lv%3===0)await tick()}
+  // pin and tags
+  const lift0=(x,y)=>Math.max(0,idx[Math.round(y)*W+Math.round(x)])*lift;
+  const tag=(t,x,y,rot)=>{ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.font=`700 ${15*u}px "Courier Prime","Courier New",monospace`;const tw=ctx.measureText(t).width+18*u;ctx.shadowColor='rgba(40,22,8,.4)';ctx.shadowBlur=4*u;ctx.shadowOffsetY=2*u;ctx.fillStyle='#f3ead7';ctx.fillRect(0,-13*u,tw,26*u);ctx.shadowColor='transparent';ctx.fillStyle='#2a2118';ctx.textBaseline='middle';ctx.fillText(t,9*u,0);ctx.restore()};
+  let[x,y]=gp(PLACES.kigali);x=ox+x*k;y=oy+y*k;y-=lift0(x,y);tag('KIGALI',x+14*u,y+10*u,.05);
+  ctx.save();ctx.shadowColor='rgba(40,22,8,.5)';ctx.shadowBlur=4*u;ctx.shadowOffsetX=3*u;ctx.shadowOffsetY=4*u;ctx.fillStyle='#e3b62c';ctx.beginPath();ctx.arc(x,y,8*u,0,7);ctx.fill();ctx.restore();ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.arc(x-2.5*u,y-2.5*u,2.6*u,0,7);ctx.fill();
+  [x,y]=gp(PLACES.kivu);tag('LAKE KIVU',ox+x*k-60*u,oy+y*k+40*u,-.08);
+  tag('RWANDA · 1 SHEET = 250 m',W-300*u,H-34*u,-.02);
+  grain(ctx,W,H,.1,31);
+  // physical numbers, from the data
+  let lo=1e9,la0=1e9,lo1=-1e9,la1=-1e9;rwPts.forEach(([a,b])=>{lo=Math.min(lo,a);lo1=Math.max(lo1,a);la0=Math.min(la0,b);la1=Math.max(la1,b)});
+  const km=(lo1-lo)*111.32*Math.cos((la0+la1)/2*Math.PI/180),sc=km*1e6/600,exg=3*sc/1000/step;
+  document.getElementById('phys').textContent=`Rwanda is about ${Math.round(km)} km wide. At 60 cm wide the model is about 1:${(Math.round(sc/1000)*1000).toLocaleString('en-GB')}. ${heights} sheets of 3 mm card at 250 m steps give a model about ${(heights*3/10).toFixed(1)} cm tall, with the height exaggerated about ${exg.toFixed(1)} times so the hills read (peaks are smoothed for cutting). Laser-cut or hand-cut from these same contours.`}
+
+// ---------- run ----------
+await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]);
+buildSurvey();drawSurvey();await tick();buildBulletin();drawBulletin();await tick();drawPoster();await tick();await drawCardboard();
+let lastW=innerWidth,tm;addEventListener('resize',()=>{clearTimeout(tm);tm=setTimeout(async()=>{if(innerWidth===lastW)return;lastW=innerWidth;drawSurvey();drawBulletin();drawPoster();await drawCardboard()},250)});
+})();
+</script>
+</body>
+</html>
