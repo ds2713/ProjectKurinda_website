@@ -121,15 +121,15 @@
         "We met at the International Space University's Space Studies Program in 2025 and have worked on the project since."
       ],
       "team": [
-        { "name": "Elizabeth Hyatt", "line": "Mechanical engineer, designs superconducting magnets at CERN" },
-        { "name": "David Salmon", "line": "Senior electrical engineer, satellite electronics and spaceflight testing" },
-        { "name": "Nick Parak", "line": "DPhil researcher in chemistry, University of Oxford" },
-        { "name": "Chalisa Gier", "line": "{TODO} One line" },
-        { "name": "Rebecca Carragher", "line": "{TODO} One line" },
-        { "name": "Devin Karia", "line": "{TODO} One line" },
-        { "name": "Sandhra George", "line": "With thanks: former team member and co-author of our 2026 IAC paper", "former": true }
+        { "name": "Elizabeth Hyatt", "place": "{TODO} Where based", "line": "Mechanical engineer, designs superconducting magnets at CERN" },
+        { "name": "David Salmon", "place": "Germany, {TODO} city", "line": "Senior electrical engineer, satellite electronics and spaceflight testing" },
+        { "name": "Nick Parak", "place": "Oxford, UK", "line": "DPhil researcher in chemistry, University of Oxford" },
+        { "name": "Chalisa Gier", "place": "Glasgow, UK", "line": "{TODO} One line" },
+        { "name": "Rebecca Carragher", "place": "Tallinn, Estonia", "line": "Communications Team Lead, Space Generation Advisory Council" },
+        { "name": "Devin Karia", "place": "London, UK", "line": "{TODO} One line" },
+        { "name": "Sandhra George", "place": "Was based in Rome, Italy", "line": "With thanks: former team member and co-author of our 2026 IAC paper", "former": true }
       ],
-      "note": "{TODO} Where each of us is based, and photos."
+      "note": "{TODO} Photos (WebP), shown here and pinned to the map board."
     },
     {
       "id": "work-with-us",
