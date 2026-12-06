@@ -126,7 +126,8 @@
         { "name": "Nick Parak", "line": "DPhil researcher in chemistry, University of Oxford" },
         { "name": "Chalisa Gier", "line": "{TODO} One line" },
         { "name": "Rebecca Carragher", "line": "{TODO} One line" },
-        { "name": "Devin Karia", "line": "{TODO} One line" }
+        { "name": "Devin Karia", "line": "{TODO} One line" },
+        { "name": "Sandhra George", "line": "With thanks: former team member and co-author of our 2026 IAC paper", "former": true }
       ],
       "note": "{TODO} Where each of us is based, and photos."
     },

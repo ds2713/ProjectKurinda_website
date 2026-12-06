@@ -62,6 +62,8 @@ ol.timeline li.past::before{background:var(--green)}
 ol.timeline b{font:700 13px var(--label);letter-spacing:.06em;display:block;color:var(--green-dk)}
 ul.team{list-style:none;margin:10px 0 4px;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));font-size:14px;line-height:1.35}
 ul.team li{background:#fbf6ea;padding:8px 9px;box-shadow:1px 2px 5px rgba(40,25,10,.25)}
+ul.team li.former{grid-column:1/-1;background:transparent;box-shadow:none;border:1.5px dashed rgba(42,33,24,.3);color:rgba(42,33,24,.68);font-style:italic}
+ul.team li.former b{color:rgba(44,61,36,.7);font-style:normal}
 ul.team b{display:block;font:700 13px/1.25 var(--label);color:var(--green-dk);margin-bottom:2px}
 .mail{display:inline-block;margin-top:6px;background:var(--green);color:var(--paper);text-decoration:none;font:700 clamp(17px,2.2vw,22px)/1.1 var(--label);padding:13px 16px;box-shadow:2px 4px 10px rgba(20,14,6,.45);transform:rotate(-.6deg)}
 .mail:hover{background:var(--green-dk);color:#fff}
