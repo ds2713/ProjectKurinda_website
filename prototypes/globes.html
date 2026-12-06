@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kurinda: cardboard globes and text styles</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Special+Elite&family=Permanent+Marker&family=Stardos+Stencil:wght@400;700&family=Jost:wght@400;600;800&family=Source+Serif+4:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#a98259;color:#2a2118;font:16px/1.5 "Source Serif 4",Georgia,serif}
+.wrap{max-width:1280px;margin:0 auto;padding:0 16px}
+header.board{padding:28px 0 4px;color:#f3ead7}
+header.board h1{font:800 clamp(28px,5vw,48px)/1.05 Jost,Futura,"Century Gothic",sans-serif;margin:0 0 .3em;letter-spacing:.02em}
+header.board p{max-width:66ch;margin:.4em 0}
+.note{font:500 12px/1.4 "IBM Plex Mono",Consolas,monospace;opacity:.8}
+section.v{margin:26px 0;padding:18px;display:grid;gap:22px;grid-template-columns:minmax(0,1fr);background:#8f6b47;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),0 16px 30px -20px rgba(30,18,8,.7);position:relative}
+section.v::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='6' height='6'><rect width='6' height='3' fill='rgba(60,35,15,0.06)'/></svg>");pointer-events:none}
+@media(min-width:900px){section.v{grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);padding:26px;align-items:center}}
+.stage{position:relative}
+.stage canvas{display:block;width:100%;height:auto}
+.labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;white-space:nowrap;font-size:12px}
+.lbl.r{transform:translate(16px,-50%)}.lbl.l{transform:translate(calc(-100% - 16px),-50%)}
+@media(max-width:600px){.lbl .long{display:none}.lbl{font-size:10px}}
+.copy{position:relative;z-index:1}
+.kicker{font:500 11px/1.2 "IBM Plex Mono",Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px}
+.meta{margin-top:14px;font-size:13px;line-height:1.45}
+.meta b{font-weight:700}
+
+/* T1 typed paper: tags and a torn notecard */
+.t1 .card{background:#f6f0e2;padding:22px 22px 30px;box-shadow:2px 4px 10px rgba(30,18,8,.35);transform:rotate(-.6deg)}
+.t1 h2{font:400 30px/1.1 "Special Elite","Courier New",monospace;margin:0 0 10px}
+.t1 p{font:400 15px/1.55 "Courier Prime","Courier New",monospace;margin:0}
+.t1 .lbl{background:#f6f0e2;font-family:"Courier Prime","Courier New",monospace;font-weight:700;padding:3px 8px 3px 16px;box-shadow:1px 2px 4px rgba(30,18,8,.4);letter-spacing:.04em}
+.t1 .lbl::before{content:"";position:absolute;left:5px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:#8f6b47;box-shadow:inset 0 0 0 1px rgba(0,0,0,.3)}
+/* T2 masking tape and marker */
+.tape{display:inline-block;background:rgba(236,226,196,.93);padding:4px 14px;box-shadow:0 1px 2px rgba(30,18,8,.25);clip-path:polygon(0 8%,3% 0,6% 10%,9% 2%,91% 2%,94% 9%,97% 0,100% 7%,100% 93%,97% 100%,94% 90%,91% 98%,9% 98%,6% 91%,3% 100%,0 92%)}
+.t2 h2{margin:0 0 12px;font:400 28px/1.15 "Permanent Marker","Comic Sans MS",cursive;color:#23201c}
+.t2 h2 .tape{transform:rotate(-1.4deg);margin-bottom:6px}.t2 h2 .tape+.tape{transform:rotate(1deg);margin-left:18px}
+.t2 .sheet{background:#fbf7ee;padding:20px;box-shadow:2px 4px 10px rgba(30,18,8,.3);position:relative}
+.t2 .sheet::before,.t2 .sheet::after{content:"";position:absolute;top:-10px;width:70px;height:22px;background:rgba(236,226,196,.85)}
+.t2 .sheet::before{left:14px;transform:rotate(-6deg)}.t2 .sheet::after{right:14px;transform:rotate(5deg)}
+.t2 p{margin:0;font-size:16px}
+.t2 .lbl{font:400 13px/1 "Permanent Marker","Comic Sans MS",cursive;color:#23201c;background:rgba(236,226,196,.93);padding:5px 12px;clip-path:polygon(0 10%,4% 0,8% 12%,92% 4%,96% 12%,100% 0,100% 90%,96% 100%,92% 88%,8% 96%,4% 88%,0 100%)}
+/* T3 label maker tape and an index card */
+.dymo{display:inline-block;background:linear-gradient(#26292d,#15171a);color:#f4f4f0;font:700 15px/1 "Courier Prime","Courier New",monospace;letter-spacing:.16em;text-transform:uppercase;padding:7px 10px;border-radius:2px;text-shadow:0 -1px 0 rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.25);box-shadow:1px 2px 3px rgba(0,0,0,.45)}
+.dymo.blue{background:linear-gradient(#3579a8,#24577c)}
+.t3 h2{margin:0 0 14px;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.t3 h2 .dymo{font-size:20px}.t3 h2 .dymo:nth-child(2){transform:rotate(-.8deg);margin-left:12px}
+.t3 .index{background:#fdfbf5 repeating-linear-gradient(transparent 0 25px,#b9d0dc 25px 26px);background-position:0 34px;padding:30px 22px 22px;border-top:2px solid #d9837a;box-shadow:2px 4px 10px rgba(30,18,8,.3)}
+.t3 p{margin:0;font:400 15px/26px "Courier Prime","Courier New",monospace}
+.t3 .lbl .dymo{font-size:11px;padding:4px 7px}
+/* T4 die-cut card letters and kraft tags */
+.t4 h2{margin:0 0 12px;font:700 40px/1 "Stardos Stencil","Courier New",monospace;text-transform:uppercase;color:#e3c9a0;text-shadow:1px 1px 0 #b58c62,2px 2px 0 #9c7650,3px 4px 6px rgba(20,10,4,.55)}
+.t4 .kraftcard{background:#c9a27a;padding:18px 20px;box-shadow:2px 4px 10px rgba(30,18,8,.4);position:relative}
+.t4 .kraftcard::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(80,50,20,.05) 0 3px,transparent 3px 6px);pointer-events:none}
+.t4 p{margin:0;font:400 16px/1.5 Jost,Futura,"Century Gothic",sans-serif}
+.t4 .kicker{color:#f3ead7}
+.t4 .lbl{background:#c9a27a;font:600 12px/1 Jost,Futura,sans-serif;letter-spacing:.12em;text-transform:uppercase;padding:6px 10px 6px 18px;clip-path:polygon(8px 0,100% 0,100% 100%,8px 100%,0 50%);box-shadow:1px 2px 4px rgba(30,18,8,.4)}
+.t4 .lbl::before{content:"";position:absolute;left:9px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:#8f6b47}
+.t1 .kicker,.t2 .kicker,.t3 .kicker{color:#f3ead7}
+footer{color:#f3ead7;font-size:13px;padding:6px 0 40px;max-width:80ch}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="board">
+  <h1>Cardboard globes, four ways</h1>
+  <p>Stop 1, the first thing a partner sees. Each globe is built from card and painted green and blue, and each is paired with a different way of setting text. Mix and match: any globe can take any text style.</p>
+  <p class="note">Labels and copy are real HTML laid over the canvas, the way the site will do it, so they stay sharp and readable on a phone.</p>
+</header>
+
+<section class="v t1" id="v1">
+  <div class="stage"><canvas id="c1" aria-label="Globe built from eight stacked card discs, painted"></canvas><div class="labels"></div></div>
+  <div class="copy">
+    <div class="kicker">01 · Layered discs, 8 thick sheets · Typed paper</div>
+    <div class="card"><h2>Where we met, and where the research went</h2>
+    <p>We met at the ISU Space Studies Program in 2025, in the Republic of Korea. The research went to the IAC in Sydney that year, and our own paper to Antalya in 2026. Rwanda is the first case study.</p></div>
+    <div class="meta" style="color:#f3ead7"><b>Globe:</b> eight discs, each a slice of the sphere, stacked toward you and painted after stacking. Chunky, bold, reads at a glance.<br><b>Text:</b> Special Elite headline, Courier Prime body, tags on string.</div>
+  </div>
+</section>
+
+<section class="v t2" id="v2">
+  <div class="stage"><canvas id="c2" aria-label="Globe built from twenty thin stacked card discs, painted"></canvas><div class="labels"></div></div>
+  <div class="copy">
+    <div class="kicker">02 · Layered discs, 20 thin sheets · Tape and marker</div>
+    <h2><span class="tape">Where we met,</span><br><span class="tape">where it went</span></h2>
+    <div class="sheet"><p>We met at the ISU Space Studies Program in 2025, in the Republic of Korea. The research went to the IAC in Sydney that year, and our own paper to Antalya in 2026. Rwanda is the first case study.</p></div>
+    <div class="meta" style="color:#f3ead7"><b>Globe:</b> twenty thin sheets, seen a little more from the side so every step shows. Closer to a real contour model.<br><b>Text:</b> Permanent Marker on masking tape, Source Serif on a taped sheet.</div>
+  </div>
+</section>
+
+<section class="v t3" id="v3">
+  <div class="stage"><canvas id="c3" aria-label="Layered card globe inside card-strip orbit rings carrying satellites"></canvas><div class="labels"></div></div>
+  <div class="copy">
+    <div class="kicker">03 · Layered discs with card orbit rings · Label maker</div>
+    <h2><span class="dymo">Where we met</span><span class="dymo blue">Where it went</span></h2>
+    <div class="index"><p>We met at the ISU Space Studies Program in 2025, in the Republic of Korea. The research went to the IAC in Sydney that year, and our own paper to Antalya in 2026. Rwanda is the first case study.</p></div>
+    <div class="meta" style="color:#f3ead7"><b>Globe:</b> twelve discs, with the satellite orbits as card rings that pass behind and in front, each carrying a card satellite.<br><b>Text:</b> embossed label-maker tape for headings and labels, typed on a ruled index card.</div>
+  </div>
+</section>
+
+<section class="v t4" id="v4">
+  <div class="stage"><canvas id="c4" aria-label="Paper globe made of gores with raised paper continents"></canvas><div class="labels"></div></div>
+  <div class="copy">
+    <div class="kicker">04 · Paper gores, raised continents · Die-cut card</div>
+    <h2>Where we met</h2>
+    <div class="kraftcard"><p>We met at the ISU Space Studies Program in 2025, in the Republic of Korea. The research went to the IAC in Sydney that year, and our own paper to Antalya in 2026. Rwanda is the first case study.</p></div>
+    <div class="meta" style="color:#f3ead7"><b>Globe:</b> a smooth ball covered in painted paper gores, like a classroom globe kit, with the continents cut from green paper and glued on.<br><b>Text:</b> Stardos Stencil letters cut from card, Jost on a kraft card, arrow tags.</div>
+  </div>
+</section>
+
+<footer>Coastlines: Natural Earth 1:50m (public domain). The ISU 2025 pin sits in the middle of South Korea until the host city is confirmed.</footer>
+</div>
+
+<script src="../assets/data/world-50m.js"></script>
+<script>
+(async function(){
+'use strict';
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const tick=()=>new Promise(r=>requestAnimationFrame(()=>r()));
+function noise(n,seed,alpha,lo=0,hi=255){const c=mk(n,n),g=c.getContext('2d'),d=g.createImageData(n,n),r=rng(seed);for(let i=0;i<n*n;i++){const v=lo+r()*(hi-lo);d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=v;d.data[i*4+3]=alpha*255}g.putImageData(d,0,0);return c}
+function grain(ctx,W,H,alpha,seed){ctx.save();ctx.globalCompositeOperation='multiply';ctx.fillStyle=ctx.createPattern(noise(256,seed,alpha,120),'repeat');ctx.fillRect(0,0,W,H);ctx.restore()}
+function prep(cv,aspect){const dpr=Math.min(2,window.devicePixelRatio||1);cv.style.aspectRatio=aspect;const W=Math.round(Math.min(1600,cv.clientWidth*dpr)),H=Math.round(W/aspect);cv.width=W;cv.height=H;return{ctx:cv.getContext('2d'),W,H,u:W/1000}}
+function makeKraft(){const n=512,c=mk(n,n),g=c.getContext('2d'),r=rng(5);g.fillStyle='#c9a27a';g.fillRect(0,0,n,n);g.drawImage(noise(n,3,.18,60,230),0,0);
+  for(let i=0;i<900;i++){const x=r()*n,y=r()*n,l=4+r()*18,a=r()*Math.PI;g.strokeStyle=r()<.5?'rgba(90,60,30,.18)':'rgba(255,240,210,.18)';g.lineWidth=.6+r()*.8;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(a)*l/2+r()*3,y+Math.sin(a)*l/2,x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}
+  for(let y=0;y<n;y+=6){g.fillStyle='rgba(80,50,20,.05)';g.fillRect(0,y,n,3)}return c}
+// poster paint: short overlapping brush strokes in a few tones
+function makePaint(cols,seed){const n=512,c=mk(n,n),g=c.getContext('2d'),r=rng(seed);g.fillStyle=cols[0];g.fillRect(0,0,n,n);g.lineCap='round';
+  for(let i=0;i<1600;i++){const x=r()*n,y=r()*n,l=14+r()*40,a=(r()-.5)*.9,w=4+r()*12;g.strokeStyle=cols[1+Math.floor(r()*(cols.length-1))];g.globalAlpha=.18+r()*.3;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(a)*l/2,y+Math.sin(a)*l/2+(r()-.5)*6,x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}
+  g.globalAlpha=1;g.globalCompositeOperation='multiply';g.drawImage(noise(n,seed+1,.12,150,255),0,0);return c}
+const KRAFT=makeKraft(),OCEAN=makePaint(['#3f7891','#4a86a0','#356a80','#5b93a8','#2f6078'],11),LAND=makePaint(['#6f8f3f','#5f7f37','#81a04a','#4f6e30','#8d9a4c'],12);
+
+// ---------- globe geometry (orthographic) ----------
+const D2R=Math.PI/180,xyz=(lon,lat)=>{const l=lon*D2R,p=lat*D2R;return[Math.cos(p)*Math.cos(l),Math.cos(p)*Math.sin(l),Math.sin(p)]};
+const WT=window.WORLD,[qsx,qsy]=WT.transform.scale,[qtx,qty]=WT.transform.translate;
+const ARC=WT.arcs.map(a=>{let x=0,y=0;const o=new Float32Array(a.length*3);a.forEach(([s,t],j)=>{x+=s;y+=t;const p=xyz(x*qsx+qtx,y*qsy+qty);o[j*3]=p[0];o[j*3+1]=p[1];o[j*3+2]=p[2]});return o});
+const RINGS=[];WT.objects.countries.geometries.forEach(g=>{const ps=g.type==='Polygon'?[g.arcs]:g.type==='MultiPolygon'?g.arcs:[];ps.forEach(p=>p.forEach(r=>RINGS.push(r)))});
+function View(W,H,lon0=88,lat0=8){const cx=W*.5,cy=H*.52,R=H*.37,l=lon0*D2R,p=lat0*D2R,e=[-Math.sin(l),Math.cos(l),0],n=[-Math.sin(p)*Math.cos(l),-Math.sin(p)*Math.sin(l),Math.cos(p)],v=[Math.cos(p)*Math.cos(l),Math.cos(p)*Math.sin(l),Math.sin(p)];
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  return{cx,cy,R,e,n,v,P(x,y,z){const a=x*e[0]+y*e[1]+z*e[2],b=x*n[0]+y*n[1]+z*n[2];return[cx+R*a,cy-R*b,x*v[0]+y*v[1]+z*v[2],a,b]},toView:q=>[dot(q,e),dot(q,n),dot(q,v)]}}
+function landPath(V){const P=new Path2D();for(const r of RINGS){const pts=[];let any=false;
+  for(const i of r){const a=ARC[i<0?~i:i],n=a.length/3;for(let j0=pts.length?1:0;j0<n;j0++){const j=i<0?n-1-j0:j0;let[X,Y,z,x,y]=V.P(a[j*3],a[j*3+1],a[j*3+2]);if(z>0)any=true;else{const m=Math.hypot(x,y)||1;X=V.cx+V.R*x/m;Y=V.cy-V.R*y/m}pts.push(X,Y)}}
+  if(!any)continue;P.moveTo(pts[0],pts[1]);for(let k=2;k<pts.length;k+=2)P.lineTo(pts[k],pts[k+1])}return P}
+function front(V,pts,off){const F=new Path2D();let pen=false;for(const q of pts){let[X,Y,z,x,y]=V.P(q[0],q[1],q[2]);if(z>=0||x*x+y*y>1){if(off){const o=off(z);X+=o[0];Y+=o[1]}pen?F.lineTo(X,Y):F.moveTo(X,Y);pen=true}else pen=false}return F}
+function arcPts(a,b,lift){const A=xyz(a[1],a[0]),C=xyz(b[1],b[0]),om=Math.acos(A[0]*C[0]+A[1]*C[1]+A[2]*C[2]);return Array.from({length:81},(_,k)=>{const t=k/80,s1=Math.sin((1-t)*om)/Math.sin(om),s2=Math.sin(t*om)/Math.sin(om),hh=1+lift*Math.sin(Math.PI*t);return[0,1,2].map(d=>(s1*A[d]+s2*C[d])*hh)})}
+const VEN=[{t:'ISU 2025',l:'Korea',ll:[36.4,127.8],side:1},{t:'IAC 2025',l:'Sydney',ll:[-33.87,151.21],side:1},{t:'IAC 2026',l:'Antalya',ll:[36.89,30.71],side:-1},{t:'Rwanda',l:'first case study',ll:[-1.95,29.9],side:-1,home:true}];
+const ROUTE=[arcPts(VEN[0].ll,VEN[1].ll,.06),arcPts(VEN[1].ll,VEN[2].ll,.1)];
+
+// painted sphere texture, as the orthographic view of the globe
+function painted(W,H,V,withLand=true,full=false){const c=mk(W,H),g=c.getContext('2d');g.beginPath();full?g.rect(0,0,W,H):g.arc(V.cx,V.cy,V.R,0,7);g.fillStyle=g.createPattern(OCEAN,'repeat');g.fill();
+  if(withLand){const l=mk(W,H),lg=l.getContext('2d');lg.fillStyle=lg.createPattern(LAND,'repeat');lg.fillRect(0,0,W,H);lg.globalCompositeOperation='destination-in';lg.fill(landPath(V));g.save();g.clip(new Path2D(`M${V.cx+V.R} ${V.cy}A${V.R} ${V.R} 0 1 0 ${V.cx-V.R} ${V.cy}A${V.R} ${V.R} 0 1 0 ${V.cx+V.R} ${V.cy}Z`));g.drawImage(l,0,0);g.restore()}
+  return c}
+function board(ctx,W,H){ctx.fillStyle='#8f6b47';ctx.fillRect(0,0,W,H);ctx.save();ctx.globalAlpha=.55;ctx.globalCompositeOperation='multiply';ctx.fillStyle=ctx.createPattern(KRAFT,'repeat');ctx.fillRect(0,0,W,H);ctx.restore()}
+function pin(ctx,u,x,y,col){ctx.save();ctx.shadowColor='rgba(40,22,8,.55)';ctx.shadowBlur=4*u;ctx.shadowOffsetX=3*u;ctx.shadowOffsetY=4*u;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,7*u,0,7);ctx.fill();ctx.restore();ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.arc(x-2.2*u,y-2.2*u,2.3*u,0,7);ctx.fill()}
+function sat(ctx,x,y,u,s,rot){ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.scale(s,s);ctx.shadowColor='rgba(30,18,8,.5)';ctx.shadowBlur=4*u;ctx.shadowOffsetX=3*u;ctx.shadowOffsetY=4*u;
+  ctx.fillStyle='#2f6d9c';ctx.fillRect(-46*u,-9*u,32*u,18*u);ctx.fillRect(14*u,-9*u,32*u,18*u);ctx.shadowColor='transparent';ctx.fillStyle='#e8dcc0';ctx.fillRect(-14*u,-1.5*u,28*u,3*u);ctx.fillStyle='#e3b62c';ctx.fillRect(-10*u,-11*u,20*u,22*u);ctx.restore()}
+// route thread, pins and HTML labels
+function routeAndLabels(ctx,u,V,cv,off,labelHTML){
+  ctx.save();ctx.shadowColor='rgba(30,18,8,.45)';ctx.shadowBlur=2*u;ctx.shadowOffsetX=2*u;ctx.shadowOffsetY=3*u;ctx.strokeStyle='#a33b2b';ctx.lineWidth=2*u;ROUTE.forEach(r=>ctx.stroke(front(V,r,off)));ctx.restore();
+  const box=cv.parentNode.querySelector('.labels');box.innerHTML='';const W=cv.width,H=cv.height;
+  VEN.forEach(v=>{let[X,Y,z]=V.P(...xyz(v.ll[1],v.ll[0]));if(off){const o=off(z);X+=o[0];Y+=o[1]}pin(ctx,u,X,Y,v.home?'#5f8a3a':'#e3b62c');
+    const el=document.createElement('div');el.className='lbl '+(v.side>0?'r':'l');el.style.left=(X/W*100)+'%';el.style.top=(Y/H*100)+'%';el.innerHTML=labelHTML(v);box.appendChild(el)})}
+
+// ---------- layered-disc globe ----------
+function ringQuads(V,inc,raan,rr,w,n=160){const i=inc*D2R,O=raan*D2R,a=[Math.cos(O),Math.sin(O),0],b=[-Math.sin(O)*Math.cos(i),Math.cos(O)*Math.cos(i),Math.sin(i)],nrm=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const nv=V.toView(nrm),L=[-.45,.6,.66],lit=.72+.28*Math.abs(nv[0]*L[0]+nv[1]*L[1]+nv[2]*L[2]),face=nv[2]>=0,Q=[],pt=(t,r)=>V.P(...[0,1,2].map(d=>r*(Math.cos(t)*a[d]+Math.sin(t)*b[d]))),mid=[];
+  for(let k=0;k<n;k++){const t0=k/n*2*Math.PI,t1=(k+1)/n*2*Math.PI,p=[pt(t0,rr-w),pt(t0,rr+w),pt(t1,rr+w),pt(t1,rr-w)],tm=(t0+t1)/2;Q.push({p,z:pt(tm,rr)[2],lit,face,t:tm})}return{Q,pt:t=>pt(t,rr)}}
+function drawQuads(ctx,u,qs){qs.sort((a,b)=>a.z-b.z);for(const q of qs){const c=q.face?[201,162,122]:[171,132,93];ctx.fillStyle=`rgb(${c.map(v=>Math.round(v*q.lit)).join(',')})`;ctx.beginPath();q.p.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(70,48,26,.55)';ctx.lineWidth=.7*u;ctx.stroke()}}
+async function layered(id,N,tilt,rings,labelHTML){const cv=document.getElementById(id),{ctx,W,H,u}=prep(cv,1.25),V=View(W,H),{cx,cy,R}=V,T=painted(W,H,V,true,true);board(ctx,W,H);
+  // painted after stacking: the paint lines up across sheets; the cut edges carry the same paint, in shade
+  const TD=mk(W,H),td=TD.getContext('2d');td.drawImage(T,0,0);td.globalCompositeOperation='multiply';td.fillStyle='rgba(60,50,40,.55)';td.fillRect(0,0,W,H);
+  const step=[tilt[0]*R/N,tilt[1]*R/N];
+  let RQ=[];if(rings){RQ=[ringQuads(V,98.2,150,1.2,.035),ringQuads(V,52,30,1.32,.035)];drawQuads(ctx,u,RQ.flatMap(r=>r.Q).filter(q=>q.z<0))}
+  const kp=ctx.createPattern(KRAFT,'repeat');
+  for(let k=0;k<N;k++){const d=k/N,r=R*Math.sqrt(1-d*d),ox=tilt[0]*d*R,oy=tilt[1]*d*R,px=ox-step[0],py=oy-step[1],circ=(x,y)=>{const p=new Path2D();p.arc(cx+x,cy+y,r,0,7);return p};
+    // the sheet's cut edge (its thickness), then its painted face
+    ctx.save();ctx.shadowColor='rgba(20,14,8,.55)';ctx.shadowBlur=(k?6:16)*u;ctx.shadowOffsetX=(k?3:8)*u;ctx.shadowOffsetY=(k?4:12)*u;ctx.fillStyle='#2b3a36';ctx.fill(circ(px,py));ctx.restore();
+    const steps=Math.max(2,Math.ceil(Math.hypot(step[0],step[1])/(1.5*u)));for(let s=0;s<steps;s++){const t=s/steps,c=circ(px+step[0]*t,py+step[1]*t);ctx.save();ctx.clip(c);ctx.drawImage(TD,0,0);ctx.restore()}
+    const face=circ(ox,oy);ctx.save();ctx.clip(face);ctx.drawImage(T,0,0);ctx.globalCompositeOperation='multiply';ctx.globalAlpha=.28;ctx.fillStyle=kp;ctx.fill(face);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle=`rgba(30,20,10,${.16*(1-d)})`;ctx.fill(face);ctx.restore();
+    ctx.strokeStyle='rgba(255,240,215,.45)';ctx.lineWidth=1.3*u;ctx.stroke(face);
+    if(k%5===4)await tick()}
+  if(rings){drawQuads(ctx,u,RQ.flatMap(r=>r.Q).filter(q=>q.z>=0));[[RQ[0],2.2],[RQ[1],.4]].forEach(([r,t])=>{for(let dt=0;dt<6.3;dt+=.05){const p=r.pt(t+dt);if(p[2]>.25){const q=r.pt(t+dt+.02);sat(ctx,p[0],p[1],u,.75,Math.atan2(q[1]-p[1],q[0]-p[0]));break}}})}
+  const g=ctx.createRadialGradient(cx-R*.35,cy-R*.4,R*.05,cx,cy,R*1.2);g.addColorStop(0,'rgba(255,250,230,.22)');g.addColorStop(.5,'rgba(255,250,230,0)');g.addColorStop(1,'rgba(20,20,20,.22)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx+tilt[0]*R*.4,cy+tilt[1]*R*.4,R*1.08,0,7);ctx.fill();
+  routeAndLabels(ctx,u,V,cv,null,labelHTML);grain(ctx,W,H,.1,41)}
+
+// ---------- paper gore globe ----------
+function gores(id,labelHTML){const cv=document.getElementById(id),{ctx,W,H,u}=prep(cv,1.25),V=View(W,H),{cx,cy,R}=V,disc=new Path2D();disc.arc(cx,cy,R,0,7);board(ctx,W,H);
+  ctx.save();ctx.shadowColor='rgba(30,18,8,.55)';ctx.shadowBlur=22*u;ctx.shadowOffsetX=10*u;ctx.shadowOffsetY=16*u;ctx.fillStyle='#3f7891';ctx.fill(disc);ctx.restore();
+  ctx.drawImage(painted(W,H,V,false),0,0);
+  ctx.save();ctx.clip(disc);
+  // gore seams: a paper strip every 30 degrees of longitude, plus the polar caps
+  const seam=p=>{ctx.strokeStyle='rgba(20,30,35,.35)';ctx.lineWidth=1.2*u;ctx.stroke(p);ctx.save();ctx.translate(-1.2*u,-1*u);ctx.strokeStyle='rgba(255,250,235,.28)';ctx.lineWidth=.8*u;ctx.stroke(p);ctx.restore()};
+  for(let lo=-180;lo<180;lo+=30){const pts=[];for(let la=-70;la<=70;la+=2)pts.push(xyz(lo,la));seam(front(V,pts))}
+  [-70,70].forEach(la=>{const pts=[];for(let lo=-180;lo<=180;lo+=3)pts.push(xyz(lo,la));seam(front(V,pts))});
+  // continents cut from green paper and glued on
+  const land=landPath(V);ctx.save();ctx.shadowColor='rgba(15,25,30,.55)';ctx.shadowBlur=4*u;ctx.shadowOffsetX=2.5*u;ctx.shadowOffsetY=3*u;ctx.fillStyle=ctx.createPattern(LAND,'repeat');ctx.fill(land);ctx.restore();
+  ctx.save();ctx.translate(-.8*u,-.8*u);ctx.strokeStyle='rgba(230,240,200,.4)';ctx.lineWidth=.8*u;ctx.stroke(land);ctx.restore();
+  const g=ctx.createRadialGradient(cx-R*.38,cy-R*.42,R*.05,cx,cy,R*1.02);g.addColorStop(0,'rgba(255,252,235,.38)');g.addColorStop(.35,'rgba(255,250,230,.06)');g.addColorStop(.8,'rgba(20,25,30,.18)');g.addColorStop(1,'rgba(10,15,20,.5)');ctx.fillStyle=g;ctx.fill(disc);
+  ctx.restore();
+  // card cradle, as on a desk globe stand
+  ctx.save();ctx.shadowColor='rgba(30,18,8,.5)';ctx.shadowBlur=5*u;ctx.shadowOffsetX=3*u;ctx.shadowOffsetY=4*u;ctx.strokeStyle='#c9a27a';ctx.lineWidth=12*u;ctx.beginPath();ctx.arc(cx,cy,R*1.08,-Math.PI*.95,-Math.PI*.05,true);ctx.stroke();ctx.restore();
+  ctx.strokeStyle='rgba(70,48,26,.6)';ctx.lineWidth=.8*u;[R*1.08-6*u,R*1.08+6*u].forEach(rr=>{ctx.beginPath();ctx.arc(cx,cy,rr,-Math.PI*.95,-Math.PI*.05,true);ctx.stroke()});
+  routeAndLabels(ctx,u,V,cv,null,labelHTML);grain(ctx,W,H,.1,43)}
+
+const L1=v=>`${v.t}<span class="long"> · ${v.l}</span>`,
+      L2=v=>`${v.t}<span class="long"> ${v.l}</span>`,
+      L3=v=>`<span class="dymo${v.home?' blue':''}">${v.t}<span class="long"> ${v.l}</span></span>`,
+      L4=v=>`${v.t}<span class="long"> · ${v.l}</span>`;
+async function drawAll(){await layered('c1',8,[.14,.34],false,L1);await layered('c2',20,[.16,.36],false,L2);await layered('c3',12,[.1,.26],true,L3);gores('c4',L4)}
+await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]);
+await drawAll();
+let lastW=innerWidth,tm;addEventListener('resize',()=>{clearTimeout(tm);tm=setTimeout(()=>{if(innerWidth===lastW)return;lastW=innerWidth;drawAll()},250)});
+})();
+</script>
+</body>
+</html>
