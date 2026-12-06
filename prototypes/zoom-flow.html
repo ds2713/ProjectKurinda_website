@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kurinda: zoom through altitude, cardboard direction (comparison)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&family=Stardos+Stencil:wght@400;700&family=Courier+Prime:wght@400;700&display=swap">
+<style>
+:root{--board:#b88f63;--paper:#f3ead7;--ink:#2a2118;--green:#3b5230;--green-dk:#2c3d24;--kraft:#c9a27a;--pin:#e3b62c}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--board);background-blend-mode:multiply;color:var(--ink);font:17px/1.55 Jost,"Century Gothic","Trebuchet MS",sans-serif}
+a{color:var(--green);text-decoration-thickness:1.5px;text-underline-offset:3px}
+a:hover{color:var(--green-dk)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+/* top bar */
+.bar{position:fixed;top:0;left:0;right:0;z-index:6;background:var(--green-dk);color:var(--paper);box-shadow:0 6px 14px -8px rgba(20,14,6,.7)}
+.bar .wrap{display:flex;align-items:center;gap:14px;min-height:56px;flex-wrap:wrap;max-width:none}
+.logo{display:flex;align-items:center;background:var(--paper);padding:4px 8px;transform:rotate(-1deg);box-shadow:1px 2px 4px rgba(0,0,0,.35)}
+.logo img{height:30px;display:block;mix-blend-mode:multiply}
+nav ul{list-style:none;display:flex;flex-wrap:wrap;gap:2px 4px;margin:0;padding:0}
+nav a{display:block;color:var(--paper);text-decoration:none;font:700 14px/1 "Courier Prime",monospace;letter-spacing:.08em;text-transform:uppercase;padding:10px 8px}
+nav a:hover,nav a:focus-visible{background:rgba(243,234,215,.12);color:#fff}
+nav a.cta{background:var(--pin);color:var(--ink);margin-left:4px}
+nav .drop{position:relative}
+nav .menu{display:none;position:absolute;top:100%;left:0;min-width:220px;background:var(--paper);padding:6px 0;box-shadow:2px 6px 14px rgba(20,14,6,.45);transform:rotate(-.5deg)}
+nav .drop:hover .menu,nav .drop:focus-within .menu{display:block}
+nav .menu a{color:var(--ink);font-weight:400;letter-spacing:.04em}
+nav .menu a:hover{background:rgba(59,82,48,.12);color:var(--green-dk)}
+nav .menu hr{border:0;border-top:1px dashed rgba(42,33,24,.35);margin:4px 8px}
+/* the one scene, pinned while the stops scroll over it */
+.journey{position:relative}
+.scene{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden;z-index:0;background-color:#9a7550;background-blend-mode:multiply}
+.scene canvas{display:block;width:100%;height:100%}
+.loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-1deg);background:var(--paper);font:700 13px "Courier Prime",monospace;letter-spacing:.12em;padding:8px 12px;box-shadow:1px 3px 8px rgba(20,14,6,.4)}
+.stops{position:relative;z-index:2;margin-top:-100vh;margin-top:-100lvh}
+section.stop{min-height:175vh;padding:18vh 0 0;pointer-events:none}
+section.stop:last-child{min-height:100vh;padding-bottom:10vh}
+.card{pointer-events:auto;width:min(410px,34vw);margin:0 4vw 0 auto;background:var(--paper);padding:22px 22px 20px;transform:rotate(-.4deg);box-shadow:2px 4px 10px rgba(40,25,10,.35);position:relative;border-top:5px solid var(--green)}
+.card::before{content:"";position:absolute;top:-14px;left:40%;width:90px;height:22px;background:rgba(236,226,196,.85);transform:rotate(3deg);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.stop:nth-child(even) .card{transform:rotate(.35deg)}
+@media(max-width:899px){section.stop{padding-top:64vh}.card{width:auto;margin:0 12px}}
+.no{font:700 13px/1 "Courier Prime",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--green)}
+h1,h2{font:700 clamp(30px,4vw,44px)/1 "Stardos Stencil","Courier New",monospace;text-transform:uppercase;margin:.25em 0 .35em;color:var(--green-dk)}
+.card p{margin:.4em 0}
+.todo{background:rgba(227,182,44,.35);padding:0 3px;font:700 .88em "Courier Prime",monospace}
+.links{list-style:none;padding:0;margin:12px 0 0;font-size:15px}
+.links li{margin:6px 0;padding-left:16px;position:relative}
+.links li::before{content:"";position:absolute;left:0;top:.55em;width:8px;height:8px;background:var(--green)}
+.note{font:400 13px "Courier Prime",monospace;opacity:.85;margin-top:8px}
+/* time strip (stop 2), its cursor follows the scene */
+.strip{margin-top:12px;padding:10px 4px 4px;font:700 12px/1.3 "Courier Prime",monospace;border-top:1px dashed rgba(42,33,24,.35)}
+.strip .line{position:relative;height:34px;margin:6px 8px 4px;border-bottom:2px solid var(--ink)}
+.strip .tickm{position:absolute;bottom:-6px;width:2px;height:10px;background:var(--ink)}
+.strip .pass{position:absolute;bottom:4px;white-space:nowrap;color:var(--green-dk)}.strip .pass.r{transform:translateX(-100%)}
+.strip .ev{position:absolute;bottom:0;height:12px;background:#a33b2b;opacity:.85}
+.strip .cur{position:absolute;bottom:-10px;width:3px;height:26px;background:var(--pin);box-shadow:0 0 0 1px var(--ink)}
+.strip .lab{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:400}
+/* scale toggle (stop 3) */
+.modes{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.modes button{font:700 12px "Courier Prime",monospace;letter-spacing:.06em;text-transform:uppercase;background:transparent;color:var(--green-dk);border:1.5px solid var(--green);padding:7px 9px;cursor:pointer}
+.modes button[aria-pressed="true"]{background:var(--green);color:var(--paper)}
+.photo{background:#fff;padding:7px 7px 5px;box-shadow:2px 4px 10px rgba(40,25,10,.4);transform:rotate(1.2deg);max-width:170px;margin:12px 0 4px}
+.photo img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;object-position:50% 35%;filter:sepia(.25) contrast(.95) saturate(.9)}
+.photo span{display:block;font:400 12px "Courier Prime",monospace;margin-top:4px}
+ol.timeline{list-style:none;margin:10px 0 0;padding:0 0 0 18px;border-left:2px dashed var(--green);font-size:15px}
+ol.timeline li{position:relative;margin:0 0 8px}
+ol.timeline li::before{content:"";position:absolute;left:-25px;top:.45em;width:12px;height:12px;border-radius:50%;background:var(--pin);box-shadow:1px 2px 3px rgba(0,0,0,.3)}
+ol.timeline li.past::before{background:var(--green)}
+ol.timeline b{font:700 13px "Courier Prime",monospace;letter-spacing:.06em;display:block;color:var(--green-dk)}
+.tlhead{font:700 12px "Courier Prime",monospace;letter-spacing:.14em;text-transform:uppercase;margin:12px 0 4px;opacity:.75}
+.team{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px}
+.member{background:#fbf6ea;padding:6px 6px 8px;box-shadow:1px 3px 8px rgba(40,25,10,.3);font-size:13px}
+.member .ph{aspect-ratio:1;background:repeating-linear-gradient(45deg,#d9c8a8 0 8px,#cfbb98 8px 16px);display:grid;place-items:center;font:700 11px "Courier Prime",monospace;color:#6b5236}
+.member b{display:block;font:700 14px "Courier Prime",monospace;margin-top:4px;color:var(--green-dk)}
+.mail{display:inline-block;margin-top:10px;background:var(--green);color:var(--paper);text-decoration:none;font:700 clamp(17px,2.2vw,22px)/1.1 "Courier Prime",monospace;padding:13px 16px;box-shadow:2px 4px 10px rgba(20,14,6,.45);transform:rotate(-.6deg)}
+.mail:hover{background:var(--green-dk);color:#fff}
+/* altimeter: follows the camera */
+.alt{position:fixed;left:14px;top:50%;z-index:4;transform:translateY(-40%) rotate(-1deg);background:var(--paper);padding:10px 10px 8px;box-shadow:1px 3px 8px rgba(20,14,6,.4);font:700 11px/1.2 "Courier Prime",monospace;letter-spacing:.1em;text-transform:uppercase;width:132px}
+.alt .tape{position:relative;height:170px;margin:8px 0 8px 10px;border-left:2px solid var(--ink)}
+.alt .tape span{position:absolute;left:8px;transform:translateY(-50%);font-weight:400;opacity:.8}
+.alt .tape span::before{content:"";position:absolute;left:-12px;top:50%;width:6px;border-top:2px solid var(--ink)}
+.alt .mark{position:absolute;left:-8px;width:14px;height:14px;background:var(--pin);border:2px solid var(--ink);transform:translateY(-50%) rotate(45deg)}
+.alt .read{color:var(--green-dk)}
+.alt .where{border-top:1px dashed rgba(42,33,24,.35);padding-top:6px;color:var(--green)}
+.ctl{position:fixed;right:14px;bottom:14px;z-index:5;display:flex;gap:6px}
+.ctl button{font:700 13px "Courier Prime",monospace;letter-spacing:.08em;text-transform:uppercase;background:var(--paper);color:var(--ink);border:0;padding:9px 12px;box-shadow:1px 3px 8px rgba(20,14,6,.45);cursor:pointer}
+.ctl button:hover{background:#fff}
+@media(max-width:899px){
+  .alt{top:auto;bottom:12px;left:10px;transform:rotate(-1deg);width:auto;padding:6px 9px;display:flex;gap:10px;align-items:center}
+  .alt .tape,.alt .lbl{display:none}.alt .where{border:0;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100vw - 290px)}
+  .ctl{bottom:10px;right:10px}.ctl button{padding:8px 10px;font-size:12px}
+}
+footer{position:relative;z-index:3;background:var(--green-dk);color:var(--paper);padding:30px 0 70px;font-size:15px}
+footer a{color:#f0d98a}
+footer h2{color:var(--paper);font-size:30px}
+footer .cols{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:800px){footer .cols{grid-template-columns:1.3fr 1fr}}
+footer small{display:block;opacity:.8;margin-top:12px;font-size:13px}
+@media(max-width:600px){.bar .wrap{gap:8px;min-height:48px}.logo img{height:22px}nav a{font-size:12px;letter-spacing:.03em;padding:8px 5px}nav a.cta{margin-left:0}}
+</style>
+</head>
+<body>
+<header class="bar" id="bar">
+  <div class="wrap">
+    <a class="logo" href="#s0" aria-label="Kurinda, back to the start"><img src="../assets/img/kurinda-logo.jpg" alt="Kurinda"></a>
+    <nav aria-label="Main">
+      <ul>
+        <li class="drop"><a href="#s0">Our work ▾</a>
+          <div class="menu"><a href="#s0">Orbit</a><a href="#s1">The big picture</a><a href="#s2">Between passes</a><a href="#s3">Sensors on the ground</a><hr><a href="#papers">Papers and hardware</a></div></li>
+        <li><a href="#s4">Our plan</a></li>
+        <li><a href="#s5">Our team</a></li>
+        <li><a class="cta" href="#s6">Work with us</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<div class="journey">
+  <div class="scene" id="sceneBox">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div class="loading" id="loading">CUTTING CARD…</div>
+  </div>
+  <main class="stops">
+    <section class="stop" id="s0" data-name="Orbit">
+      <div class="card">
+        <div class="no">Stop 0 · Orbit</div>
+        <h1>Kurinda</h1>
+        <p><span class="todo">TODO</span> Mission line: who we are and what we ask of partners.</p>
+        <p>We build low-cost, open-source ground sensors that fill the gap between satellite passes, and feed existing systems. Rwanda is our first case study.</p>
+      </div>
+    </section>
+    <section class="stop" id="s1" data-name="The big picture">
+      <div class="card">
+        <div class="no">Stop 1 · Earth</div>
+        <h2>The big picture</h2>
+        <p>Satellites see the big picture. Each pass images a strip of ground, and Earth turns underneath, so the next pass over the same place comes days later.</p>
+        <p><span class="todo">TODO</span> Exact Sentinel-1 revisit over Rwanda.</p>
+      </div>
+    </section>
+    <section class="stop" id="s2" data-name="Between passes">
+      <div class="card">
+        <div class="no">Stop 2 · Rwanda</div>
+        <h2>Between passes</h2>
+        <p>Flash floods and landslides happen in hours. Satellites revisit every few days, so an event can start and finish between two passes.</p>
+        <div class="strip" aria-label="Time between two passes">
+          <div class="line"><span class="pass" style="left:3%">▲ pass</span><span class="tickm" style="left:4%"></span><span class="ev" style="left:47%;width:4%"></span><span class="pass r" style="left:96%">▲ next pass</span><span class="tickm" style="left:94%"></span><span class="cur" id="cur" style="left:4%"></span></div>
+          <div class="lab"><span>Day 0</span><span style="color:#a33b2b">event: hours</span><span><span class="todo">TODO</span> days</span></div>
+        </div>
+        <ul class="links">
+          <li><a href="../assets/papers/IAC-paper-2026.pdf">Our paper, 77th IAC, Antalya 2026 (PDF)</a></li>
+          <li><a href="../assets/papers/ISU-paper-summary-2025.pdf">ISU Space Studies Program 2025, Seoul: team project with case studies in Rwanda and Korea (PDF)</a></li>
+        </ul>
+      </div>
+    </section>
+    <section class="stop" id="s3" data-name="Sensors on the ground">
+      <div class="card">
+        <div class="no">Stop 3 · On the ground</div>
+        <h2>Sensors on the ground</h2>
+        <p>We're building a low-cost, open-source sensor node, target under $80, that measures soil moisture, ground movement, temperature and humidity. Solar power, local storage and LoRa radio are planned.</p>
+        <div class="modes" role="group" aria-label="Show the network at a scale">
+          <button type="button" data-m="trial" aria-pressed="true">Field trial</button>
+          <button type="button" data-m="catch" aria-pressed="false">One catchment</button>
+          <button type="button" data-m="rw" aria-pressed="false">Across Rwanda</button>
+        </div>
+        <p class="note" id="modeNote">Field trial: planned, a few nodes on one slope. Not yet deployed.</p>
+        <div class="photo"><img src="../assets/img/sensor_v1.0.jpeg" alt="Sensor version 1.0 on a desk" loading="lazy"><span>Sensor v1.0 on the bench</span></div>
+        <ul class="links"><li><a href="https://github.com/ds2713/ProjectKurinda_PCB">The hardware, open on GitHub</a></li></ul>
+      </div>
+    </section>
+    <section class="stop" id="s4" data-name="Our plan">
+      <div class="card">
+        <div class="no">Stop 4 · Our plan</div>
+        <h2>Our plan</h2>
+        <div class="tlhead">So far</div>
+        <ol class="timeline">
+          <li class="past"><b>2025 · Seoul</b>Met at the ISU Space Studies Program. <a href="../assets/papers/ISU-paper-summary-2025.pdf">Summary</a></li>
+          <li class="past"><b>2025 · Sydney</b>The ISU team paper at the 76th IAC. <a href="../assets/papers/IAC-paper-2025.pdf">Paper</a></li>
+          <li class="past"><b>2026 · Antalya</b>Our own paper at the 77th IAC. <a href="../assets/papers/IAC-paper-2026.pdf">Paper</a></li>
+        </ol>
+        <div class="tlhead">Next</div>
+        <ol class="timeline">
+          <li><b>Dec 2026</b>Specification</li>
+          <li><b>Jan 2027</b>Modular V1.5</li>
+          <li><b>Feb 2027</b>V2 and ground station</li>
+          <li><b>Mar 2027</b>Testing at Magdrive (Harwell, UK) and open release</li>
+          <li><b>Then</b>Field-trial planning in Rwanda</li>
+        </ol>
+        <p class="note">Partnerships in progress.</p>
+      </div>
+    </section>
+    <section class="stop" id="s5" data-name="Our team">
+      <div class="card">
+        <div class="no">Stop 5 · Our team</div>
+        <h2>Our team</h2>
+        <p><span class="todo">TODO</span> Where each of us is based, a photo and one line each.</p>
+        <div class="team">
+          <div class="member"><div class="ph">PHOTO</div><b>Name</b>Role · <span class="todo">TODO</span></div>
+          <div class="member"><div class="ph">PHOTO</div><b>Name</b>Role · <span class="todo">TODO</span></div>
+        </div>
+      </div>
+    </section>
+    <section class="stop" id="s6" data-name="Work with us">
+      <div class="card">
+        <div class="no">Stop 6 · Work with us</div>
+        <h2>Places with the same gap</h2>
+        <p><span class="todo">TODO</span> Calm shading of places where floods and landslides move faster than satellite revisits, from a cited published dataset.</p>
+        <p>Interested in working with us?</p>
+        <a class="mail" href="mailto:info@kurinda.space">info@kurinda.space</a>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer id="papers">
+  <div class="wrap cols">
+    <div>
+      <h2>Papers and hardware</h2>
+      <ul class="links">
+        <li><a href="../assets/papers/IAC-paper-2026.pdf">77th IAC, Antalya, 2026: Kurinda's own paper (7 authors)</a></li>
+        <li><a href="../assets/papers/IAC-paper-2025.pdf">76th IAC, Sydney, 2025: the ISU team paper (about 45 authors)</a></li>
+        <li><a href="../assets/papers/ISU-paper-summary-2025.pdf">ISU Space Studies Program 2025, Seoul: team project summary</a></li>
+        <li><a href="https://github.com/ds2713/ProjectKurinda_PCB">Sensor hardware on GitHub</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Contact</h2>
+      <p><a href="mailto:info@kurinda.space">info@kurinda.space</a></p>
+      <p><span class="todo">TODO</span> Legal name.</p>
+      <small>Maps: Natural Earth (public domain). Rwanda elevation: Terrain Tiles on AWS Open Data, from SRTM, ETOPO1 and other public sources. The catchment is a made-up diagram.</small>
+    </div>
+  </div>
+</footer>
+
+<div class="alt" aria-hidden="true">
+  <div class="lbl">Altitude</div>
+  <div class="tape"><span style="top:0%">Orbit</span><span style="top:30%">Earth</span><span style="top:62%">Rwanda</span><span style="top:100%">Ground</span><i class="mark" id="mark" style="top:0%"></i></div>
+  <div class="read" id="read">TODO km</div>
+  <div class="where" id="where">0 · Orbit</div>
+</div>
+<div class="ctl"><button type="button" id="back" aria-label="Previous stop">▲ Back</button><button type="button" id="next" aria-label="Next stop">Next ▼</button></div>
+
+<script src="../assets/data/world-50m.js"></script>
+<script>
+(async function(){
+'use strict';
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ---------- helpers (same as full-page.html) ----------
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,w);c.height=Math.max(1,h);return c};
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const tick=()=>new Promise(r=>setTimeout(r,0));
+const sm=(a,b,t)=>{t=Math.min(1,Math.max(0,(t-a)/(b-a)));return t*t*(3-2*t)};
+function noise(n,seed,alpha,lo=0,hi=255){const c=mk(n,n),g=c.getContext('2d'),d=g.createImageData(n,n),r=rng(seed);for(let i=0;i<n*n;i++){const v=lo+r()*(hi-lo);d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=v;d.data[i*4+3]=alpha*255}g.putImageData(d,0,0);return c}
+const GRAIN=noise(256,41,.08,120);
+function grain(g,W,H){g.save();g.globalCompositeOperation='source-atop';g.fillStyle=g.createPattern(GRAIN,'repeat');g.fillRect(0,0,W,H);g.restore()}
+function makeKraft(){const n=512,c=mk(n,n),g=c.getContext('2d'),r=rng(5);g.fillStyle='#c9a27a';g.fillRect(0,0,n,n);g.drawImage(noise(n,3,.18,60,230),0,0);
+  for(let i=0;i<900;i++){const x=r()*n,y=r()*n,l=4+r()*18,a=r()*Math.PI;g.strokeStyle=r()<.5?'rgba(90,60,30,.18)':'rgba(255,240,210,.18)';g.lineWidth=.6+r()*.8;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(a)*l/2+r()*3,y+Math.sin(a)*l/2,x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}
+  for(let y=0;y<n;y+=6){g.fillStyle='rgba(80,50,20,.05)';g.fillRect(0,y,n,3)}return c}
+const KRAFT=makeKraft(),KURL=`url(${KRAFT.toDataURL('image/jpeg',.8)})`;
+document.body.style.backgroundImage=KURL;document.getElementById('sceneBox').style.backgroundImage=KURL;
+let u=1;
+const sh=(g,b,ox,oy,a=.5)=>{g.shadowColor=`rgba(30,18,8,${a})`;g.shadowBlur=b*u;g.shadowOffsetX=ox*u;g.shadowOffsetY=oy*u};
+const kraftOver=(g,W,H,path,a)=>{g.save();g.clip(path);g.globalCompositeOperation='multiply';g.globalAlpha=a;g.fillStyle=g.createPattern(KRAFT,'repeat');g.fillRect(0,0,W,H);g.restore()};
+const card=(g,W,H,path,col,s,a=.5)=>{g.save();sh(g,...s);g.fillStyle=col;g.fill(path);g.restore();kraftOver(g,W,H,path,a)};
+function tag(g,t,x,y,rot=0,side=1,size=14){g.save();g.font=`700 ${size*u}px "Courier Prime","Courier New",monospace`;const tw=g.measureText(t).width+16*u,x0=side>0?0:-tw;if(x+x0<4*u)x=4*u-x0;else if(x+x0+tw>W-4*u)x=W-4*u-tw-x0;g.translate(x,y);g.rotate(rot);
+  g.shadowColor='rgba(40,22,8,.4)';g.shadowBlur=4*u;g.shadowOffsetY=2*u;g.fillStyle='#f3ead7';g.fillRect(x0,-12*u*size/14,tw,24*u*size/14);g.shadowColor='transparent';g.fillStyle='#2a2118';g.textBaseline='middle';g.fillText(t,x0+8*u,0);g.restore()}
+function pin(g,x,y,col='#e3b62c'){g.save();sh(g,4,3,4);g.fillStyle=col;g.beginPath();g.arc(x,y,7*u,0,7);g.fill();g.restore();g.save();g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.arc(x-2.2*u,y-2.2*u,2.3*u,0,7);g.fill();g.restore()}
+function drawSat(g,x,y,s=1,rot=-.35){g.save();g.translate(x,y);g.rotate(rot);g.scale(s,s);g.shadowColor='rgba(30,18,8,.5)';g.shadowBlur=4*u;g.shadowOffsetX=3*u;g.shadowOffsetY=4*u;
+  g.fillStyle='#2f6d9c';g.fillRect(-46*u,-9*u,32*u,18*u);g.fillRect(14*u,-9*u,32*u,18*u);g.fillStyle='#efe2c4';g.fillRect(-14*u,-1*u,28*u,2*u);g.fillStyle='#f2c230';g.fillRect(-10*u,-11*u,20*u,22*u);g.restore()}
+const wire=(g,p,w=1.5)=>{g.save();sh(g,2,3,4,.45);g.strokeStyle='#2e2a26';g.lineWidth=w*u;g.stroke(p);g.restore()};
+
+// ---------- world data ----------
+const D2R=Math.PI/180,xyz=(lon,lat)=>{const l=lon*D2R,p=lat*D2R;return[Math.cos(p)*Math.cos(l),Math.cos(p)*Math.sin(l),Math.sin(p)]};
+const WT=window.WORLD,[qsx,qsy]=WT.transform.scale,[qtx,qty]=WT.transform.translate;
+const ARCLL=WT.arcs.map(a=>{let x=0,y=0;return a.map(([s,t])=>{x+=s;y+=t;return[x*qsx+qtx,y*qsy+qty]})});
+const USE=new Uint8Array(ARCLL.length),COUNTRIES=[];
+WT.objects.countries.geometries.forEach(g=>{const ps=g.type==='Polygon'?[g.arcs]:g.type==='MultiPolygon'?g.arcs:[],rings=[];ps.forEach(p=>p.forEach(r=>{r.forEach(i=>USE[i<0?~i:i]++);rings.push(r)}));
+  COUNTRIES.push({name:(g.properties||{}).name||'',rings:rings.map(r=>{const out=[];for(const i of r){const a=i<0?ARCLL[~i].slice().reverse():ARCLL[i];out.push(...(out.length?a.slice(1):a))}return out})})});
+const RWC=[29.88,-1.94],NWP=[29.55,-1.80]; // [lon,lat]: Rwanda's middle; a point in the western hills
+
+// ---------- scene state ----------
+const cv=document.getElementById('scene'),ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1,F=null,LAY=null,EDGES=null;
+const KEYS=['g0','g1','ga','gb','rw','ca','rw2','plan','world','world6'];
+const STOPK=[0,1,4,5,7,8,9];
+const ALT=[0,.3,.42,.52,.62,1,.62,.5,.36,.36]; // 0 = top of the tape (orbit), 1 = ground
+let MODE='trial',PREV='trial',modeT0=-9;
+
+// ---------- card globe ----------
+function ViewC(cx,cy,R,l0,p0){const l=l0*D2R,p=p0*D2R,e=[-Math.sin(l),Math.cos(l),0],n=[-Math.sin(p)*Math.cos(l),-Math.sin(p)*Math.sin(l),Math.cos(p)],v=[Math.cos(p)*Math.cos(l),Math.cos(p)*Math.sin(l),Math.sin(p)];
+  return{cx,cy,R,P(x,y,z){const a=x*e[0]+y*e[1]+z*e[2],b=x*n[0]+y*n[1]+z*n[2];return[cx+R*a,cy-R*b,x*v[0]+y*v[1]+z*v[2],a,b]}}}
+function landPath(V){const P=new Path2D();COUNTRIES.forEach(c=>c.rings.forEach(ring=>{const xy=[];let any=false;for(const[lo,la]of ring){let[X,Y,z,x,y]=V.P(...xyz(lo,la));if(z>0)any=true;else{const m=Math.hypot(x,y)||1;X=V.cx+V.R*x/m;Y=V.cy-V.R*y/m}xy.push(X,Y)}
+  if(!any)return;P.moveTo(xy[0],xy[1]);for(let k=2;k<xy.length;k+=2)P.lineTo(xy[k],xy[k+1]);P.closePath()}));return P}
+function split(V,pts){const Fp=new Path2D(),Bk=new Path2D();let prev=null;for(const q of pts){const[X,Y,z,x,y]=V.P(q[0],q[1],q[2]),f=z>=0||x*x+y*y>1,P=f?Fp:Bk;
+  if(prev&&prev.f===f)P.lineTo(X,Y);else{P.moveTo(prev?prev.X:X,prev?prev.Y:Y);P.lineTo(X,Y)}prev={f,X,Y}}return{F:Fp,B:Bk}}
+function orbitPts(inc,raan,r){const i=inc*D2R,O=raan*D2R,a=[Math.cos(O),Math.sin(O),0],b=[-Math.sin(O)*Math.cos(i),Math.cos(O)*Math.cos(i),Math.sin(i)];return Array.from({length:361},(_,k)=>{const t=k/360*2*Math.PI;return[0,1,2].map(d=>r*(Math.cos(t)*a[d]+Math.sin(t)*b[d]))})}
+const VLON=22,VLAT=14;
+function globeLayer(R,onRw,o={}){
+  let V=ViewC(0,0,R,VLON,VLAT);const off=V.P(...xyz(...RWC));
+  const cx=onRw?F.cx-off[0]:F.cx,cy=onRw?F.cy-off[1]:F.cy;V=ViewC(cx,cy,R,VLON,VLAT);
+  const c=mk(W,H),g=c.getContext('2d'),disc=new Path2D();disc.arc(cx,cy,R,0,7);
+  card(g,W,H,disc,'#4f7f96',[16,6,10],.45);
+  const land=landPath(V);g.save();g.clip(disc);g.save();g.translate(-.9*u,-.9*u);g.fillStyle='#e3c9a0';g.fill(land);g.restore();card(g,W,H,land,'#c9a27a',[4,2,3],.55);
+  const gr=g.createRadialGradient(cx-R*.3,cy-R*.3,R*.2,cx,cy,R);gr.addColorStop(0,'rgba(255,240,210,.12)');gr.addColorStop(1,'rgba(40,25,10,.25)');g.fillStyle=gr;g.fill(disc);
+  if(o.outline){const p=new Path2D();COUNTRIES.find(k=>k.name==='Rwanda').rings.forEach(r=>{r.forEach(([lo,la],j)=>{const[X,Y]=V.P(...xyz(lo,la));j?p.lineTo(X,Y):p.moveTo(X,Y)});p.closePath()});
+    g.setLineDash([5*u,4*u]);g.strokeStyle='rgba(42,33,24,.55)';g.lineWidth=1.3*u;g.stroke(p);g.setLineDash([])}
+  g.restore();
+  const[ax,ay]=V.P(...xyz(...RWC));
+  if(o.pin){pin(g,ax,ay);tag(g,'RWANDA',ax-14*u,ay+14*u,-.03,-1)}
+  if(o.label)tag(g,'RWANDA',ax+R*.02+40*u,ay-30*u,.03,1);
+  grain(g,W,H);
+  const a=V.P(...xyz(RWC[0]-.5,RWC[1])),b=V.P(...xyz(RWC[0]+.5,RWC[1]));
+  return{img:c,V,R,disc,unit:Math.hypot(b[0]-a[0],b[1]-a[1]),A:{rw:[ax,ay],c:[cx,cy]}}}
+
+// stop 0: three wire orbits, satellites going round
+const G0O=[[98.2,95,1.45,11],[52,-10,1.62,15],[97,150,1.3,13]];
+function g0Live(L){const sp=G0O.map(o=>split(L.V,orbitPts(o[0],o[1],o[2]))),pts=G0O.map(o=>orbitPts(o[0],o[1],o[2]));
+  L.under=g=>sp.forEach(s=>wire(g,s.B));
+  L.over=(g,now)=>{sp.forEach(s=>wire(g,s.F));G0O.forEach((o,i)=>{const t=reduce?[.05,.62,.9][i]:(now/o[3]+i*.31)%1,q=pts[i][Math.round(t*360)%361],[X,Y,z,x,y]=L.V.P(...q);if(z>=0||x*x+y*y>1)drawSat(g,X,Y,.6)})}}
+// stop 1: one satellite, its ground track pencilled; Earth turns, so each new track lands further west
+const PER=7,DL=25,NP=4;
+function g1Live(L){const ps=[...Array(NP)].map((_,k)=>{const o=orbitPts(98.2,29.9-DL*k,1.16),tr=o.map(p=>{const m=Math.hypot(...p);return p.map(v=>v/m)}),s=split(L.V,o),idx=[];for(let j=270;j<=450;j++)idx.push(j%360);return{o,tr,s,full:front(L.V,tr,idx)}});
+  const st=now=>{const tt=reduce?7*2.3:now;return{k:Math.floor(tt/PER)%NP,i:Math.floor((((tt/PER)%1-.3)%1+1)%1*360)}};
+  L.under=(g,now)=>wire(g,ps[st(now).k].s.B);
+  L.over=(g,now)=>{const{k,i}=st(now),cur=Math.min(((i-270)+360)%360,180),idx=[];for(let j=0;j<=cur;j++)idx.push((270+j)%360);
+    g.save();g.clip(L.disc);g.setLineDash([6*u,5*u]);g.lineWidth=1.4*u;g.strokeStyle='rgba(42,33,24,.35)';for(let j=0;j<k;j++)g.stroke(ps[j].full);
+    g.strokeStyle='rgba(42,33,24,.8)';g.stroke(front(L.V,ps[k].tr,idx));g.restore();
+    wire(g,ps[k].s.F);
+    const[X,Y,z,x,y]=L.V.P(...ps[k].o[i]);if(z>=0||x*x+y*y>1)drawSat(g,X,Y,.85);
+    tag(g,k?'EARTH TURNS: THE NEXT TRACK LANDS FURTHER WEST':'ONE PASS: ONE STRIP OF GROUND',F.x+F.w*.04,F.y+F.h*.07,-.015,1)}}
+function front(V,pts,idx){const p=new Path2D();let pen=false;idx.forEach(j=>{const[X,Y,z]=V.P(...pts[j]);if(z<0){pen=false;return}pen?p.lineTo(X,Y):p.moveTo(X,Y);pen=true});return p}
+
+// ---------- stop 2: Rwanda in stacked card, on a flat card map of the region ----------
+let RWD=null;
+async function rwData(){if(RWD)return RWD;const Z=9,TX0=297,TX1=299,TY0=257,TY1=260,NW=256*2**Z,B={w:28.84,e:30.93,n:-1.0,s:-2.9};
+  const mx=lon=>(lon+180)/360*NW-TX0*256,my=lat=>{const s=Math.sin(lat*D2R);return(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*NW-TY0*256};
+  const T0=mk((TX1-TX0+1)*256,(TY1-TY0+1)*256),tg=T0.getContext('2d',{willReadFrequently:true}),jobs=[];
+  for(let x=TX0;x<=TX1;x++)for(let y=TY0;y<=TY1;y++)jobs.push(new Promise((ok,no)=>{const i=new Image();i.onload=()=>{tg.drawImage(i,(x-TX0)*256,(y-TY0)*256);ok()};i.onerror=no;i.src=`../assets/data/terrain-rwanda/${Z}_${x}_${y}.png`}));
+  await Promise.all(jobs);
+  const X0=Math.floor(mx(B.w)),Y0=Math.floor(my(B.n)),w=Math.ceil(mx(B.e))-X0,h=Math.ceil(my(B.s))-Y0,raw=tg.getImageData(X0,Y0,w,h).data,E=new Float32Array(w*h);
+  for(let i=0;i<w*h;i++)E[i]=raw[i*4]*256+raw[i*4+1]+raw[i*4+2]/256-32768;
+  const blur=(Fd,r,n)=>{let a=Fd.slice(),b=new Float32Array(w*h);for(let it=0;it<n;it++){for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0,c=0;for(let d=-r;d<=r;d++){const xx=x+d;if(xx>=0&&xx<w){s+=a[y*w+xx];c++}}b[y*w+x]=s/c}
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0,c=0;for(let d=-r;d<=r;d++){const yy=y+d;if(yy>=0&&yy<h){s+=b[yy*w+x];c++}}a[y*w+x]=s/c}}return a};
+  const S2=blur(E,2,3),water=new Uint8Array(w*h);
+  for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){let lo=1e9,hi=-1e9;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const v=E[(y+dy)*w+x+dx];if(v<lo)lo=v;if(v>hi)hi=v}if(hi-lo<.6)for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)water[(y+dy)*w+x+dx]=1}
+  const rw=new Path2D();COUNTRIES.find(c=>c.name==='Rwanda').rings.forEach(r=>{r.forEach(([lo,la],j)=>j?rw.lineTo(mx(lo)-X0,my(la)-Y0):rw.moveTo(mx(lo)-X0,my(la)-Y0));rw.closePath()});
+  return RWD={mx,my,X0,Y0,w,h,S2,water,rw}}
+async function rwLayer(){const{mx,my,X0,Y0,w,h,S2,water,rw}=await rwData();
+  const k=Math.min(F.w*.74/w,F.h*.74/h),ox=F.cx-(mx(RWC[0])-X0)*k,oy=F.cy-(my(RWC[1])-Y0)*k;
+  const geo=(lon,lat)=>[ox+(mx(lon)-X0)*k,oy+(my(lat)-Y0)*k];
+  const c=mk(W,H),g=c.getContext('2d');
+  const sx=F.x+F.w*.035,sy=F.y+F.h*.035,sw=F.w*.93,shh=F.h*.93,sheetP=new Path2D();sheetP.rect(sx,sy,sw,shh);
+  card(g,W,H,sheetP,'#c9a27a',[10,4,6],.55);
+  // neighbours' borders scored into the sheet
+  g.save();g.clip(sheetP);const inner=new Path2D();ARCLL.forEach((a,i)=>{if(USE[i]<2)return;let pen=false;a.forEach(([lo,la])=>{if(lo<25||lo>35||la<-7||la>4){pen=false;return}const[x,y]=geo(lo,la);pen?inner.lineTo(x,y):inner.moveTo(x,y);pen=true})});
+  g.save();g.translate(.7*u,.7*u);g.strokeStyle='rgba(255,242,220,.5)';g.lineWidth=1*u;g.stroke(inner);g.restore();g.strokeStyle='rgba(42,26,10,.35)';g.lineWidth=.9*u;g.stroke(inner);g.restore();
+  // the stack, worked out in a box around Rwanda only
+  const rx0=Math.floor(ox),ry0=Math.floor(oy),RWp=Math.ceil(w*k),RHp=Math.ceil(h*k),lift=Math.max(1,RWp/560*1.6);
+  const step=250,base=1250,idx=new Int8Array(RWp*RHp).fill(-1),wat=new Uint8Array(RWp*RHp);let top=0;
+  for(let Yy=0;Yy<RHp;Yy++){const gy=(Yy+ry0-oy)/k;if(gy<0||gy>=h-1)continue;const y0=gy|0,fy=gy-y0;for(let Xx=0;Xx<RWp;Xx++){const gx=(Xx+rx0-ox)/k;if(gx<0||gx>=w-1)continue;const x0=gx|0,fx=gx-x0,i=y0*w+x0;
+    const e=(S2[i]*(1-fx)+S2[i+1]*fx)*(1-fy)+(S2[i+w]*(1-fx)+S2[i+w+1]*fx)*fy,v=e<base?0:1+Math.floor((e-base)/step);idx[Yy*RWp+Xx]=v;if(v>top)top=v;wat[Yy*RWp+Xx]=water[Math.round(gy)*w+Math.round(gx)]}}
+  const mask=(test,col)=>{const m=mk(RWp,RHp),mg=m.getContext('2d'),d=mg.createImageData(RWp,RHp),p=d.data;for(let i=0;i<RWp*RHp;i++)if(test(i)){p[i*4]=col[0];p[i*4+1]=col[1];p[i*4+2]=col[2];p[i*4+3]=255}
+    mg.putImageData(d,0,0);mg.globalCompositeOperation='destination-in';mg.setTransform(k,0,0,k,ox-rx0,oy-ry0);mg.fill(rw);return m};
+  const sheet=(m,lv)=>{const s=mk(RWp,RHp),sg=s.getContext('2d');sg.fillStyle=sg.createPattern(KRAFT,'repeat');sg.fillRect(0,0,RWp,RHp);sg.fillStyle=lv%2?'rgba(255,236,200,.10)':'rgba(70,40,15,.06)';sg.fillRect(0,0,RWp,RHp);sg.globalCompositeOperation='destination-in';sg.drawImage(m,0,0);return s};
+  const tint=(m,col)=>{const t=mk(RWp,RHp),tg=t.getContext('2d');tg.drawImage(m,0,0);tg.globalCompositeOperation='source-in';tg.fillStyle=col;tg.fillRect(0,0,RWp,RHp);return t};
+  for(let lv=0;lv<=top;lv++){const m=mask(i=>idx[i]>=lv,[227,201,160]),side=tint(m,lv%2?'#8d6844':'#7d5a3a'),dy=ry0-lv*lift;
+    g.save();g.shadowColor='rgba(40,22,8,.5)';g.shadowBlur=(lv?6:12)*u;g.shadowOffsetX=(lv?3:5)*u;g.shadowOffsetY=(lv?4:8)*u;g.drawImage(side,rx0,dy+lift);g.restore();
+    for(let s=lift-1;s>0;s-=1)g.drawImage(side,rx0,dy+s);
+    g.drawImage(m,rx0-.8*u,dy-.8*u);g.drawImage(sheet(m,lv),rx0,dy);
+    if(lv===1){const lm=mask(i=>wat[i]&&idx[i]===1,[79,127,150]);g.save();g.globalAlpha=.9;g.drawImage(lm,rx0,dy);g.restore()}
+    if(lv%3===0)await tick()}
+  const at=(x,y)=>{const i=Math.round(y-ry0)*RWp+Math.round(x-rx0);return i>=0&&i<idx.length?Math.max(0,idx[i]):0};
+  const onTop=(lon,lat)=>{const[x,y]=geo(lon,lat);return[x,y-at(x,y)*lift]};
+  let[x,y]=onTop(30.0619,-1.9441);pin(g,x,y);tag(g,'KIGALI',x+14*u,y+12*u,.05,1);
+  [x,y]=geo(29.18,-2.0);tag(g,'LAKE KIVU',x-60*u,y+40*u,-.08,1);
+  tag(g,'RWANDA · 1 SHEET = 250 m',sx+sw-14*u,sy+shh-22*u,-.02,-1);
+  grain(g,W,H);
+  // dots for the "across Rwanda" illustration: on the hills, on a jittered grid
+  const r=rng(7),sp=RWp/22,dots=[];for(let yy=sp/2;yy<RHp;yy+=sp)for(let xx=sp/2;xx<RWp;xx+=sp){const X=rx0+xx+(r()-.5)*sp*.7,Y=ry0+yy+(r()-.5)*sp*.7,lv=at(X,Y);if(idx[Math.round(Y-ry0)*RWp+Math.round(X-rx0)]>=2&&r()<.6)dots.push([X,Y-lv*lift])}
+  const xa=geo(RWC[0]-.5,RWC[1]),xb=geo(RWC[0]+.5,RWC[1]);
+  return{img:c,geo,onTop,dots,sheet:[sx,sy,sw,shh],unit:xb[0]-xa[0],A:{rw:geo(...RWC),nw:onTop(...NWP),c:[F.cx,F.cy]}}}
+// live: a pass, rain and an event between passes, then the next pass
+function cloud(g,x,y,r,a){g.save();g.globalAlpha*=a;const p=new Path2D();[[0,0,1],[-.9,.2,.7],[.9,.25,.75],[-.4,-.45,.75],[.45,-.4,.7],[1.6,.4,.5],[-1.5,.45,.5]].forEach(([dx,dy,s])=>{p.moveTo(x+dx*r+s*r,y+dy*r);p.arc(x+dx*r,y+dy*r,s*r,0,7)});
+  sh(g,10,5,12,.45);g.fillStyle='#efe6d2';g.fill(p);g.restore();g.save();g.globalAlpha*=a*.5;g.strokeStyle='rgba(42,33,24,.35)';g.lineWidth=.8*u;g.stroke(p);g.restore()}
+const LOOP=16,rwT=now=>reduce?7.8:now%LOOP;
+function rwLive(L){L.over=(g,now,s)=>{if(Math.abs(Math.log(s))>.3)return;const tt=rwT(now),base=g.globalAlpha;
+  const[x0]=L.geo(28.75,-2),[x1]=L.geo(31.0,-2),[,yT]=L.geo(30,-.85),[,yB]=L.geo(30,-3.0),Rw=x1-x0,tilt=.1,mid=(x0+x1)/2;
+  // clouds and rain over the western hills
+  const cl=reduce?1:tt<4.5?0:tt<6?(tt-4.5)/1.5:tt<9?1:tt<10.5?1-(tt-9)/1.5:0,[ex,ey]=L.A.nw;
+  if(cl>0){const drift=reduce?0:(tt-6)*10*u;
+    if(tt>5.6&&tt<9.6||reduce){g.save();g.globalAlpha=base*cl*.8;g.strokeStyle='#2f6d9c';g.lineWidth=1.4*u;g.lineCap='round';const r=rng(3),off=reduce?0:(now*90*u)%(26*u);g.beginPath();for(let i=0;i<34;i++){const rx=ex+(r()-.55)*Rw*.32+drift,ry=ey-Rw*.07+r()*Rw*.12+off;g.moveTo(rx,ry);g.lineTo(rx-4*u,ry+10*u)}g.stroke();g.restore()}
+    [[-.1,-.1,1],[.03,-.15,.8],[.12,-.07,.9]].forEach(([dx,dy,sc],j)=>cloud(g,ex+dx*Rw+drift*(1+j*.25),ey+dy*Rw,sc*Rw*.055,cl))}
+  // the event: appears between the passes and is over before the next one
+  if(tt>7||reduce){const a=reduce?1:Math.min(1,(tt-7)/.6)*(tt>15?1-(tt-15):1);g.save();g.globalAlpha=base*a;pin(g,ex,ey,'#a33b2b');tag(g,tt<10||reduce?'FLASH FLOOD OR LANDSLIDE · HOURS':'OVER BEFORE THE NEXT PASS',ex+14*u,ey+18*u,.03,1);g.restore()}
+  // the two passes
+  [[0,3,'PASS · IMAGE TAKEN'],[11,14,'NEXT PASS · TODO DAYS LATER']].forEach(([a,b,txt],n)=>{if(reduce&&n===1)return;const T=reduce?1.6:tt;if(T<a||T>b+2)return;const p=Math.min(1,(T-a)/(b-a)),fade=T>b?1-(T-b)/2:1,ys=yT+(yB-yT)*p;
+    g.save();g.globalAlpha=base*.32*fade;g.fillStyle='#f3ead7';g.beginPath();g.moveTo(x0,yT);g.lineTo(x1,yT);g.lineTo(x1+(ys-yT)*tilt,ys);g.lineTo(x0+(ys-yT)*tilt,ys);g.closePath();g.fill();
+    g.globalAlpha=base*.75*fade;g.setLineDash([6*u,5*u]);g.strokeStyle='#2a2118';g.lineWidth=1.3*u;g.beginPath();g.moveTo(x0,yT);g.lineTo(x0+(ys-yT)*tilt,ys);g.moveTo(x1,yT);g.lineTo(x1+(ys-yT)*tilt,ys);g.stroke();g.restore();
+    if(T<=b){const yy=yT-30*u+(yB-yT+60*u)*p,xx=mid+(yy-yT)*tilt;drawSat(g,xx,yy,1.05,.1);tag(g,txt,xx+56*u,yy-14*u,-.02,1)}});
+  // clock
+  const[sx,sy]=L.sheet,clock=reduce?'BETWEEN PASSES':tt<4.5?'DAY 0':tt<10.5?`DAY 0 · +${Math.max(1,Math.round((tt-4.5)*1.1))} h`:'NEXT PASS · DAY TODO';
+  tag(g,'TIME · '+clock,sx+16*u,sy+26*u,-.02,1,15);tag(g,'ILLUSTRATION',sx+16*u,sy+58*u,.01,1,12)}}
+
+// ---------- stop 3: a made-up catchment, cut in stacked card, tilted to the viewer ----------
+function caLayer(){const c=mk(W,H),g=c.getContext('2d'),r=rng(11),n=12,vals=Float32Array.from({length:n*n},()=>r());
+  const vn=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),s=t=>t*t*(3-2*t),sx=s(x-xi),sy=s(y-yi),a=(i,j)=>vals[((j%n+n)%n)*n+((i%n+n)%n)];return(a(xi,yi)*(1-sx)+a(xi+1,yi)*sx)*(1-sy)+(a(xi,yi+1)*(1-sx)+a(xi+1,yi+1)*sx)*sy};
+  const fbm=(x,y)=>vn(x,y)*.6+vn(x*2.1+5,y*2.1+3)*.3+vn(x*4.3+1,y*4.3+7)*.1;
+  const xr=v=>.5+.12*Math.sin(v*3.1+.4)+.035*Math.sin(v*8.3+1);
+  const hgt=(a,v)=>{const d=Math.abs(a-xr(v)),q=Math.min(1,d*5);return Math.pow(Math.min(1,Math.max(0,d-.035)*2.4),.85)+.1*(1-v)+.32*fbm(a*3.2,v*2.6)*q+.06*Math.sin(v*11+a*5)*q};
+  let lo=1e9,hi=-1e9;for(let j=0;j<=60;j++)for(let i=0;i<=60;i++){const h=hgt(i/60,j/60);if(h<lo)lo=h;if(h>hi)hi=h}
+  const N=11;let bw=F.w*.94,bh=bw*.5;if(bh>F.h*.56){bh=F.h*.56;bw=bh/.5}
+  const BW=Math.ceil(bw),BH=Math.ceil(bh),lift=Math.max(3,bw/105),thick=lift*4,bx=Math.round(F.cx-bw/2),by=Math.round(F.cy-bh/2+lift*N*.35);
+  const LV=new Int8Array(BW*BH);for(let y=0;y<BH;y++)for(let x=0;x<BW;x++)LV[y*BW+x]=Math.min(N-1,Math.floor((hgt(x/BW,y/BH)-lo)/(hi-lo)*N));
+  const lvl=(a,v)=>LV[Math.min(BH-1,Math.max(0,Math.round(v*BH)))*BW+Math.min(BW-1,Math.max(0,Math.round(a*BW)))];
+  const pos=(a,v)=>[bx+a*bw,by+v*bh-lvl(a,v)*lift];
+  const mask=lv=>{const m=mk(BW,BH),mg=m.getContext('2d'),d=mg.createImageData(BW,BH),p=d.data;for(let i=0;i<BW*BH;i++)if(LV[i]>=lv){p[i*4]=227;p[i*4+1]=201;p[i*4+2]=160;p[i*4+3]=255}mg.putImageData(d,0,0);return m};
+  const sheet=(m,lv)=>{const s=mk(BW,BH),sg=s.getContext('2d');sg.fillStyle=sg.createPattern(KRAFT,'repeat');sg.fillRect(0,0,BW,BH);sg.fillStyle=lv%2?'rgba(255,236,200,.10)':'rgba(70,40,15,.07)';sg.fillRect(0,0,BW,BH);sg.globalCompositeOperation='destination-in';sg.drawImage(m,0,0);return s};
+  const tint=(m,col)=>{const t=mk(BW,BH),tg=t.getContext('2d');tg.drawImage(m,0,0);tg.globalCompositeOperation='source-in';tg.fillStyle=col;tg.fillRect(0,0,BW,BH);return t};
+  // base slab, its front face showing the card layers
+  g.save();sh(g,16,6,12,.5);g.fillStyle='#7d5a3a';g.fillRect(bx,by,BW,BH+thick);g.restore();
+  for(let i=1;i<4;i++){g.fillStyle=i%2?'rgba(255,230,190,.12)':'rgba(40,20,5,.12)';g.fillRect(bx,by+BH+i*lift-lift,BW,lift)}
+  for(let lv=0;lv<N;lv++){const m=mask(lv),dy=by-lv*lift;
+    if(lv){const side=tint(m,lv%2?'#8d6844':'#7d5a3a');g.save();sh(g,5,2,3,.45);g.drawImage(side,bx,dy+lift);g.restore();for(let s=lift-1;s>0;s-=1)g.drawImage(side,bx,dy+s);g.drawImage(m,bx-.8*u,dy-.8*u)}
+    g.drawImage(sheet(m,lv),bx,dy);
+    if(lv===0){const p=new Path2D();for(let j=0;j<=80;j++){const v=j/80,x=bx+xr(v)*bw,y=by+v*bh;j?p.lineTo(x,y):p.moveTo(x,y)}
+      g.lineCap='round';g.strokeStyle='#4f7f96';g.lineWidth=lift*1.6;g.stroke(p);g.strokeStyle='rgba(255,255,255,.25)';g.lineWidth=lift*.4;g.stroke(p)}}
+  // contours scored between the cut sheets: half-steps pressed into each sheet
+  const half=new Path2D(),cs=4;for(let y=0;y<BH-cs;y+=cs)for(let x=0;x<BW-cs;x+=cs){const h0=(hgt(x/BW,y/BH)-lo)/(hi-lo)*N,h1=(hgt((x+cs)/BW,y/BH)-lo)/(hi-lo)*N,h2=(hgt(x/BW,(y+cs)/BH)-lo)/(hi-lo)*N;
+    const f=h=>Math.floor(h-.5);if(f(h0)!==f(h1)||f(h0)!==f(h2)){const L=Math.min(N-1,Math.floor(h0));if(L>=0&&LV[y*BW+x]===L){const X=bx+x,Y=by+y-L*lift;half.rect(X,Y,1.1*u,1.1*u)}}}
+  g.fillStyle='rgba(42,26,10,.28)';g.fill(half);
+  tag(g,'DIAGRAM · NOT A DEPLOYMENT',F.x+F.w-24*u,F.y+F.h-30*u,-.01,-1,12);
+  grain(g,W,H);
+  const nu=bw/1000*1.5;
+  const cl=a=>Math.min(.95,Math.max(.05,a));
+  const sets={trial:{nodes:[[.42,-.12],[.5,-.2],[.58,-.28]].map(([v,o])=>pos(cl(xr(v)+o),v)),st:pos(cl(xr(.78)+.08),.78),s:1.1},
+    catch:{nodes:[.18,.42,.66].flatMap(v=>[-.28,-.14,.14,.28].map(o=>pos(cl(xr(v)+o),v))),st:pos(cl(xr(.78)+.08),.78),s:.8}};
+  return{img:c,sets,nu,A:{c:[F.cx,F.cy]},unit:1}}
+function node(g,x,y,s){g.save();g.fillStyle='rgba(30,18,8,.25)';g.beginPath();g.ellipse(x+3*s,y+1*s,9*s,3*s,0,0,7);g.fill();sh(g,3,2,3,.5);g.fillStyle='#3a2c1e';g.fillRect(x-1.3*s,y-26*s,2.6*s,26*s);g.fillStyle='#e3b62c';g.fillRect(x-9*s,y-36*s,18*s,14*s);g.restore();
+  g.fillStyle='#2f6d9c';g.fillRect(x-8*s,y-41*s,16*s,4*s);g.strokeStyle='#2a2118';g.lineWidth=1.4*s;g.beginPath();g.moveTo(x+7*s,y-36*s);g.lineTo(x+7*s,y-54*s);g.stroke();return[x+7*s,y-54*s]}
+function station(g,x,y,s){g.save();g.fillStyle='rgba(30,18,8,.25)';g.beginPath();g.ellipse(x+4*s,y+2*s,40*s,8*s,0,0,7);g.fill();sh(g,4,3,4,.5);g.fillStyle='#efe2c4';g.fillRect(x-30*s,y-38*s,60*s,38*s);g.fillStyle='#3b5230';g.beginPath();g.moveTo(x-37*s,y-36*s);g.lineTo(x,y-62*s);g.lineTo(x+37*s,y-36*s);g.closePath();g.fill();g.restore();
+  g.strokeStyle='#2a2118';g.lineWidth=2*s;g.beginPath();g.moveTo(x+20*s,y-42*s);g.lineTo(x+20*s,y-118*s);g.stroke();return[x+20*s,y-118*s]}
+function caLive(L){
+  const drawMode=(g,m,a,now)=>{if(a<=.003)return;const base=g.globalAlpha;g.globalAlpha=base*a;
+    if(m==='rw'){const R=LAY.rw;g.drawImage(R.img,0,0);const st=[];R.dots.forEach(([x,y],i)=>{g.save();sh(g,2,1,2,.45);g.fillStyle='#e3b62c';g.fillRect(x-3.5*u,y-3.5*u,7*u,7*u);g.restore();g.strokeStyle='rgba(42,33,24,.7)';g.lineWidth=.8*u;g.strokeRect(x-3.5*u,y-3.5*u,7*u,7*u);if(i%11===5)st.push([x,y])});
+      st.forEach(([x,y])=>{g.save();sh(g,2,1,2,.45);g.fillStyle='#3b5230';g.beginPath();g.moveTo(x-7*u,y+5*u);g.lineTo(x,y-8*u);g.lineTo(x+7*u,y+5*u);g.closePath();g.fill();g.restore()});
+      const[sx,sy]=R.sheet;tag(g,'ACROSS RWANDA · ILLUSTRATION OF SCALE, NOT A PLAN',sx+16*u,sy+26*u,-.015,1,14);
+      tag(g,'■ SENSOR NODE   ▲ GROUND STATION',sx+16*u,sy+58*u,.01,1,12)}
+    else{g.drawImage(L.img,0,0);const S=L.sets[m],s=L.nu*S.s,items=S.nodes.map(p=>[p,0]).concat([[S.st,1]]).sort((a,b)=>a[0][1]-b[0][1]),ants=[];let mast;
+      items.forEach(([p,isSt])=>{if(isSt)mast=station(g,p[0],p[1],s);else ants.push(node(g,p[0],p[1],s))});
+      g.save();g.setLineDash([5*s,6*s]);g.lineDashOffset=reduce?0:-now*14*s;g.strokeStyle=m==='trial'?'rgba(42,33,24,.7)':'rgba(42,33,24,.45)';g.lineWidth=1.4*s;ants.forEach(([x,y])=>{g.beginPath();g.moveTo(x,y);g.quadraticCurveTo((x+mast[0])/2,Math.min(y,mast[1])-50*s,mast[0],mast[1]);g.stroke()});g.restore();
+      const[sx,sy]=[F.x+F.w*.04,F.y+F.h*.07];
+      if(m==='trial'){tag(g,'FIELD TRIAL · PLANNED',sx,sy,-.015,1,15);const n0=S.nodes[0],n2=S.nodes[2];tag(g,'SOIL MOISTURE · GROUND MOVEMENT',n0[0]+18*u,n0[1]-64*s,-.02,1,13);tag(g,'TEMPERATURE · HUMIDITY',n2[0]-16*u,n2[1]+16*u,.02,-1,13)}
+      else tag(g,'ONE CATCHMENT · ILLUSTRATION',sx,sy,-.015,1,15);
+      tag(g,'GROUND STATION',S.st[0]+34*s,S.st[1]+14*u,.02,1,13);tag(g,'LoRa RADIO (PLANNED)',mast[0]+12*u,mast[1]-10*u,-.02,1,13)}
+    g.globalAlpha=base};
+  L.draw=(g,now,s)=>{const a=reduce?1:sm(0,.45,performance.now()/1000-modeT0);if(a<1)drawMode(g,PREV,1-a,now);drawMode(g,MODE,a,now)}}
+
+// ---------- stops 4 to 6: flat card maps with scored borders ----------
+function flatLayer(o){const b=o.b,k=o.cos?Math.cos((b.s+b.n)/2*D2R):1,asp=(b.e-b.w)*k/(b.n-b.s);let mw=F.w*.92,mh=mw/asp;if(mh>F.h*.9){mh=F.h*.9;mw=mh*asp}
+  const x0=F.cx-mw/2,y0=F.cy-mh/2,X=lon=>x0+(lon-b.w)/(b.e-b.w)*mw,Y=lat=>y0+(b.n-lat)/(b.n-b.s)*mh,c=mk(W,H),g=c.getContext('2d');
+  const ringPath=(P,ring)=>{let px=null;ring.forEach(([lo,la],j)=>{const x=X(lo),y=Y(la);if(!j||Math.abs(lo-px)>180)P.moveTo(x,y);else P.lineTo(x,y);px=lo});P.closePath()};
+  const sea=new Path2D();sea.rect(x0,y0,mw,mh);card(g,W,H,sea,'#4f7f96',[14,5,8],.45);
+  const land=new Path2D(),pieces={};COUNTRIES.forEach(cn=>{const p=new Path2D();cn.rings.forEach(r=>ringPath(p,r));land.addPath(p);pieces[cn.name]=p});
+  g.save();g.clip(sea);g.save();g.translate(-.9*u,-.9*u);g.fillStyle='#e3c9a0';g.fill(land);g.restore();card(g,W,H,land,'#c9a27a',[4,2,3],.55);
+  const inner=new Path2D();ARCLL.forEach((a,i)=>{if(USE[i]<2)return;a.forEach(([lo,la],j)=>{j&&Math.abs(lo-a[j-1][0])<180?inner.lineTo(X(lo),Y(la)):inner.moveTo(X(lo),Y(la))})});
+  g.save();g.translate(.7*u,.7*u);g.strokeStyle='rgba(255,242,220,.45)';g.lineWidth=.9*u;g.stroke(inner);g.restore();g.strokeStyle='rgba(42,26,10,.32)';g.lineWidth=.8*u;g.stroke(inner);
+  (o.raise||[]).forEach(nm=>{const p=pieces[nm];if(!p)return;g.save();sh(g,4,2,3,.55);g.fillStyle='#a9865c';g.fill(p);g.restore();g.save();g.translate(-1.6*u,-1.6*u);g.fillStyle='#d8b588';g.fill(p);kraftOver(g,W,H,p,.4);g.strokeStyle='rgba(42,26,10,.45)';g.lineWidth=.7*u;g.stroke(p);g.restore()});
+  g.restore();
+  (o.pins||[]).forEach(t=>{const x=X(t.ll[1]),y=Y(t.ll[0]);pin(g,x,y);tag(g,t.t,x+t.side*14*u,y+(t.dy||14)*u,t.side*.03,t.side,14)});
+  grain(g,W,H);
+  return{img:c,unit:X(1)-X(0),A:{rw:[X(RWC[0]),Y(RWC[1])],c:[F.cx,F.cy]},note:[x0+mw*.03,y0+mh*.08]}}
+
+// ---------- build every layer for this screen size ----------
+let building=0;
+async function build(){const my=++building;
+  DPR=Math.min(1.5,devicePixelRatio||1);const cw=cv.clientWidth,ch=cv.clientHeight,bar=document.getElementById('bar').offsetHeight;
+  const w=Math.round(cw*DPR),h=Math.round(ch*DPR),desk=cw>=900;
+  const f=desk?{x:150*DPR,y:bar*DPR,w:w*.64-150*DPR,h:h-bar*DPR}:{x:0,y:bar*DPR,w:w,h:(h-bar*DPR)*.6};f.cx=f.x+f.w/2;f.cy=f.y+f.h/2;
+  const prev={W,H,u,F};W=w;H=h;u=DPR*Math.min(1,Math.max(.72,cw/1400));F=f;
+  const m=Math.min(F.w,F.h),L={};
+  L.g0=globeLayer(m*.25,false);g0Live(L.g0);await tick();
+  L.g1=globeLayer(m*.34,false,{pin:true});g1Live(L.g1);await tick();
+  L.ga=globeLayer(m*.34*5,true,{pin:true});await tick();
+  L.gb=globeLayer(m*.34*25,true,{outline:true,label:true});await tick();
+  L.rw=await rwLayer();rwLive(L.rw);L.rw2={img:L.rw.img,unit:L.rw.unit,A:L.rw.A};await tick();
+  L.ca=caLayer();caLive(L.ca);await tick();
+  L.plan=flatLayer({b:{w:-20,e:48,s:-12,n:62},cos:true,raise:['United Kingdom','Rwanda'],pins:[{ll:[51.58,-1.31],t:'HARWELL · TESTING',side:1},{ll:[RWC[1],RWC[0]],t:'RWANDA · FIELD TRIAL PLANNING',side:-1,dy:22}]});await tick();
+  L.world=flatLayer({b:{w:-170,e:190,s:-56,n:80}});const wl=L.world;wl.over=g=>tag(g,'TODO · WHERE EACH OF US IS BASED',wl.note[0],wl.note[1],-.01,1);
+  L.world6={img:wl.img,unit:wl.unit,A:wl.A,over:g=>tag(g,'TODO · PLACES WITH THE SAME GAP, FROM A CITED DATASET',wl.note[0],wl.note[1],-.01,1)};
+  if(my!==building){W=prev.W;H=prev.H;u=prev.u;F=prev.F;return}
+  const e=(a,b,fa,fb,ratio)=>({a,b,fa:L[KEYS[a]].A[fa],fb:L[KEYS[b]].A[fb],ratio:ratio||L[KEYS[b]].unit/L[KEYS[a]].unit});
+  EDGES=[e(0,1,'c','c',L.g1.R/L.g0.R),e(1,2,'rw','rw'),e(2,3,'rw','rw'),e(3,4,'rw','rw'),e(4,5,'nw','c',8),e(5,6,'c','nw',1/8),e(6,7,'rw','rw'),e(7,8,'rw','rw'),e(8,9,'c','c',1)];
+  cv.width=W;cv.height=H;LAY=L;document.getElementById('loading').hidden=true;measure()}
+
+// ---------- scroll drives the camera ----------
+let T=[];const secs=[...document.querySelectorAll('section.stop')];
+function measure(){T=secs.map(s=>s.getBoundingClientRect().top+scrollY)}
+const DW=.42; // share of each stop's scroll spent still, before the camera moves on
+function cam(){const y=scrollY;if(!T.length||y<=T[0])return{rest:0,stop:0};let i=0;while(i<6&&y>=T[i+1])i++;if(i===6)return{rest:9,stop:6};
+  const f=(y-T[i])/(T[i+1]-T[i]);let t=f<DW?0:(f-DW)/(1-DW);t=reduce?(t<.5?0:1):t*t*(3-2*t);
+  const k0=STOPK[i],k1=STOPK[i+1],stop=t<.5?i:i+1;if(t<=0)return{rest:k0,stop};if(t>=1)return{rest:k1,stop};
+  const ws=[];let tot=0;for(let k=k0;k<k1;k++){const w=Math.max(.6,Math.abs(Math.log(EDGES[k].ratio)));ws.push(w);tot+=w}
+  let acc=t*tot;for(let j=0;j<ws.length;j++){if(acc<=ws[j])return{e:k0+j,t:acc/ws[j],stop};acc-=ws[j]}return{rest:k1,stop}}
+const ID={s:1,ox:0,oy:0};
+function drawLayer(key,Tr,alpha,now){const L=LAY[key];if(!L||alpha<=.003)return;ctx.setTransform(Tr.s,0,0,Tr.s,Tr.ox,Tr.oy);ctx.globalAlpha=alpha;
+  if(L.draw)L.draw(ctx,now,Tr.s);else{if(L.under)L.under(ctx,now,Tr.s);ctx.drawImage(L.img,0,0);if(L.over)L.over(ctx,now,Tr.s)}ctx.globalAlpha=1}
+const mark=document.getElementById('mark'),read=document.getElementById('read'),where=document.getElementById('where'),cur=document.getElementById('cur');
+const NAMES=secs.map(s=>s.dataset.name);let lastStop=-1,lastAlt=-1;
+function frame(){requestAnimationFrame(frame);if(!LAY)return;const now=performance.now()/1000;
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);ctx.imageSmoothingQuality='high';
+  const c=cam();let alt;
+  if(c.rest!=null){drawLayer(KEYS[c.rest],ID,1,now);alt=ALT[c.rest]}
+  else{const E=EDGES[c.e],t=c.t,s=Math.pow(E.ratio,t),Px=E.fa[0]+(E.fb[0]-E.fa[0])*t,Py=E.fa[1]+(E.fb[1]-E.fa[1])*t,s2=s/E.ratio;
+    const A={s,ox:Px-E.fa[0]*s,oy:Py-E.fa[1]*s},B={s:s2,ox:Px-E.fb[0]*s2,oy:Py-E.fb[1]*s2};
+    if(E.ratio>=1){drawLayer(KEYS[E.a],A,1-sm(.8,1,t),now);drawLayer(KEYS[E.b],B,sm(.35,.85,t),now)}
+    else{drawLayer(KEYS[E.b],B,sm(0,.45,t),now);drawLayer(KEYS[E.a],A,1-sm(.4,.9,t),now)}
+    alt=ALT[E.a]+(ALT[E.b]-ALT[E.a])*t}
+  if(Math.abs(alt-lastAlt)>.001){lastAlt=alt;mark.style.top=(alt*100).toFixed(1)+'%';read.textContent=alt>.995?'0 m':'TODO km'}
+  if(c.stop!==lastStop){lastStop=c.stop;where.textContent=c.stop+' · '+NAMES[c.stop]}
+  if(c.stop===2){const tt=rwT(now),p=tt<1.5?4:tt<12.5?4+(tt-1.5)/11*90:94;cur.style.left=p.toFixed(1)+'%'}}
+
+// ---------- controls ----------
+const curStop=()=>{let i=0;for(let k=0;k<T.length;k++)if(scrollY>=T[k]-4)i=k;return i};
+const go=i=>{i=Math.max(0,Math.min(6,i));scrollTo({top:T[i],behavior:reduce?'auto':'smooth'})};
+document.getElementById('next').onclick=()=>go(curStop()+1);document.getElementById('back').onclick=()=>go(curStop()-1);
+addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select'))return;if(e.key==='ArrowDown'||e.key==='ArrowRight'){e.preventDefault();go(curStop()+1)}else if(e.key==='ArrowUp'||e.key==='ArrowLeft'){e.preventDefault();go(curStop()-1)}});
+document.querySelectorAll('a[href^="#s"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();go(+a.getAttribute('href').slice(2))}));
+const NOTES={trial:'Field trial: planned, a few nodes on one slope. Not yet deployed.',catch:'One catchment: an illustration of a fuller network on one hillside and valley.',rw:'Across Rwanda: an illustration of scale only, not a plan.'};
+document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>{if(b.dataset.m===MODE)return;PREV=MODE;MODE=b.dataset.m;modeT0=performance.now()/1000;
+  document.querySelectorAll('.modes button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.getElementById('modeNote').textContent=NOTES[MODE]});
+
+if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+await build();requestAnimationFrame(frame);
+let lw=innerWidth,tm;addEventListener('resize',()=>{measure();clearTimeout(tm);tm=setTimeout(()=>{if(innerWidth===lw)return;lw=innerWidth;build()},300)});
+addEventListener('load',measure);
+})();
+</script>
+</body>
+</html>
