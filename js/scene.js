@@ -4,6 +4,8 @@
 // Stepping comes from prototypes/style-a.html: one gesture, one stop, and the camera catches there.
 import buildOrbit from './levels/orbit.js';
 import buildEarth from './levels/earth.js';
+import buildRwanda, { STRIP } from './levels/rwanda.js';
+import buildCatchment, { wireModes } from './levels/catchment.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -16,11 +18,24 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const inline = s => esc(s).replace(/\{TODO\}/g, '<span class="todo">TODO</span>')
   .replace(/\{EMAIL\}/g, `<a href="mailto:${esc(TEXT.site.email)}">${esc(TEXT.site.email)}</a>`);
 const linkList = ls => ls && ls.length ? `<ul class="links">${ls.map(l => `<li><a href="${esc(l.href)}">${esc(l.text)}</a></li>`).join('')}</ul>` : '';
+// stop 2's time strip (day 0 to the next pass) and stop 3's scale toggle; positions come from js/levels/rwanda.js
+const pct = d => (STRIP.x0 + d / STRIP.days * STRIP.w).toFixed(2) + '%';
+function stripHTML(t) {
+  let line = ''; for (let d = 0; d <= STRIP.days; d++) line += `<span class="tk" style="left:${pct(d)}"></span>`;
+  line += `<span class="ev" style="left:${pct(STRIP.ev[0])};width:${((STRIP.ev[1] - STRIP.ev[0]) / STRIP.days * STRIP.w).toFixed(2)}%"></span><span class="cur" style="left:${pct(0)}"></span>`;
+  return `<figure class="strip" data-strip><div class="line" aria-hidden="true">${line}</div><figcaption><span>${esc(t.start)}</span><span class="evl">${esc(t.event)}</span><span>${esc(t.end)}</span></figcaption>${t.source ? `<p class="note">${inline(t.source)}</p>` : ''}</figure>`;
+}
+function modesHTML(m) {
+  return `<div class="modes" role="group" aria-label="${esc(m.label)}">${m.items.map((x, i) => `<button type="button" data-mode="${esc(x.id)}" aria-pressed="${i ? 'false' : 'true'}">${esc(x.button)}</button>`).join('')}</div>` +
+    `<ul class="mnotes" aria-live="polite">${m.items.map((x, i) => `<li data-mode-note="${esc(x.id)}"${i ? '' : ' class="on"'}>${inline(x.note)}</li>`).join('')}</ul>`;
+}
 function stopHTML(s, i) {
   const H = i ? 'h2' : 'h1';
   let h = `<article class="card"><p class="no">${esc(s.kicker)}</p><${H} id="${esc(s.id)}-h">${esc(s.title)}</${H}>`;
   if (s.mission) h += `<p class="mission">${inline(s.mission)}</p>`;
   (s.body || []).forEach(p => h += `<p>${inline(p)}</p>`);
+  if (s.strip) h += stripHTML(s.strip);
+  if (s.modes) h += modesHTML(s.modes);
   (s.timeline || []).forEach(b => {
     h += `<p class="tlhead">${esc(b.head)}</p><ol class="timeline">` + b.items.map(it =>
       `<li${b.past ? ' class="past"' : ''}><b>${esc(it.when)}</b> ${inline(it.text)}${it.link ? ` <a href="${esc(it.link.href)}">${esc(it.link.text)}</a>` : ''}</li>`).join('') + '</ol>';
@@ -33,7 +48,7 @@ function stopHTML(s, i) {
 }
 function footerHTML(f) {
   return `<div class="cols"><div><h2 id="${esc(f.id)}-h">${esc(f.title)}</h2>${linkList(f.links)}</div>` +
-    `<div><h2>${esc(f.contactTitle)}</h2>${f.contact.map(p => `<p>${inline(p)}</p>`).join('')}<p class="credits">${esc(f.credits)}</p></div></div>`;
+    `<div><h2>${esc(f.contactTitle)}</h2>${f.contact.map(p => `<p>${inline(p)}</p>`).join('')}${[].concat(f.credits).map(c => typeof c === 'string' ? `<p class="credits">${inline(c)}</p>` : `<p class="credits">${inline(c.text)}${c.link ? ` <a href="${esc(c.link.href)}">${esc(c.link.text)}</a>` : ''}</p>`).join('')}</div></div>`;
 }
 const norm = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), out = []; while (w.nextNode()) { const t = w.currentNode.data.replace(/\s+/g, ' ').trim(); if (t) out.push(t) } return out.join(' ') };
 function renderText() {
@@ -97,11 +112,13 @@ const wire = (g, p, w = 1.5) => { g.save(); sh(g, 2, 3, 4, .45); g.strokeStyle =
 // ---------- world data (assets/data/world-simple.js sets window.WORLD) ----------
 const D2R = Math.PI / 180, xyz = (lon, lat) => { const l = lon * D2R, p = lat * D2R; return [Math.cos(p) * Math.cos(l), Math.cos(p) * Math.sin(l), Math.sin(p)] };
 const COUNTRIES = [];
+let ARCLL = [], USE = new Uint8Array(0);   // shared arcs, and how many countries use each (2 = an inner border, to score)
 if (window.WORLD) {
   const WT = window.WORLD, [qsx, qsy] = WT.transform.scale, [qtx, qty] = WT.transform.translate;
-  const ARCLL = WT.arcs.map(a => { let x = 0, y = 0; return a.map(([s, t]) => { x += s; y += t; return [x * qsx + qtx, y * qsy + qty] }) });
+  ARCLL = WT.arcs.map(a => { let x = 0, y = 0; return a.map(([s, t]) => { x += s; y += t; return [x * qsx + qtx, y * qsy + qty] }) });
+  USE = new Uint8Array(ARCLL.length);
   WT.objects.countries.geometries.forEach(g => {
-    const ps = g.type === 'Polygon' ? [g.arcs] : g.type === 'MultiPolygon' ? g.arcs : [], rings = []; ps.forEach(p => p.forEach(r => rings.push(r)));
+    const ps = g.type === 'Polygon' ? [g.arcs] : g.type === 'MultiPolygon' ? g.arcs : [], rings = []; ps.forEach(p => p.forEach(r => { r.forEach(i => USE[i < 0 ? ~i : i]++); rings.push(r) }));
     COUNTRIES.push({ name: (g.properties || {}).name || '', rings: rings.map(r => { const out = []; for (const i of r) { const a = i < 0 ? ARCLL[~i].slice().reverse() : ARCLL[i]; out.push(...(out.length ? a.slice(1) : a)) } return out }) })
   });
 } else console.warn('World data did not load: the globe is drawn without land.');
@@ -164,7 +181,8 @@ function globeLayer(R, onRw, o = {}) {
 // what the levels get: the kit, and the stage as it is when they are built
 const kit = {
   reduce, mk, rng, tick, sm, sh, grain, card, kraftOver, tag, pin, drawSat, satOnGlobe, wire,
-  D2R, xyz, RWC, NWP, COUNTRIES, ViewC, landPath, split, orbitPts, front, globeLayer,
+  D2R, xyz, RWC, NWP, COUNTRIES, ViewC, landPath, split, orbitPts, front, globeLayer, KRAFT,
+  get ARCLL() { return ARCLL }, get USE() { return USE }, paint: () => paint(),
   get W() { return W }, get H() { return H }, get u() { return u }, get F() { return F },
   get labels() { return (TEXT && TEXT.labels) || {} },
 };
@@ -207,11 +225,8 @@ async function build() {
   Object.assign(L, buildOrbit(kit)); if (first) paint(); await tick(); if (my !== building) return;
   Object.assign(L, await buildEarth(kit)); if (first) paint(); await tick(); if (my !== building) return;
   const S = n => (TEXT ? TEXT.stops[n].name : NAMES[n]);
-  const rwRect = [F.x + F.w * .035, F.y + F.h * .035, F.w * .93, F.h * .93], rwUnit = Math.min(F.w * .74 / 2.09, F.h * .74 / 1.9);
-  L.rw = Object.assign(placeholder(S(2), rwRect), { unit: rwUnit, A: { rw: [F.cx, F.cy], nw: [F.cx + (NWP[0] - RWC[0]) * rwUnit, F.cy - (NWP[1] - RWC[1]) * rwUnit], c: [F.cx, F.cy] } });
-  L.rw2 = { img: L.rw.img, unit: L.rw.unit, A: L.rw.A };
-  let bw = F.w * .94, bh = bw * .5; if (bh > F.h * .56) { bh = F.h * .56; bw = bh / .5 }
-  L.ca = Object.assign(placeholder(S(3), [F.cx - bw / 2, F.cy - bh / 2, bw, bh]), { unit: 1, A: { c: [F.cx, F.cy] } });
+  Object.assign(L, buildRwanda(kit)); await tick(); if (my !== building) return;   // terrain comes later: wantTerrain()
+  Object.assign(L, await buildCatchment(kit, L.rw)); await tick(); if (my !== building) return;
   const plan = flatFrame({ w: -20, e: 48, s: -12, n: 62 }, true), world = flatFrame({ w: -170, e: 190, s: -56, n: 80 });
   L.plan = Object.assign(placeholder(S(4), plan.rect), plan);
   L.world = Object.assign(placeholder(S(5), world.rect), world);
@@ -222,6 +237,7 @@ async function build() {
   if (!first) { cv.width = W; cv.height = H; root.setProperty('--bar', bar + 'px'); if (ftop) root.setProperty('--ftop', ftop + 'px') }
   LAY = L; anim = null; camD = CW[STOPK[stop]];
   $('#loading').hidden = true; ready = true; paint(); updateMore();
+  if (terrainWanted || stop >= 1) wantTerrain();
   if (pending != null) { const n = pending; pending = null; go(n, { from: 'click' }) }
 }
 
@@ -264,9 +280,12 @@ function frame(ms) {
     if (mv) { if (mv.last) mv.dts.push(ms - mv.last); mv.last = ms }
     if (p >= 1) { anim = null; arrive() }
   }
-  if (LAY) render(reduce ? 7 : now);
+  if (LAY) { render(reduce ? 7 : now); const cl = LAY[KEYS[STOPK[stop]]]; if (cl && cl.cardFrame) cl.cardFrame(now) }
 }
 function paint() { if (reduce) frame(performance.now()) }
+// Stop 2's terrain image is fetched only once the visitor leaves the first screen (or arrives deeper in)
+let terrainWanted = false;
+function wantTerrain() { terrainWanted = true; if (EDGES && LAY.rw && LAY.rw.load) LAY.rw.load() }
 
 // ---------- stops, cards and the sheet ----------
 const secs = $$('.stop'), sheet = $('#papers'), live = $('#live');
@@ -301,6 +320,7 @@ function go(n, { push = true, from = 'gesture' } = {}) {
 function arrive() {
   if (mv) { const d = mv.dts.slice(1), avg = d.reduce((x, y) => x + y, 0) / Math.max(1, d.length); lastMoveStats = { from: mv.from, to: mv.to, frames: d.length + 1, avgMs: +avg.toFixed(2), fps: +(1000 / avg).toFixed(1), worstMs: +Math.max(0, ...d).toFixed(1), over20ms: d.filter(x => x > 20).length }; mv = null }
   live.textContent = NAMES[stop];
+  if (stop >= 1) wantTerrain();                         // the visitor has left the first screen
   paint(); updateMore();
   if (queued) { const q = queued; queued = null; go(q.n, { push: q.push, from: 'click' }) }
 }
@@ -409,6 +429,7 @@ $('.skip').addEventListener('click', e => { e.preventDefault(); const c = panel(
   catch (err) { console.warn('content/story.json did not load; using the text in index.html.', err) }
   if (TEXT) { renderText(); IDS = TEXT.stops.map(s => s.id).concat(TEXT.footer.id); NAMES = TEXT.stops.map(s => s.name).concat(TEXT.footer.name) }
   else { IDS = secs.map(s => s.id).concat(sheet.id); NAMES = secs.map(s => norm(s.querySelector('h1,h2'))).concat(norm(sheet.querySelector('h2'))) }
+  wireModes(kit);
   const kurl = `url(${KRAFT.toDataURL('image/jpeg', .8)})`;
   document.body.style.backgroundImage = kurl; $('#sceneBox').style.backgroundImage = kurl;
   $('#sceneBox').hidden = false; $('#alt').hidden = false; $('#ctl').hidden = false;

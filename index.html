@@ -55,6 +55,7 @@
       <h2 id="between-passes-h">Between passes</h2>
       <p>Flash floods and landslides happen in hours. Sentinel-1 comes back over the same place about every five days, so an event can start and finish between two passes.</p>
       <p>Cloud, processing and checks can add more delay before the data is ready to use.</p>
+      <figure class="strip" data-strip><div class="line" aria-hidden="true"><span class="tk" style="left:4.00%"></span><span class="tk" style="left:22.00%"></span><span class="tk" style="left:40.00%"></span><span class="tk" style="left:58.00%"></span><span class="tk" style="left:76.00%"></span><span class="tk" style="left:94.00%"></span><span class="ev" style="left:51.25%;width:3.75%"></span><span class="cur" style="left:4.00%"></span></div><figcaption><span>Day 0 · pass</span><span class="evl">Flood or landslide: hours</span><span>Day 5 · next pass</span></figcaption><p class="note">Illustration. Sentinel-1 revisits about every five days (our IAC 2026 paper, Table 1).</p></figure>
       <ul class="links"><li><a href="assets/papers/IAC-paper-2026.pdf">Our paper, 77th IAC, Antalya 2026 (PDF)</a></li><li><a href="assets/papers/ISU-paper-summary-2025.pdf">ISU Space Studies Program 2025, Seoul: team project with case studies in Rwanda and Korea (PDF)</a></li></ul>
     </article>
   </section>
@@ -64,7 +65,8 @@
       <h2 id="on-the-ground-h">Sensors on the ground</h2>
       <p>Our prototype node, V1.1, measures soil moisture, temperature, humidity and ground movement, takes readings on a schedule and stores them locally. It sits in a bamboo housing. The target is under $80 a node, cheap enough for many nodes to cover a slope.</p>
       <p>Solar power and a long-range, low-power LoRa radio link are planned.</p>
-      <p class="note">V1.1 is not yet tested for reliability or calibrated against real events. Field trial: planned, not yet deployed.</p>
+      <div class="modes" role="group" aria-label="Show the network at a scale"><button type="button" data-mode="trial" aria-pressed="true">Field trial</button><button type="button" data-mode="catch" aria-pressed="false">One catchment</button><button type="button" data-mode="rw" aria-pressed="false">Across Rwanda</button></div><ul class="mnotes" aria-live="polite"><li data-mode-note="trial" class="on">Field trial: planned, 3 nodes on one slope. Not yet deployed, and no site chosen yet.</li><li data-mode-note="catch">One catchment: an illustration of nodes spread over one made-up valley.</li><li data-mode-note="rw">Across Rwanda: an illustration of scale, not a plan.</li></ul>
+      <p class="note">The picture is a diagram, not a deployment. V1.1 is not yet tested for reliability or calibrated against real events.</p>
       <ul class="links"><li><a href="https://github.com/ds2713/ProjectKurinda_PCB">The hardware, open on GitHub</a></li></ul>
     </article>
   </section>
@@ -112,6 +114,8 @@
       <p><a href="mailto:info@kurinda.space">info@kurinda.space</a></p>
       <p>Kurinda Ltd, a company limited by guarantee registered in the UK.</p>
       <p class="credits">Maps: Natural Earth (public domain), simplified for this site.</p>
+      <p class="credits">Rwanda elevation: Terrain Tiles on AWS Open Data, built from public sources including SRTM (NASA/USGS) and ETOPO1. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Full source list</a></p>
+      <p class="credits">The Rwanda loop and the valley on stop 3 are illustrations, not data.</p>
     </div>
   </div>
 </footer>
