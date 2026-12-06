@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kurinda · Style B · Field notes</title>
+<style>
+:root{--bg:#f1ede3;--paper:#faf7ef;--ink:#22302f;--dim:#5f6b68;--accent:#c4562d}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.55 "Helvetica Neue",Helvetica,Arial,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;font-size:11px}
+header{position:fixed;top:0;left:0;right:0;z-index:3;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 24px;padding:16px 20px}
+.logo{font:italic 600 22px/1 Georgia,"Times New Roman",serif;margin-right:auto}
+nav{display:flex;gap:16px}
+nav a{color:var(--dim);text-decoration:none;font-size:13px;white-space:nowrap;border-bottom:1px solid transparent}
+nav a.on,nav a:hover{color:var(--ink);border-color:var(--ink)}nav a[aria-disabled]{opacity:.45}
+.panel{position:fixed;z-index:2;left:0;right:0;bottom:0;padding:48px 20px 84px;background:linear-gradient(rgba(241,237,227,0),var(--bg) 48px);transition:opacity .25s}
+.panel .mono{color:var(--accent)}
+h1{font:400 clamp(28px,4.2vw,50px)/1.08 Georgia,"Times New Roman",serif;margin:10px 0}
+.panel p{color:var(--dim);max-width:38ch}
+.todo{color:var(--accent);margin-top:10px;display:block;opacity:.8}
+.ctrl{position:fixed;z-index:3;right:20px;bottom:20px;display:flex;gap:8px;align-items:center}
+.pips{display:flex;gap:6px;margin-right:10px}.pip{width:7px;height:7px;border:1px solid var(--ink);border-radius:50%}.pip.on{background:var(--ink)}
+button{background:var(--paper);border:1px solid var(--ink);color:var(--ink);padding:9px 16px;font:inherit;font-size:13px;cursor:pointer;border-radius:2px}
+button:hover{background:var(--ink);color:var(--paper)}button:disabled{opacity:.3;cursor:default;background:var(--paper);color:var(--ink)}
+.callout{position:fixed;z-index:2;right:14px;top:96px;width:104px;background:#fff;padding:5px 5px 0;box-shadow:0 1px 2px rgba(0,0,0,.15),0 6px 18px rgba(34,48,47,.12);
+ opacity:0;transform:rotate(-2deg) translateY(8px);transition:opacity .5s,transform .5s;pointer-events:none}
+.callout.show{opacity:1;transform:rotate(-2deg)}
+.callout img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;object-position:50% 6%;filter:grayscale(1) sepia(.35) contrast(1.1)}
+.callout .mono{display:block;padding:6px 0 7px;font-size:10px;letter-spacing:.06em;text-transform:none}
+#contact{position:fixed;z-index:4;top:64px;right:20px;background:var(--paper);border:1px solid var(--ink);padding:16px 18px;display:none}
+#contact.open{display:block}#contact a{color:var(--accent);font:20px Georgia,serif}
+@media (min-width:900px){
+ header{padding:22px 6vw}.panel{left:6vw;right:auto;max-width:460px;padding:0;background:none;top:50%;bottom:auto;transform:translateY(-50%)}
+ .ctrl{right:6vw;bottom:32px}.callout{right:8vw;top:16vh;width:180px;padding:8px 8px 0}.callout .mono{font-size:11px}#contact{right:6vw;top:70px}}
+</style>
+</head>
+<body>
+<canvas aria-hidden="true"></canvas>
+<header>
+  <div class="logo">Kurinda</div>
+  <nav>
+    <a href="#work" data-l="0" class="on">Our work</a>
+    <a href="#plan" aria-disabled="true" title="Later stage">Our plan</a>
+    <a href="#team" aria-disabled="true" title="Later stage">Our team</a>
+    <a href="#contact" id="cbtn">Contact us</a>
+  </nav>
+</header>
+<div id="contact" role="dialog" aria-label="Contact"><span class="mono" style="color:var(--dim)">Work with us</span><br><a href="mailto:info@kurinda.space">info@kurinda.space</a></div>
+<section class="panel" aria-live="polite">
+  <span class="mono" id="kick"></span>
+  <h1 id="head"></h1>
+  <p id="body"></p>
+  <span class="mono todo" id="todo"></span>
+</section>
+<figure class="callout"><img src="../assets/img/sensor_v1.0.jpeg" alt="Kurinda sensor v1.0 circuit board" loading="lazy"><figcaption class="mono">Fig. 1 · Sensor v1.0</figcaption></figure>
+<div class="ctrl"><div class="pips"><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i></div><button id="back">Back</button><button id="next">Next</button></div>
+<script src="../assets/data/world-50m.js"></script>
+<script>
+const $=s=>document.querySelector(s),D=Math.PI/180,RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv=$('canvas'),g=cv.getContext('2d');
+const RW={lon:29.87,lat:-1.94},KR={lon:127.8,lat:36.4},INC=98.2*D,SW=2.25*D;
+const INK='#22302f',DIM='#5f6b68',ACC='#c4562d';
+const TEXT=[ // placeholder copy, final text will live in content/story.json
+ {k:'01 · Our story',h:'Satellites see the big picture.',p:'Six of us met at ISU in South Korea in 2025 and set out to close a gap in disaster monitoring.',t:'TODO: final story text'},
+ {k:'02 · The revisit gap',h:'But they only pass every few days.',p:'Flash floods and landslides unfold in hours, often between two passes. Rwanda is our first case study.',t:'TODO: confirm Sentinel-1 revisit over Rwanda'}];
+let W,H,CX,CY,BASE,S,Dg,DPR,cl,sl,cp,sp,px,py,pd,pa,pb,arcs=[],land=[],rwanda=[],grat=[];
+let level=0,cam={lon:75,lat:12,z:1},anim=null,lockUntil=0;
+const xyz=(lon,lat)=>[Math.cos(lat*D)*Math.cos(lon*D),Math.cos(lat*D)*Math.sin(lon*D),Math.sin(lat*D)];
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,clamp=t=>Math.max(0,Math.min(1,t));
+const VIEWS=[()=>({lon:75,lat:12,z:1}),()=>({lon:RW.lon,lat:RW.lat,z:(W<900?.45*W:.5*Math.min(W,H))/(2.2*D)/BASE})];
+function P(x,y,z){const x1=x*cl+y*sl,y1=-x*sl+y*cl;pd=x1*cp+z*sp;pa=y1;pb=-x1*sp+z*cp;px=CX+S*pa;py=CY-S*pb}
+function setCam(){cl=Math.cos(cam.lon*D);sl=Math.sin(cam.lon*D);cp=Math.cos(cam.lat*D);sp=Math.sin(cam.lat*D);S=BASE*cam.z}
+function prep(pts){const p=new Float32Array(pts.length*3);let c=[0,0,0];pts.forEach(([l,b],i)=>{const v=xyz(l,b);p.set(v,i*3);c[0]+=v[0];c[1]+=v[1];c[2]+=v[2]});
+ const m=Math.hypot(...c)||1;c=c.map(x=>x/m);let r=0;for(let i=0;i<p.length;i+=3)r=Math.max(r,Math.acos(Math.min(1,p[i]*c[0]+p[i+1]*c[1]+p[i+2]*c[2])));return{p,c,r}}
+function culled(a){const vis=S>Dg?Math.asin(Dg/S):Math.PI/2,d=a.c[0]*cp*cl+a.c[1]*cp*sl+a.c[2]*sp;return Math.acos(Math.max(-1,Math.min(1,d)))-a.r>vis}
+function strokeArcs(list){g.beginPath();for(const a of list){if(culled(a))continue;const p=a.p;let on=false;
+ for(let i=0;i<p.length;i+=3){P(p[i],p[i+1],p[i+2]);if(pd>=0){on?g.lineTo(px,py):g.moveTo(px,py);on=true}else on=false}}g.stroke()}
+// filled shapes: points behind the globe are pinned to its rim so fills stay closed
+function ringPath(list){g.beginPath();for(const a of list){if(culled(a))continue;const p=a.p;let any=false;for(let i=0;i<p.length;i+=3){P(p[i],p[i+1],p[i+2]);if(pd>=0){any=true;break}}if(!any)continue;
+ for(let i=0;i<p.length;i+=3){P(p[i],p[i+1],p[i+2]);if(pd<0){const m=Math.hypot(pa,pb)||1;px=CX+S*pa/m;py=CY-S*pb/m}i?g.lineTo(px,py):g.moveTo(px,py)}}} // no closePath: fill() and clip() close each ring, and closePath is slow in Chromium
+function decode(t){const[sx,sy]=t.transform.scale,[tx,ty]=t.transform.translate;
+ const A=t.arcs.map(a=>{let x=0,y=0;return a.map(([dx,dy])=>{x+=dx;y+=dy;return[x*sx+tx,y*sy+ty]})});
+ const ring=r=>r.flatMap((i,k)=>{const a=i<0?A[~i].slice().reverse():A[i];return k?a.slice(1):a});
+ const feats=t.objects.countries.geometries.map(f=>({id:f.id,polys:f.type==='Polygon'?[f.arcs.map(ring)]:f.type==='MultiPolygon'?f.arcs.map(p=>p.map(ring)):[]}));return{A,feats}}
+function orbit(O,u,k){const cu=Math.cos(u),su=Math.sin(u),ci=Math.cos(INC),si=Math.sin(INC);return[k*(Math.cos(O)*cu-Math.sin(O)*su*ci),k*(Math.sin(O)*cu+Math.cos(O)*su*ci),k*su*si]}
+// orbit of satellite 0 is set so its descending pass crosses Rwanda
+const uRw=Math.PI-Math.asin(Math.sin(RW.lat*D)/Math.sin(INC)),ORw=RW.lon*D-Math.atan2(Math.cos(INC)*Math.sin(uRw),Math.cos(uRw));
+const sats=[{O:ORw,ph:uRw-1.2},{O:ORw+1.25,ph:2.1},{O:ORw+2.5,ph:4.4}];
+for(let l=-180;l<180;l+=15){const m=[];for(let b=-80;b<=80;b+=2)m.push([l,b]);grat.push(prep(m))}
+for(let b=-75;b<=75;b+=15){const m=[];for(let l=-180;l<=180;l+=2)m.push([l,b]);grat.push(prep(m))}
+function size(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;g.setTransform(DPR,0,0,DPR,0,0);
+ const m=W<900;CX=m?W/2:W*.6;CY=m?H*.4:H*.52;BASE=m?Math.min(W*.42,H*.26):Math.min(W,H)*.36;Dg=Math.hypot(Math.max(CX,W-CX),Math.max(CY,H-CY));if(!anim)cam=VIEWS[level]()}
+function go(n){n=Math.max(0,Math.min(TEXT.length-1,n));if(n===level)return;const from={...cam},to=VIEWS[n]();level=n;$('.callout').classList.remove('show');
+ if(RM){cam=to;anim=null;arrive()}else anim={from,to,t0:performance.now(),dur:2600};lockUntil=performance.now()+(RM?400:2900);setText()}
+function arrive(){$('.callout').classList.toggle('show',level===1)}
+function setText(){const T=TEXT[level],p=$('.panel');p.style.opacity=0;setTimeout(()=>{$('#kick').textContent=T.k;$('#head').textContent=T.h;$('#body').textContent=T.p;$('#todo').textContent=T.t;p.style.opacity=1},RM?0:250);
+ document.querySelectorAll('.pip').forEach((e,i)=>e.classList.toggle('on',i===level));$('#back').disabled=level===0;$('#next').disabled=level===TEXT.length-1}
+function step(now){if(!anim)return;const{from:f,to,t0,dur}=anim,t=clamp((now-t0)/dur),zin=to.z>f.z;
+ const er=ease(clamp(zin?t*1.6:(t-.375)*1.6)),ez=ease(clamp(zin?(t-.25)/.75:t/.75));
+ cam={lon:f.lon+(to.lon-f.lon)*er,lat:f.lat+(to.lat-f.lat)*er,z:Math.exp(Math.log(f.z)+(Math.log(to.z)-Math.log(f.z))*ez)};if(t>=1){anim=null;arrive()}}
+function label(txt,x,y,col,al='left',font='11px ui-monospace,Menlo,Consolas,monospace'){g.font=font;g.textAlign=al;g.lineJoin='round';g.lineWidth=4;g.strokeStyle='#faf7ef';g.strokeText(txt,x,y);g.fillStyle=col;g.fillText(txt,x,y)}
+function marker(pt,txt,col,alpha){P(...xyz(pt.lon,pt.lat));if(pd<.05||alpha<=0)return;g.globalAlpha=alpha;g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1.2;
+ g.beginPath();g.moveTo(px-5,py-5);g.lineTo(px+5,py+5);g.moveTo(px+5,py-5);g.lineTo(px-5,py+5);g.stroke();
+ g.font='italic 13px Georgia,serif';const fits=px+16+g.measureText(txt).width<W-8;label(txt,fits?px+10:px-10,py+4,col,fits?'left':'right','italic 13px Georgia,serif');g.globalAlpha=1}
+function frame(now){step(now);setCam();const time=RM?0:now/1000,zf=Math.log(cam.z);g.clearRect(0,0,W,H);
+ // paper globe with an ink rim
+ g.fillStyle='#faf7ef';g.beginPath();g.arc(CX,CY,Math.min(S,Dg*4),0,7);g.fill();
+ g.fillStyle='#e6ddc8';ringPath(land);g.fill('evenodd');
+ g.setLineDash([2,3]);g.lineWidth=.6;g.strokeStyle=`rgba(34,48,47,${.35*clamp(1-zf/2)})`;strokeArcs(grat);g.setLineDash([]);
+ g.lineWidth=.7;g.strokeStyle=`rgba(34,48,47,${.45+.3*clamp(zf/3)})`;strokeArcs(arcs);
+ if(S<Dg*3){g.strokeStyle=INK;g.lineWidth=1.2;g.beginPath();g.arc(CX,CY,S,0,7);g.stroke()}
+ // Rwanda hatched in the accent colour
+ if(rwanda.length&&zf>1.5){g.save();ringPath(rwanda);g.clip();g.strokeStyle=`rgba(196,86,45,${.5*clamp((zf-1.5)/1.5)})`;g.lineWidth=1;g.beginPath();
+  for(let x=-H;x<W;x+=7){g.moveTo(x,H);g.lineTo(x+H,0)}g.stroke();g.restore()}
+ if(rwanda.length){g.strokeStyle=ACC;g.lineWidth=1+clamp(zf/3);strokeArcs(rwanda)}
+ // satellites: dashed orbit lines, a coverage swath trailing each one
+ const KO=1+.13*clamp(1-zf/2.5); // orbit height, flattened onto the ground when zoomed in
+ sats.forEach((s,i)=>{let u=s.ph+time*.14/Math.sqrt(cam.z),trail=.45,fade=1;
+  if(i===0&&level===1&&!anim){const c=time%12;u=uRw-.14+.28*Math.min(c,8)/8;trail=u-(uRw-.14);fade=c<8?1:1-(c-8)/4}
+  g.strokeStyle=`rgba(196,86,45,${.16*fade})`;g.lineWidth=Math.max(2,S*SW);g.lineCap='butt';g.beginPath();let on=false;
+  for(let k=0;k<=40;k++){P(...orbit(s.O,u-trail*(1-k/40),1));if(pd>=0){on?g.lineTo(px,py):g.moveTo(px,py);on=true}else on=false}g.stroke();
+  g.strokeStyle='rgba(34,48,47,.6)';g.lineWidth=.9;g.setLineDash([5,4]);g.beginPath();on=false;
+  for(let k=0;k<=240;k++){P(...orbit(s.O,k/240*2*Math.PI,KO));const v=pd>=0||pa*pa+pb*pb>1;if(v){on?g.lineTo(px,py):g.moveTo(px,py);on=true}else on=false}g.stroke();g.setLineDash([]);
+  P(...orbit(s.O,u+.01,KO));const nx=px,ny=py;P(...orbit(s.O,u,KO));
+  if((pd>=0||pa*pa+pb*pb>1)&&fade>0){g.save();g.translate(px,py);g.rotate(Math.atan2(ny-py,nx-px)+Math.PI/2);g.globalAlpha=fade;g.fillStyle='#faf7ef';g.strokeStyle=INK;g.lineWidth=1;
+   g.fillRect(-3,-3,6,6);g.strokeRect(-3,-3,6,6);g.strokeRect(-13,-2,7,4);g.strokeRect(6,-2,7,4);g.beginPath();g.moveTo(-6,0);g.lineTo(-3,0);g.moveTo(3,0);g.lineTo(6,0);g.stroke();g.restore()}});
+ // places
+ const mA=clamp(1-zf/1.2);marker(KR,'ISU 2025, South Korea',INK,mA);marker(RW,'Rwanda, first case study',ACC,mA);
+ const nA=clamp((zf-2.6)/.8);if(nA>0){g.globalAlpha=nA;[['DR Congo',-1.6,28.4],['Uganda',-.75,30.2],['Tanzania',-2.4,31.2],['Burundi',-3.1,29.9]].forEach(([n,b,l])=>{P(...xyz(l,b));label(n,px,py,DIM,'center','italic 14px Georgia,serif')});
+  P(...xyz(29.75,-2.3));label('RWANDA',px,py,ACC,'center','600 13px ui-monospace,Menlo,Consolas,monospace');
+  const c=$('.callout');if(c.classList.contains('show')){const r=c.getBoundingClientRect();P(...xyz(RW.lon,RW.lat));g.strokeStyle=INK;g.lineWidth=1;g.setLineDash([3,3]);g.beginPath();g.moveTo(px,py);g.lineTo(r.left,r.bottom);g.stroke();g.setLineDash([]);
+   g.beginPath();g.arc(px,py,3.5,0,7);g.fillStyle='#faf7ef';g.fill();g.stroke()}
+  g.globalAlpha=1}
+ requestAnimationFrame(frame)}
+// input: scroll, swipe, keys, buttons, nav
+addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>12&&performance.now()>lockUntil)go(level+Math.sign(e.deltaY))},{passive:true});
+let ty=null;addEventListener('touchstart',e=>ty=e.touches[0].clientY,{passive:true});
+addEventListener('touchend',e=>{if(ty===null)return;const d=ty-e.changedTouches[0].clientY;if(Math.abs(d)>40&&performance.now()>lockUntil)go(level+Math.sign(d));ty=null});
+addEventListener('keydown',e=>{if(['ArrowDown','ArrowRight','PageDown',' '].includes(e.key))go(level+1);if(['ArrowUp','ArrowLeft','PageUp'].includes(e.key))go(level-1)});
+$('#next').onclick=()=>go(level+1);$('#back').onclick=()=>go(level-1);
+document.querySelectorAll('nav a[data-l]').forEach(a=>a.onclick=e=>{e.preventDefault();go(+a.dataset.l)});
+document.querySelectorAll('nav a[aria-disabled]').forEach(a=>a.onclick=e=>e.preventDefault());
+$('#cbtn').onclick=e=>{e.preventDefault();$('#contact').classList.toggle('open')};
+addEventListener('resize',size);addEventListener('hashchange',()=>go(location.hash==='#rwanda'?1:0));
+if(location.hash==='#rwanda')level=1;size();setText();arrive();requestAnimationFrame(frame);
+// map data: local copy (assets/data/world-50m.js sets window.WORLD), else the public CDN
+(window.WORLD?Promise.resolve(window.WORLD):fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json').then(r=>r.json())).then(t=>{const{A,feats}=decode(t);
+ arcs=A.map(prep);land=feats.flatMap(f=>f.polys.flat()).map(prep);const rw=feats.find(f=>f.id==='646');rwanda=rw?rw.polys.flat().map(prep):[]});
+</script>
+</body>
+</html>

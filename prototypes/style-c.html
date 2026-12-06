@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kurinda · Style C · Ground track</title>
+<style>
+:root{--bg:#f5f6f8;--ink:#0b0f14;--dim:#5b6573;--track:#1f4dff;--accent:#ff3b30}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;font-size:11px}
+header{position:fixed;top:0;left:0;right:0;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:16px 20px}
+.logo{font-weight:800;font-size:18px;letter-spacing:-.02em;margin-right:auto}.logo i{display:inline-block;width:9px;height:9px;background:var(--accent);margin-left:3px}
+nav{display:flex;gap:16px}
+nav a{color:var(--dim);text-decoration:none;font-size:13px;font-weight:500;white-space:nowrap}
+nav a.on,nav a:hover{color:var(--ink)}nav a[aria-disabled]{opacity:.45}
+.panel{position:fixed;z-index:2;left:0;right:0;bottom:0;padding:48px 20px 84px;background:linear-gradient(rgba(245,246,248,0),var(--bg) 48px);transition:opacity .25s}
+.panel .mono{color:var(--track)}
+h1{font-size:clamp(28px,4.4vw,54px);line-height:1.02;font-weight:700;letter-spacing:-.03em;margin:10px 0}
+.panel p{color:var(--dim);max-width:38ch}
+.todo{color:var(--accent);margin-top:10px;display:block}
+.ctrl{position:fixed;z-index:3;right:20px;bottom:20px;display:flex;gap:8px;align-items:center}
+.pips{font:12px ui-monospace,Menlo,Consolas,monospace;margin-right:10px;color:var(--dim)}
+button{background:var(--ink);border:0;color:#fff;padding:10px 18px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+button:hover{background:var(--track)}button:disabled{opacity:.2;cursor:default;background:var(--ink)}
+.callout{position:fixed;z-index:2;right:14px;top:100px;width:100px;background:#fff;border:1px solid var(--ink);opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s;pointer-events:none}
+.callout.show{opacity:1;transform:none}
+.callout img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;object-position:50% 6%;filter:grayscale(1) contrast(1.25)}
+.callout .mono{display:flex;justify-content:space-between;padding:5px 6px;font-size:10px;border-top:1px solid var(--ink)}
+#contact{position:fixed;z-index:4;top:64px;right:20px;background:#fff;border:1px solid var(--ink);padding:16px 18px;display:none}
+#contact.open{display:block}#contact a{color:var(--track);font-size:18px;font-weight:600}
+@media (min-width:900px){
+ header{padding:22px 6vw}.panel{left:6vw;right:auto;max-width:460px;padding:0;background:none;top:50%;bottom:auto;transform:translateY(-50%)}
+ .ctrl{right:6vw;bottom:32px}.callout{right:8vw;top:16vh;width:170px}.callout .mono{font-size:11px;padding:7px 8px}#contact{right:6vw;top:70px}}
+</style>
+</head>
+<body>
+<canvas aria-hidden="true"></canvas>
+<header>
+  <div class="logo">Kurinda<i></i></div>
+  <nav>
+    <a href="#work" data-l="0" class="on">Our work</a>
+    <a href="#plan" aria-disabled="true" title="Later stage">Our plan</a>
+    <a href="#team" aria-disabled="true" title="Later stage">Our team</a>
+    <a href="#contact" id="cbtn">Contact us</a>
+  </nav>
+</header>
+<div id="contact" role="dialog" aria-label="Contact"><span class="mono" style="color:var(--dim)">Work with us</span><br><a href="mailto:info@kurinda.space">info@kurinda.space</a></div>
+<section class="panel" aria-live="polite">
+  <span class="mono" id="kick"></span>
+  <h1 id="head"></h1>
+  <p id="body"></p>
+  <span class="mono todo" id="todo"></span>
+</section>
+<figure class="callout"><img src="../assets/img/sensor_v1.0.jpeg" alt="Kurinda sensor v1.0 circuit board" loading="lazy"><figcaption class="mono"><span>Sensor</span><span>v1.0</span></figcaption></figure>
+<div class="ctrl"><span class="pips" id="pips"></span><button id="back">Back</button><button id="next">Next</button></div>
+<script src="../assets/data/world-50m.js"></script>
+<script>
+const $=s=>document.querySelector(s),D=Math.PI/180,RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv=$('canvas'),g=cv.getContext('2d');
+const RW={lon:29.87,lat:-1.94},KR={lon:127.8,lat:36.4},INC=98.2*D,TURN=24.6,SWD=2.25; // Earth turns ~24.6° per orbit; swath ~2.25°
+const INK='#0b0f14',DIM='#5b6573',TRK='#1f4dff',ACC='#ff3b30';
+const TEXT=[ // placeholder copy, final text will live in content/story.json
+ {k:'01 · Our story',h:'Satellites see the big picture.',p:'Six of us met at ISU in South Korea in 2025 and set out to close a gap in disaster monitoring.',t:'TODO: final story text'},
+ {k:'02 · The revisit gap',h:'But they only pass every few days.',p:'Flash floods and landslides unfold in hours, often between two passes. Rwanda is our first case study.',t:'TODO: confirm Sentinel-1 revisit over Rwanda'}];
+let W,H,DPR,MX,MY,K,land=[],arcs=[],rwanda=[];
+let level=0,cam={lon:60,lat:12,k:1},anim=null,lockUntil=0;
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,clamp=t=>Math.max(0,Math.min(1,t));
+const VIEWS=[()=>({lon:60,lat:14,k:W<900?W/150:Math.min(W/210,H/120)}),()=>({lon:RW.lon,lat:RW.lat,k:(W<900?.45*W:.5*Math.min(W,H))/2.2})];
+const X=l=>MX+(l-cam.lon)*cam.k,Y=b=>MY-(b-cam.lat)*cam.k;
+function decode(t){const[sx,sy]=t.transform.scale,[tx,ty]=t.transform.translate;
+ const A=t.arcs.map(a=>{let x=0,y=0;return a.map(([dx,dy])=>{x+=dx;y+=dy;return[x*sx+tx,y*sy+ty]})});
+ const ring=r=>r.flatMap((i,k)=>{const a=i<0?A[~i].slice().reverse():A[i];return k?a.slice(1):a});
+ const feats=t.objects.countries.geometries.map(f=>({id:f.id,polys:f.type==='Polygon'?[f.arcs.map(ring)]:f.type==='MultiPolygon'?f.arcs.map(p=>p.map(ring)):[]}));return{A,feats}}
+// unwrap longitudes across the date line and keep a bounding box for culling
+function prep(pts){const p=new Float32Array(pts.length*2);let off=0,prev=pts[0][0],x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+ pts.forEach(([l,b],i)=>{if(i&&Math.abs(l-prev)>180)off+=l<prev?360:-360;prev=l;const x=l+off;p[i*2]=x;p[i*2+1]=b;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,b);y1=Math.max(y1,b)});return{p,x0,x1,y0,y1}}
+function trace(list){const l0=cam.lon-(MX+20)/cam.k,l1=cam.lon+(W-MX+20)/cam.k,b0=cam.lat-(H-MY+20)/cam.k,b1=cam.lat+(MY+20)/cam.k;g.beginPath();
+ for(const a of list){if(a.y1<b0||a.y0>b1)continue;for(const o of[-360,0,360]){if(a.x1+o<l0||a.x0+o>l1)continue;const p=a.p;
+  for(let i=0;i<p.length;i+=2){const x=X(p[i]+o),y=Y(p[i+1]);i?g.lineTo(x,y):g.moveTo(x,y)}}}}
+function sub(tau,O){const u=2*Math.PI*tau,lat=Math.asin(Math.sin(INC)*Math.sin(u))/D;let lon=O+Math.atan2(Math.cos(INC)*Math.sin(u),Math.cos(u))/D-TURN*tau;
+ lon=((lon+180)%360+360)%360-180;return[lon,lat]}
+// the satellite's descending pass crosses Rwanda at tau = tR
+const uR=Math.PI-Math.asin(Math.sin(RW.lat*D)/Math.sin(INC)),tR=uR/(2*Math.PI),OM=RW.lon-Math.atan2(Math.cos(INC)*Math.sin(uR),Math.cos(uR))/D+TURN*tR;
+function track(t0,t1,o){g.beginPath();let pl=null;const n=Math.max(1,Math.ceil((t1-t0)/.002));for(let j=0;j<=n;j++){const[l,b]=sub(t0+(t1-t0)*j/n,OM);
+ const x=X(l+o),y=Y(b);if(pl===null||Math.abs(l-pl)>180)g.moveTo(x,y);else g.lineTo(x,y);pl=l}}
+function size(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;g.setTransform(DPR,0,0,DPR,0,0);
+ const m=W<900;MX=m?W/2:W*.62;MY=m?H*.36:H*.5;if(!anim)cam=VIEWS[level]()}
+function go(n){n=Math.max(0,Math.min(TEXT.length-1,n));if(n===level)return;const from={...cam},to=VIEWS[n]();level=n;$('.callout').classList.remove('show');
+ if(RM){cam=to;anim=null;arrive()}else anim={from,to,t0:performance.now(),dur:2400};lockUntil=performance.now()+(RM?400:2700);setText()}
+function arrive(){$('.callout').classList.toggle('show',level===1)}
+function setText(){const T=TEXT[level],p=$('.panel');p.style.opacity=0;setTimeout(()=>{$('#kick').textContent=T.k;$('#head').textContent=T.h;$('#body').textContent=T.p;$('#todo').textContent=T.t;p.style.opacity=1},RM?0:250);
+ $('#pips').textContent=`0${level+1} / 04`;$('#back').disabled=level===0;$('#next').disabled=level===TEXT.length-1}
+function step(now){if(!anim)return;const{from:f,to,t0,dur}=anim,t=clamp((now-t0)/dur),e=ease(t),lk=Math.log(f.k)+(Math.log(to.k)-Math.log(f.k))*e;
+ // keep the zoom anchored: move the centre in proportion to the change in scale, so the target point does not swing
+ const s=(Math.exp(lk)-f.k)/(to.k-f.k||1),w=Math.abs(to.k-f.k)<1e-6?e:clamp(s);cam={lon:f.lon+(to.lon-f.lon)*w,lat:f.lat+(to.lat-f.lat)*w,k:Math.exp(lk)};if(t>=1){anim=null;arrive()}}
+function label(txt,x,y,col,al='left',font='600 10px ui-monospace,Menlo,Consolas,monospace'){g.font=font;g.fillStyle=col;g.textAlign=al;g.fillText(txt,x,y)}
+function marker(pt,txt,col,alpha){if(alpha<=0)return;g.globalAlpha=alpha;for(const o of[-360,0,360]){const x=X(pt.lon+o),y=Y(pt.lat);if(x<-50||x>W+50)continue;
+ g.fillStyle=col;g.fillRect(x-3.5,y-3.5,7,7);g.font='600 10px ui-monospace,Menlo,Consolas,monospace';const fits=x+16+g.measureText(txt).width<W-8;
+ g.fillStyle='rgba(245,246,248,.85)';const w=g.measureText(txt).width;g.fillRect(fits?x+8:x-12-w,y-8,w+4,14);label(txt,fits?x+10:x-10,y+3,INK,fits?'left':'right')}g.globalAlpha=1}
+function frame(now){step(now);const time=RM?0:now/1000,zf=Math.log(cam.k/VIEWS[0]().k);g.clearRect(0,0,W,H);
+ // graticule
+ const gs=zf>2?1:30;g.strokeStyle='#e3e7ed';g.lineWidth=1;g.beginPath();const l0=cam.lon-MX/cam.k,l1=cam.lon+(W-MX)/cam.k,b0=cam.lat-(H-MY)/cam.k,b1=cam.lat+MY/cam.k;
+ for(let l=Math.ceil(l0/gs)*gs;l<=l1;l+=gs){g.moveTo(X(l),0);g.lineTo(X(l),H)}for(let b=Math.ceil(b0/gs)*gs;b<=b1;b+=gs){g.moveTo(0,Y(b));g.lineTo(W,Y(b))}g.stroke();
+ g.fillStyle='#dde2e9';trace(land);g.fill('evenodd');g.strokeStyle='#fff';g.lineWidth=zf>2?1.4:.6;trace(arcs);g.stroke();
+ if(rwanda.length){g.fillStyle=`rgba(255,59,48,${.12*clamp(zf/3)})`;trace(rwanda);g.fill();g.strokeStyle=ACC;g.lineWidth=1+clamp(zf/3);g.stroke()}
+ // ground tracks: each orbit lands about 24.6° further west, leaving gaps between passes
+ let tNow,t0,fade=1;if(level===1&&!anim){const c=time%12;tNow=tR-.02+.04*Math.min(c,8)/8;t0=tR-.02;fade=c<8?1:1-(c-8)/4}else{tNow=tR-2.4+((time/9)%3);t0=tNow-6}
+ for(const o of[-360,0,360]){g.lineCap='butt';g.strokeStyle=`rgba(31,77,255,${.13*fade})`;g.lineWidth=Math.max(3,SWD*cam.k);track(Math.max(t0,tNow-.25),tNow,o);g.stroke();
+  g.strokeStyle=`rgba(31,77,255,${.6*fade})`;g.lineWidth=1.2;track(t0,tNow,o);g.stroke()}
+ const[sl,sb]=sub(tNow,OM);for(const o of[-360,0,360]){const x=X(sl+o),y=Y(sb);if(x<-20||x>W+20)continue;g.globalAlpha=fade;g.fillStyle=TRK;g.beginPath();g.arc(x,y,4,0,7);g.fill();
+  g.strokeStyle=TRK;g.beginPath();g.arc(x,y,9,0,7);g.stroke();g.globalAlpha=1}
+ const mA=clamp(1-zf/1.5);marker(KR,'ISU 2025 · SOUTH KOREA',INK,mA);marker(RW,'RWANDA · FIRST CASE STUDY',ACC,mA);
+ const nA=clamp((zf-2.6)/.8);if(nA>0){g.globalAlpha=nA;[['DR CONGO',-1.6,28.4],['UGANDA',-.75,30.2],['TANZANIA',-2.4,31.2],['BURUNDI',-3.1,29.9]].forEach(([n,b,l])=>label(n,X(l),Y(b),DIM,'center'));
+  label('RWANDA',X(29.75),Y(-2.3),ACC,'center','700 14px "Helvetica Neue",Helvetica,Arial,sans-serif');
+  const c=$('.callout');if(c.classList.contains('show')){const r=c.getBoundingClientRect(),x=X(RW.lon),y=Y(RW.lat);g.strokeStyle=INK;g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(x,r.bottom);g.lineTo(r.left,r.bottom);g.stroke();
+   g.fillStyle=INK;g.fillRect(x-3,y-3,6,6)}g.globalAlpha=1}
+ requestAnimationFrame(frame)}
+// input: scroll, swipe, keys, buttons, nav
+addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>12&&performance.now()>lockUntil)go(level+Math.sign(e.deltaY))},{passive:true});
+let ty=null;addEventListener('touchstart',e=>ty=e.touches[0].clientY,{passive:true});
+addEventListener('touchend',e=>{if(ty===null)return;const d=ty-e.changedTouches[0].clientY;if(Math.abs(d)>40&&performance.now()>lockUntil)go(level+Math.sign(d));ty=null});
+addEventListener('keydown',e=>{if(['ArrowDown','ArrowRight','PageDown',' '].includes(e.key))go(level+1);if(['ArrowUp','ArrowLeft','PageUp'].includes(e.key))go(level-1)});
+$('#next').onclick=()=>go(level+1);$('#back').onclick=()=>go(level-1);
+document.querySelectorAll('nav a[data-l]').forEach(a=>a.onclick=e=>{e.preventDefault();go(+a.dataset.l)});
+document.querySelectorAll('nav a[aria-disabled]').forEach(a=>a.onclick=e=>e.preventDefault());
+$('#cbtn').onclick=e=>{e.preventDefault();$('#contact').classList.toggle('open')};
+addEventListener('resize',size);addEventListener('hashchange',()=>go(location.hash==='#rwanda'?1:0));
+if(location.hash==='#rwanda')level=1;size();setText();arrive();requestAnimationFrame(frame);
+// map data: local copy (assets/data/world-50m.js sets window.WORLD), else the public CDN
+(window.WORLD?Promise.resolve(window.WORLD):fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json').then(r=>r.json())).then(t=>{const{A,feats}=decode(t);
+ arcs=A.map(prep);land=feats.flatMap(f=>f.polys.flat()).map(prep);const rw=feats.find(f=>f.id==='646');rwanda=rw?rw.polys.flat().map(prep):[]});
+</script>
+</body>
+</html>

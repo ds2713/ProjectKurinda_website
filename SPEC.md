@@ -7,7 +7,7 @@ Sources: RSA overview (1 Dec 2026), STFC application, IAC 2025 and 2026 papers (
 
 ## Structure
 One fixed scene. Scroll, Next/Back, arrow keys or the nav move the camera through four levels.
-Nav: Story, Research, Sensor, Plan and Team, Contact (shows info@kurinda.space).
+Nav, in zoom order: Our work (levels 1-3), Our plan (level 4 timeline), Our team (level 4 team cards), Contact us (shows info@kurinda.space).
 
 1. Earth: globe, satellites on orbit lines, dots for ISU 2025 South Korea (where we met), team locations, IAC events. Text: our story.
 2. Rwanda: follow one satellite pass; a clock spins to the next pass; a flash flood or landslide happens in between. Text: the revisit gap, link to the IAC26 paper. Claim only the time gap (radar sees through cloud).
