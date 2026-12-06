@@ -24,15 +24,11 @@ h1{font-size:clamp(28px,4.4vw,54px);line-height:1.02;font-weight:700;letter-spac
 .pips{font:12px ui-monospace,Menlo,Consolas,monospace;margin-right:10px;color:var(--dim)}
 button{background:var(--ink);border:0;color:#fff;padding:10px 18px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 button:hover{background:var(--track)}button:disabled{opacity:.2;cursor:default;background:var(--ink)}
-.callout{position:fixed;z-index:2;right:14px;top:100px;width:100px;background:#fff;border:1px solid var(--ink);opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s;pointer-events:none}
-.callout.show{opacity:1;transform:none}
-.callout img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;object-position:50% 6%;filter:grayscale(1) contrast(1.25)}
-.callout .mono{display:flex;justify-content:space-between;padding:5px 6px;font-size:10px;border-top:1px solid var(--ink)}
 #contact{position:fixed;z-index:4;top:64px;right:20px;background:#fff;border:1px solid var(--ink);padding:16px 18px;display:none}
 #contact.open{display:block}#contact a{color:var(--track);font-size:18px;font-weight:600}
 @media (min-width:900px){
  header{padding:22px 6vw}.panel{left:6vw;right:auto;max-width:460px;padding:0;background:none;top:50%;bottom:auto;transform:translateY(-50%)}
- .ctrl{right:6vw;bottom:32px}.callout{right:8vw;top:16vh;width:170px}.callout .mono{font-size:11px;padding:7px 8px}#contact{right:6vw;top:70px}}
+ .ctrl{right:6vw;bottom:32px}#contact{right:6vw;top:70px}}
 </style>
 </head>
 <body>
@@ -53,7 +49,6 @@ button:hover{background:var(--track)}button:disabled{opacity:.2;cursor:default;b
   <p id="body"></p>
   <span class="mono todo" id="todo"></span>
 </section>
-<figure class="callout"><img src="../assets/img/sensor_v1.0.jpeg" alt="Kurinda sensor v1.0 circuit board" loading="lazy"><figcaption class="mono"><span>Sensor</span><span>v1.0</span></figcaption></figure>
 <div class="ctrl"><span class="pips" id="pips"></span><button id="back">Back</button><button id="next">Next</button></div>
 <script src="../assets/data/world-50m.js"></script>
 <script>
@@ -87,9 +82,9 @@ function track(t0,t1,o){g.beginPath();let pl=null;const n=Math.max(1,Math.ceil((
  const x=X(l+o),y=Y(b);if(pl===null||Math.abs(l-pl)>180)g.moveTo(x,y);else g.lineTo(x,y);pl=l}}
 function size(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;g.setTransform(DPR,0,0,DPR,0,0);
  const m=W<900;MX=m?W/2:W*.62;MY=m?H*.36:H*.5;if(!anim)cam=VIEWS[level]()}
-function go(n){n=Math.max(0,Math.min(TEXT.length-1,n));if(n===level)return;const from={...cam},to=VIEWS[n]();level=n;$('.callout').classList.remove('show');
+function go(n){n=Math.max(0,Math.min(TEXT.length-1,n));if(n===level)return;const from={...cam},to=VIEWS[n]();level=n;
  if(RM){cam=to;anim=null;arrive()}else anim={from,to,t0:performance.now(),dur:2400};lockUntil=performance.now()+(RM?400:2700);setText()}
-function arrive(){$('.callout').classList.toggle('show',level===1)}
+function arrive(){} // photo callouts come back in a later stage
 function setText(){const T=TEXT[level],p=$('.panel');p.style.opacity=0;setTimeout(()=>{$('#kick').textContent=T.k;$('#head').textContent=T.h;$('#body').textContent=T.p;$('#todo').textContent=T.t;p.style.opacity=1},RM?0:250);
  $('#pips').textContent=`0${level+1} / 04`;$('#back').disabled=level===0;$('#next').disabled=level===TEXT.length-1}
 function step(now){if(!anim)return;const{from:f,to,t0,dur}=anim,t=clamp((now-t0)/dur),e=ease(t),lk=Math.log(f.k)+(Math.log(to.k)-Math.log(f.k))*e;
@@ -114,8 +109,7 @@ function frame(now){step(now);const time=RM?0:now/1000,zf=Math.log(cam.k/VIEWS[0
  const mA=clamp(1-zf/1.5);marker(KR,'ISU 2025 · SOUTH KOREA',INK,mA);marker(RW,'RWANDA · FIRST CASE STUDY',ACC,mA);
  const nA=clamp((zf-2.6)/.8);if(nA>0){g.globalAlpha=nA;[['DR CONGO',-1.6,28.4],['UGANDA',-.75,30.2],['TANZANIA',-2.4,31.2],['BURUNDI',-3.1,29.9]].forEach(([n,b,l])=>label(n,X(l),Y(b),DIM,'center'));
   label('RWANDA',X(29.75),Y(-2.3),ACC,'center','700 14px "Helvetica Neue",Helvetica,Arial,sans-serif');
-  const c=$('.callout');if(c.classList.contains('show')){const r=c.getBoundingClientRect(),x=X(RW.lon),y=Y(RW.lat);g.strokeStyle=INK;g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(x,r.bottom);g.lineTo(r.left,r.bottom);g.stroke();
-   g.fillStyle=INK;g.fillRect(x-3,y-3,6,6)}g.globalAlpha=1}
+  g.globalAlpha=1}
  requestAnimationFrame(frame)}
 // input: scroll, swipe, keys, buttons, nav
 addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>12&&performance.now()>lockUntil)go(level+Math.sign(e.deltaY))},{passive:true});

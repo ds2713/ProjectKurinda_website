@@ -24,16 +24,11 @@ h1{font:400 clamp(28px,4.2vw,50px)/1.08 Georgia,"Times New Roman",serif;margin:1
 .pips{display:flex;gap:6px;margin-right:10px}.pip{width:7px;height:7px;border:1px solid var(--ink);border-radius:50%}.pip.on{background:var(--ink)}
 button{background:var(--paper);border:1px solid var(--ink);color:var(--ink);padding:9px 16px;font:inherit;font-size:13px;cursor:pointer;border-radius:2px}
 button:hover{background:var(--ink);color:var(--paper)}button:disabled{opacity:.3;cursor:default;background:var(--paper);color:var(--ink)}
-.callout{position:fixed;z-index:2;right:14px;top:96px;width:104px;background:#fff;padding:5px 5px 0;box-shadow:0 1px 2px rgba(0,0,0,.15),0 6px 18px rgba(34,48,47,.12);
- opacity:0;transform:rotate(-2deg) translateY(8px);transition:opacity .5s,transform .5s;pointer-events:none}
-.callout.show{opacity:1;transform:rotate(-2deg)}
-.callout img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;object-position:50% 6%;filter:grayscale(1) sepia(.35) contrast(1.1)}
-.callout .mono{display:block;padding:6px 0 7px;font-size:10px;letter-spacing:.06em;text-transform:none}
 #contact{position:fixed;z-index:4;top:64px;right:20px;background:var(--paper);border:1px solid var(--ink);padding:16px 18px;display:none}
 #contact.open{display:block}#contact a{color:var(--accent);font:20px Georgia,serif}
 @media (min-width:900px){
  header{padding:22px 6vw}.panel{left:6vw;right:auto;max-width:460px;padding:0;background:none;top:50%;bottom:auto;transform:translateY(-50%)}
- .ctrl{right:6vw;bottom:32px}.callout{right:8vw;top:16vh;width:180px;padding:8px 8px 0}.callout .mono{font-size:11px}#contact{right:6vw;top:70px}}
+ .ctrl{right:6vw;bottom:32px}#contact{right:6vw;top:70px}}
 </style>
 </head>
 <body>
@@ -54,7 +49,6 @@ button:hover{background:var(--ink);color:var(--paper)}button:disabled{opacity:.3
   <p id="body"></p>
   <span class="mono todo" id="todo"></span>
 </section>
-<figure class="callout"><img src="../assets/img/sensor_v1.0.jpeg" alt="Kurinda sensor v1.0 circuit board" loading="lazy"><figcaption class="mono">Fig. 1 · Sensor v1.0</figcaption></figure>
 <div class="ctrl"><div class="pips"><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i></div><button id="back">Back</button><button id="next">Next</button></div>
 <script src="../assets/data/world-50m.js"></script>
 <script>
@@ -92,9 +86,9 @@ for(let l=-180;l<180;l+=15){const m=[];for(let b=-80;b<=80;b+=2)m.push([l,b]);gr
 for(let b=-75;b<=75;b+=15){const m=[];for(let l=-180;l<=180;l+=2)m.push([l,b]);grat.push(prep(m))}
 function size(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;g.setTransform(DPR,0,0,DPR,0,0);
  const m=W<900;CX=m?W/2:W*.6;CY=m?H*.4:H*.52;BASE=m?Math.min(W*.42,H*.26):Math.min(W,H)*.36;Dg=Math.hypot(Math.max(CX,W-CX),Math.max(CY,H-CY));if(!anim)cam=VIEWS[level]()}
-function go(n){n=Math.max(0,Math.min(TEXT.length-1,n));if(n===level)return;const from={...cam},to=VIEWS[n]();level=n;$('.callout').classList.remove('show');
+function go(n){n=Math.max(0,Math.min(TEXT.length-1,n));if(n===level)return;const from={...cam},to=VIEWS[n]();level=n;
  if(RM){cam=to;anim=null;arrive()}else anim={from,to,t0:performance.now(),dur:2600};lockUntil=performance.now()+(RM?400:2900);setText()}
-function arrive(){$('.callout').classList.toggle('show',level===1)}
+function arrive(){} // photo callouts come back in a later stage
 function setText(){const T=TEXT[level],p=$('.panel');p.style.opacity=0;setTimeout(()=>{$('#kick').textContent=T.k;$('#head').textContent=T.h;$('#body').textContent=T.p;$('#todo').textContent=T.t;p.style.opacity=1},RM?0:250);
  document.querySelectorAll('.pip').forEach((e,i)=>e.classList.toggle('on',i===level));$('#back').disabled=level===0;$('#next').disabled=level===TEXT.length-1}
 function step(now){if(!anim)return;const{from:f,to,t0,dur}=anim,t=clamp((now-t0)/dur),zin=to.z>f.z;
@@ -130,8 +124,6 @@ function frame(now){step(now);setCam();const time=RM?0:now/1000,zf=Math.log(cam.
  const mA=clamp(1-zf/1.2);marker(KR,'ISU 2025, South Korea',INK,mA);marker(RW,'Rwanda, first case study',ACC,mA);
  const nA=clamp((zf-2.6)/.8);if(nA>0){g.globalAlpha=nA;[['DR Congo',-1.6,28.4],['Uganda',-.75,30.2],['Tanzania',-2.4,31.2],['Burundi',-3.1,29.9]].forEach(([n,b,l])=>{P(...xyz(l,b));label(n,px,py,DIM,'center','italic 14px Georgia,serif')});
   P(...xyz(29.75,-2.3));label('RWANDA',px,py,ACC,'center','600 13px ui-monospace,Menlo,Consolas,monospace');
-  const c=$('.callout');if(c.classList.contains('show')){const r=c.getBoundingClientRect();P(...xyz(RW.lon,RW.lat));g.strokeStyle=INK;g.lineWidth=1;g.setLineDash([3,3]);g.beginPath();g.moveTo(px,py);g.lineTo(r.left,r.bottom);g.stroke();g.setLineDash([]);
-   g.beginPath();g.arc(px,py,3.5,0,7);g.fillStyle='#faf7ef';g.fill();g.stroke()}
   g.globalAlpha=1}
  requestAnimationFrame(frame)}
 // input: scroll, swipe, keys, buttons, nav
