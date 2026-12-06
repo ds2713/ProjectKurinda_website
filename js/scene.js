@@ -1,0 +1,428 @@
+// Kurinda: the shared engine. One fixed scene; the camera moves stop by stop.
+// Drawing kit and camera path come from prototypes/zoom-flow.html (card pictures drawn once,
+// scaled around a shared point and cross-faded; only live parts redrawn each frame).
+// Stepping comes from prototypes/style-a.html: one gesture, one stop, and the camera catches there.
+import buildOrbit from './levels/orbit.js';
+import buildEarth from './levels/earth.js';
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const WORK = 4;              // stops 0..3 are "Our work"; 4 plan, 5 team, 6 work with us
+const SHEET = 7;             // one step past stop 6: the footer sheet
+
+// ---------- text: content/story.json, rendered as real HTML ----------
+let TEXT = null;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const inline = s => esc(s).replace(/\{TODO\}/g, '<span class="todo">TODO</span>')
+  .replace(/\{EMAIL\}/g, `<a href="mailto:${esc(TEXT.site.email)}">${esc(TEXT.site.email)}</a>`);
+const linkList = ls => ls && ls.length ? `<ul class="links">${ls.map(l => `<li><a href="${esc(l.href)}">${esc(l.text)}</a></li>`).join('')}</ul>` : '';
+function stopHTML(s, i) {
+  const H = i ? 'h2' : 'h1';
+  let h = `<article class="card"><p class="no">${esc(s.kicker)}</p><${H} id="${esc(s.id)}-h">${esc(s.title)}</${H}>`;
+  if (s.mission) h += `<p class="mission">${inline(s.mission)}</p>`;
+  (s.body || []).forEach(p => h += `<p>${inline(p)}</p>`);
+  (s.timeline || []).forEach(b => {
+    h += `<p class="tlhead">${esc(b.head)}</p><ol class="timeline">` + b.items.map(it =>
+      `<li${b.past ? ' class="past"' : ''}><b>${esc(it.when)}</b> ${inline(it.text)}${it.link ? ` <a href="${esc(it.link.href)}">${esc(it.link.text)}</a>` : ''}</li>`).join('') + '</ol>';
+  });
+  if (s.note) h += `<p class="note">${inline(s.note)}</p>`;
+  h += linkList(s.links);
+  if (s.email) h += `<p><a class="mail" href="mailto:${esc(TEXT.site.email)}">${esc(TEXT.site.email)}</a></p>`;
+  return h + '</article>';
+}
+function footerHTML(f) {
+  return `<div class="cols"><div><h2 id="${esc(f.id)}-h">${esc(f.title)}</h2>${linkList(f.links)}</div>` +
+    `<div><h2>${esc(f.contactTitle)}</h2>${f.contact.map(p => `<p>${inline(p)}</p>`).join('')}<p class="credits">${esc(f.credits)}</p></div></div>`;
+}
+const norm = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), out = []; while (w.nextNode()) { const t = w.currentNode.data.replace(/\s+/g, ' ').trim(); if (t) out.push(t) } return out.join(' ') };
+function renderText() {
+  // story.json wins; index.html keeps the same words for readers without JavaScript
+  const swap = (el, html) => {
+    const t = document.createElement('template'); t.innerHTML = html;
+    const a = norm(el), b = norm(t.content);
+    if (a !== b) console.warn(`index.html text differs from story.json in #${el.id}:\n  html: ${a}\n  json: ${b}`);
+    el.innerHTML = html;
+  };
+  TEXT.stops.forEach((s, i) => { const sec = $(`.stop[data-stop="${i}"]`); if (sec) swap(sec, stopHTML(s, i)) });
+  swap($('#papers'), footerHTML(TEXT.footer));
+  $$('[data-t]').forEach(el => { const [a, b] = el.dataset.t.split('.'); el.textContent = TEXT[a][b] });
+  $('#workMenu').innerHTML = TEXT.stops.slice(0, WORK).map(s => `<a href="#${esc(s.id)}">${esc(s.name)}</a>`).join('') +
+    `<hr><a href="#${esc(TEXT.footer.id)}">${esc(TEXT.footer.name)}</a>`;
+  $('#workMenu').setAttribute('aria-label', TEXT.nav.menuLabel);
+  const ui = TEXT.ui;
+  $('#loading').textContent = ui.loading;
+  $('#alt .lbl').textContent = ui.altitude;
+  $$('#alt .tape span').forEach((s, i) => s.textContent = ui.tape[i]);
+  $('#next span').textContent = ui.next; $('#next').setAttribute('aria-label', ui.nextLabel);
+  $('#back span').textContent = ui.back; $('#back').setAttribute('aria-label', ui.backLabel);
+}
+// stop ids and names: from story.json, or read back from index.html if it did not load
+let IDS = [], NAMES = [];
+
+// ---------- drawing kit (from zoom-flow.html) ----------
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c };
+const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
+const tick = () => new Promise(r => setTimeout(r, 0));
+const sm = (a, b, t) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t) };
+function noise(n, seed, alpha, lo = 0, hi = 255) { const c = mk(n, n), g = c.getContext('2d'), d = g.createImageData(n, n), r = rng(seed); for (let i = 0; i < n * n; i++) { const v = lo + r() * (hi - lo); d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = v; d.data[i * 4 + 3] = alpha * 255 } g.putImageData(d, 0, 0); return c }
+const GRAIN = noise(256, 41, .08, 120);
+function grain(g, W, H) { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = g.createPattern(GRAIN, 'repeat'); g.fillRect(0, 0, W, H); g.restore() }
+function makeKraft() {
+  const n = 512, c = mk(n, n), g = c.getContext('2d'), r = rng(5); g.fillStyle = '#c9a27a'; g.fillRect(0, 0, n, n); g.drawImage(noise(n, 3, .18, 60, 230), 0, 0);
+  for (let i = 0; i < 900; i++) { const x = r() * n, y = r() * n, l = 4 + r() * 18, a = r() * Math.PI; g.strokeStyle = r() < .5 ? 'rgba(90,60,30,.18)' : 'rgba(255,240,210,.18)'; g.lineWidth = .6 + r() * .8; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l / 2 + r() * 3, y + Math.sin(a) * l / 2, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke() }
+  for (let y = 0; y < n; y += 6) { g.fillStyle = 'rgba(80,50,20,.05)'; g.fillRect(0, y, n, 3) } return c
+}
+const KRAFT = makeKraft();
+let W = 0, H = 0, DPR = 1, u = 1, F = null;
+const sh = (g, b, ox, oy, a = .5) => { g.shadowColor = `rgba(30,18,8,${a})`; g.shadowBlur = b * u; g.shadowOffsetX = ox * u; g.shadowOffsetY = oy * u };
+const kraftOver = (g, W, H, path, a) => { g.save(); g.clip(path); g.globalCompositeOperation = 'multiply'; g.globalAlpha = a; g.fillStyle = g.createPattern(KRAFT, 'repeat'); g.fillRect(0, 0, W, H); g.restore() };
+const card = (g, W, H, path, col, s, a = .5) => { g.save(); sh(g, ...s); g.fillStyle = col; g.fill(path); g.restore(); kraftOver(g, W, H, path, a) };
+function tag(g, t, x, y, rot = 0, side = 1, size = 14) {
+  if (!t) return; g.save(); g.font = `700 ${size * u}px "Courier Prime","Courier New",monospace`; const tw = g.measureText(t).width + 16 * u, x0 = side > 0 ? 0 : -tw; if (x + x0 < 4 * u) x = 4 * u - x0; else if (x + x0 + tw > W - 4 * u) x = W - 4 * u - tw - x0; g.translate(x, y); g.rotate(rot);
+  g.shadowColor = 'rgba(40,22,8,.4)'; g.shadowBlur = 4 * u; g.shadowOffsetY = 2 * u; g.fillStyle = '#f3ead7'; g.fillRect(x0, -12 * u * size / 14, tw, 24 * u * size / 14); g.shadowColor = 'transparent'; g.fillStyle = '#2a2118'; g.textBaseline = 'middle'; g.fillText(t, x0 + 8 * u, 0); g.restore()
+}
+function pin(g, x, y, col = '#e3b62c') { g.save(); sh(g, 4, 3, 4); g.fillStyle = col; g.beginPath(); g.arc(x, y, 7 * u, 0, 7); g.fill(); g.restore(); g.save(); g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(x - 2.2 * u, y - 2.2 * u, 2.3 * u, 0, 7); g.fill(); g.restore() }
+function drawSat(g, x, y, s = 1, rot = -.35, ghost = false) {
+  if (ghost) { // a pencil outline: the satellite seen through the card, behind the globe
+    g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s); g.strokeStyle = '#2a2118'; g.lineWidth = 1.6 * u / s; g.setLineDash([4 * u / s, 2.5 * u / s]);
+    g.strokeRect(-46 * u, -9 * u, 32 * u, 18 * u); g.strokeRect(14 * u, -9 * u, 32 * u, 18 * u); g.strokeRect(-10 * u, -11 * u, 20 * u, 22 * u);
+    g.beginPath(); g.moveTo(-14 * u, 0); g.lineTo(-10 * u, 0); g.moveTo(10 * u, 0); g.lineTo(14 * u, 0); g.stroke(); g.restore(); return
+  }
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s); g.shadowColor = 'rgba(30,18,8,.5)'; g.shadowBlur = 4 * u; g.shadowOffsetX = 3 * u; g.shadowOffsetY = 4 * u;
+  g.fillStyle = '#2f6d9c'; g.fillRect(-46 * u, -9 * u, 32 * u, 18 * u); g.fillRect(14 * u, -9 * u, 32 * u, 18 * u); g.fillStyle = '#efe2c4'; g.fillRect(-14 * u, -1 * u, 28 * u, 2 * u); g.fillStyle = '#f2c230'; g.fillRect(-10 * u, -11 * u, 20 * u, 22 * u); g.restore()
+}
+const wire = (g, p, w = 1.5) => { g.save(); sh(g, 2, 3, 4, .45); g.strokeStyle = '#2e2a26'; g.lineWidth = w * u; g.stroke(p); g.restore() };
+
+// ---------- world data (assets/data/world-simple.js sets window.WORLD) ----------
+const D2R = Math.PI / 180, xyz = (lon, lat) => { const l = lon * D2R, p = lat * D2R; return [Math.cos(p) * Math.cos(l), Math.cos(p) * Math.sin(l), Math.sin(p)] };
+const COUNTRIES = [];
+if (window.WORLD) {
+  const WT = window.WORLD, [qsx, qsy] = WT.transform.scale, [qtx, qty] = WT.transform.translate;
+  const ARCLL = WT.arcs.map(a => { let x = 0, y = 0; return a.map(([s, t]) => { x += s; y += t; return [x * qsx + qtx, y * qsy + qty] }) });
+  WT.objects.countries.geometries.forEach(g => {
+    const ps = g.type === 'Polygon' ? [g.arcs] : g.type === 'MultiPolygon' ? g.arcs : [], rings = []; ps.forEach(p => p.forEach(r => rings.push(r)));
+    COUNTRIES.push({ name: (g.properties || {}).name || '', rings: rings.map(r => { const out = []; for (const i of r) { const a = i < 0 ? ARCLL[~i].slice().reverse() : ARCLL[i]; out.push(...(out.length ? a.slice(1) : a)) } return out }) })
+  });
+} else console.warn('World data did not load: the globe is drawn without land.');
+const RWC = [29.88, -1.94], NWP = [29.55, -1.80]; // [lon,lat]: Rwanda's middle; a point in the western hills
+
+// A satellite at phase t (0..1) along sampled orbit points, placed smoothly between samples.
+// Going behind the globe it fades from solid card to a faint pencil outline and back, instead of vanishing.
+function satOnGlobe(g, V, pts, t, s) {
+  const n = pts.length - 1, f = ((t % 1) + 1) % 1 * n, i = Math.floor(f), w = f - i, a = pts[i], b = pts[Math.min(n, i + 1)];
+  const [X, Y, z, x, y] = V.P(a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w);
+  const vis = Math.max(sm(-.15, .15, z), sm(.97, 1.12, Math.hypot(x, y))); // in front, or beside the disc
+  const base = g.globalAlpha;
+  if (vis < .999) { g.globalAlpha = base * (1 - vis) * .7; drawSat(g, X, Y, s, -.35, true) }
+  if (vis > .001) { g.globalAlpha = base * vis; drawSat(g, X, Y, s) }
+  g.globalAlpha = base;
+  return [X, Y, vis];
+}
+
+// ---------- card globe (shared by the orbit and earth levels) ----------
+function ViewC(cx, cy, R, l0, p0) {
+  const l = l0 * D2R, p = p0 * D2R, e = [-Math.sin(l), Math.cos(l), 0], n = [-Math.sin(p) * Math.cos(l), -Math.sin(p) * Math.sin(l), Math.cos(p)], v = [Math.cos(p) * Math.cos(l), Math.cos(p) * Math.sin(l), Math.sin(p)];
+  return { cx, cy, R, P(x, y, z) { const a = x * e[0] + y * e[1] + z * e[2], b = x * n[0] + y * n[1] + z * n[2]; return [cx + R * a, cy - R * b, x * v[0] + y * v[1] + z * v[2], a, b] } }
+}
+function landPath(V) {
+  const P = new Path2D(); COUNTRIES.forEach(c => c.rings.forEach(ring => {
+    const xy = []; let any = false; for (const [lo, la] of ring) { let [X, Y, z, x, y] = V.P(...xyz(lo, la)); if (z > 0) any = true; else { const m = Math.hypot(x, y) || 1; X = V.cx + V.R * x / m; Y = V.cy - V.R * y / m } xy.push(X, Y) }
+    if (!any) return; P.moveTo(xy[0], xy[1]); for (let k = 2; k < xy.length; k += 2)P.lineTo(xy[k], xy[k + 1]); P.closePath()
+  })); return P
+}
+function split(V, pts) {
+  const Fp = new Path2D(), Bk = new Path2D(); let prev = null; for (const q of pts) {
+    const [X, Y, z, x, y] = V.P(q[0], q[1], q[2]), f = z >= 0 || x * x + y * y > 1, P = f ? Fp : Bk;
+    if (prev && prev.f === f) P.lineTo(X, Y); else { P.moveTo(prev ? prev.X : X, prev ? prev.Y : Y); P.lineTo(X, Y) } prev = { f, X, Y }
+  } return { F: Fp, B: Bk }
+}
+function orbitPts(inc, raan, r) { const i = inc * D2R, O = raan * D2R, a = [Math.cos(O), Math.sin(O), 0], b = [-Math.sin(O) * Math.cos(i), Math.cos(O) * Math.cos(i), Math.sin(i)]; return Array.from({ length: 361 }, (_, k) => { const t = k / 360 * 2 * Math.PI; return [0, 1, 2].map(d => r * (Math.cos(t) * a[d] + Math.sin(t) * b[d])) }) }
+function front(V, pts, idx) { const p = new Path2D(); let pen = false; idx.forEach(j => { const [X, Y, z] = V.P(...pts[j]); if (z < 0) { pen = false; return } pen ? p.lineTo(X, Y) : p.moveTo(X, Y); pen = true }); return p }
+const VLON = 22, VLAT = 14;
+function globeLayer(R, onRw, o = {}) {
+  let V = ViewC(0, 0, R, VLON, VLAT); const off = V.P(...xyz(...RWC));
+  const cx = onRw ? F.cx - off[0] : F.cx, cy = onRw ? F.cy - off[1] : F.cy; V = ViewC(cx, cy, R, VLON, VLAT);
+  const c = mk(W, H), g = c.getContext('2d'), disc = new Path2D(); disc.arc(cx, cy, R, 0, 7);
+  card(g, W, H, disc, '#4f7f96', [16, 6, 10], .45);
+  const land = landPath(V); g.save(); g.clip(disc); g.save(); g.translate(-.9 * u, -.9 * u); g.fillStyle = '#e3c9a0'; g.fill(land); g.restore(); card(g, W, H, land, '#c9a27a', [4, 2, 3], .55);
+  const gr = g.createRadialGradient(cx - R * .3, cy - R * .3, R * .2, cx, cy, R); gr.addColorStop(0, 'rgba(255,240,210,.12)'); gr.addColorStop(1, 'rgba(40,25,10,.25)'); g.fillStyle = gr; g.fill(disc);
+  const rwanda = COUNTRIES.find(k => k.name === 'Rwanda');
+  if (o.outline && rwanda) {
+    const p = new Path2D(); rwanda.rings.forEach(r => { r.forEach(([lo, la], j) => { const [X, Y] = V.P(...xyz(lo, la)); j ? p.lineTo(X, Y) : p.moveTo(X, Y) }); p.closePath() });
+    g.setLineDash([5 * u, 4 * u]); g.strokeStyle = 'rgba(42,33,24,.55)'; g.lineWidth = 1.3 * u; g.stroke(p); g.setLineDash([])
+  }
+  g.restore();
+  const [ax, ay] = V.P(...xyz(...RWC)), lab = kit.labels.rwanda;
+  if (o.pin) { pin(g, ax, ay); tag(g, lab, ax - 14 * u, ay + 14 * u, -.03, -1) }
+  if (o.label) tag(g, lab, ax + R * .02 + 40 * u, ay - 30 * u, .03, 1);
+  grain(g, W, H);
+  const a = V.P(...xyz(RWC[0] - .5, RWC[1])), b = V.P(...xyz(RWC[0] + .5, RWC[1]));
+  return { img: c, V, R, disc, unit: Math.hypot(b[0] - a[0], b[1] - a[1]), A: { rw: [ax, ay], c: [cx, cy] } }
+}
+
+// what the levels get: the kit, and the stage as it is when they are built
+const kit = {
+  reduce, mk, rng, tick, sm, sh, grain, card, kraftOver, tag, pin, drawSat, satOnGlobe, wire,
+  D2R, xyz, RWC, NWP, COUNTRIES, ViewC, landPath, split, orbitPts, front, globeLayer,
+  get W() { return W }, get H() { return H }, get u() { return u }, get F() { return F },
+  get labels() { return (TEXT && TEXT.labels) || {} },
+};
+
+// ---------- placeholders for stops 2 to 6: a plain kraft card with the stop name, on the real zoom path ----------
+function placeholder(name, rect) {
+  const c = mk(W, H), g = c.getContext('2d'), p = new Path2D(); p.rect(...rect);
+  card(g, W, H, p, '#c9a27a', [10, 4, 6], .55);
+  g.save(); g.font = '700 100px "Stardos Stencil","Courier New",monospace'; const t = (name || '').toUpperCase(), k = Math.min(64 * u, 100 * rect[2] * .8 / Math.max(1, g.measureText(t).width));
+  g.font = `700 ${k}px "Stardos Stencil","Courier New",monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(44,61,36,.82)'; g.fillText(t, rect[0] + rect[2] / 2, rect[1] + rect[3] / 2); g.restore();
+  tag(g, kit.labels.placeholder, rect[0] + 16 * u, rect[1] + 26 * u, -.02, 1, 12);
+  grain(g, W, H); return { img: c }
+}
+// map frames as the later stages will draw them, so the camera path is already the real one
+function flatFrame(b, cos) {
+  const k = cos ? Math.cos((b.s + b.n) / 2 * D2R) : 1, asp = (b.e - b.w) * k / (b.n - b.s); let mw = F.w * .92, mh = mw / asp; if (mh > F.h * .9) { mh = F.h * .9; mw = mh * asp }
+  const x0 = F.cx - mw / 2, y0 = F.cy - mh / 2;
+  return { rect: [x0, y0, mw, mh], unit: mw / (b.e - b.w), A: { rw: [x0 + (RWC[0] - b.w) / (b.e - b.w) * mw, y0 + (b.n - RWC[1]) / (b.n - b.s) * mh], c: [F.cx, F.cy] } }
+}
+
+// ---------- stage ----------
+const cv = $('#scene'), ctx = cv.getContext('2d');
+const KEYS = ['g0', 'g1', 'ga', 'gb', 'rw', 'ca', 'rw2', 'plan', 'world', 'world6'];
+const STOPK = [0, 1, 4, 5, 7, 8, 9, 9];                    // stop -> picture; stop 7 is the sheet over the last map
+const ALT = [0, .3, .42, .52, .62, 1, .62, .5, .36, .36];  // 0 = top of the tape (orbit), 1 = ground
+let LAY = null, EDGES = null, EW = [], CW = [], ready = false, building = 0;
+
+async function build() {
+  const my = ++building;
+  DPR = Math.min(1.5, devicePixelRatio || 1);
+  const cw = innerWidth, ch = innerHeight, bar = $('#bar').offsetHeight, root = document.documentElement.style;
+  const w = Math.round(cw * DPR), h = Math.round(ch * DPR), desk = cw >= 900;
+  let f, ftop = 0;
+  if (desk) f = { x: 150 * DPR, y: bar * DPR, w: w * .64 - 150 * DPR, h: h - bar * DPR };
+  else { const rest = ch - bar, fh = Math.max(rest * .42, Math.min(rest * .5, rest - 300)); f = { x: 0, y: bar * DPR, w, h: fh * DPR }; ftop = bar + fh }
+  f.cx = f.x + f.w / 2; f.cy = f.y + f.h / 2;
+  W = w; H = h; u = DPR * Math.min(1, Math.max(.72, cw / 1400)); F = f;
+  const first = !LAY, L = first ? (LAY = {}) : {};
+  if (first) { cv.width = W; cv.height = H; root.setProperty('--bar', bar + 'px'); if (ftop) root.setProperty('--ftop', ftop + 'px') }
+  Object.assign(L, buildOrbit(kit)); if (first) paint(); await tick(); if (my !== building) return;
+  Object.assign(L, await buildEarth(kit)); if (first) paint(); await tick(); if (my !== building) return;
+  const S = n => (TEXT ? TEXT.stops[n].name : NAMES[n]);
+  const rwRect = [F.x + F.w * .035, F.y + F.h * .035, F.w * .93, F.h * .93], rwUnit = Math.min(F.w * .74 / 2.09, F.h * .74 / 1.9);
+  L.rw = Object.assign(placeholder(S(2), rwRect), { unit: rwUnit, A: { rw: [F.cx, F.cy], nw: [F.cx + (NWP[0] - RWC[0]) * rwUnit, F.cy - (NWP[1] - RWC[1]) * rwUnit], c: [F.cx, F.cy] } });
+  L.rw2 = { img: L.rw.img, unit: L.rw.unit, A: L.rw.A };
+  let bw = F.w * .94, bh = bw * .5; if (bh > F.h * .56) { bh = F.h * .56; bw = bh / .5 }
+  L.ca = Object.assign(placeholder(S(3), [F.cx - bw / 2, F.cy - bh / 2, bw, bh]), { unit: 1, A: { c: [F.cx, F.cy] } });
+  const plan = flatFrame({ w: -20, e: 48, s: -12, n: 62 }, true), world = flatFrame({ w: -170, e: 190, s: -56, n: 80 });
+  L.plan = Object.assign(placeholder(S(4), plan.rect), plan);
+  L.world = Object.assign(placeholder(S(5), world.rect), world);
+  L.world6 = Object.assign(placeholder(S(6), world.rect), world);
+  const e = (a, b, fa, fb, ratio) => ({ a, b, fa: L[KEYS[a]].A[fa], fb: L[KEYS[b]].A[fb], ratio: ratio || L[KEYS[b]].unit / L[KEYS[a]].unit });
+  EDGES = [e(0, 1, 'c', 'c', L.g1.R / L.g0.R), e(1, 2, 'rw', 'rw'), e(2, 3, 'rw', 'rw'), e(3, 4, 'rw', 'rw'), e(4, 5, 'nw', 'c', 8), e(5, 6, 'c', 'nw', 1 / 8), e(6, 7, 'rw', 'rw'), e(7, 8, 'rw', 'rw'), e(8, 9, 'c', 'c', 1)];
+  EW = EDGES.map(E => Math.max(.6, Math.abs(Math.log(E.ratio)))); CW = [0]; EW.forEach((x, i) => CW.push(CW[i] + x));
+  if (!first) { cv.width = W; cv.height = H; root.setProperty('--bar', bar + 'px'); if (ftop) root.setProperty('--ftop', ftop + 'px') }
+  LAY = L; anim = null; camD = CW[STOPK[stop]];
+  $('#loading').hidden = true; ready = true; paint(); updateMore();
+  if (pending != null) { const n = pending; pending = null; go(n, { from: 'click' }) }
+}
+
+// ---------- camera: a timed, eased move along the zoom path, then it catches and holds ----------
+let stop = 0, camD = 0, anim = null, queued = null, pending = null;
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function at(d) { for (let k = 0; k < EW.length; k++) if (d <= CW[k + 1] + 1e-9) return { k, t: Math.min(1, Math.max(0, (d - CW[k]) / EW[k])) }; return { k: EW.length - 1, t: 1 } }
+const ID = { s: 1, ox: 0, oy: 0 };
+function drawLayer(key, Tr, alpha, now) {
+  const L = LAY && LAY[key]; if (!L || alpha <= .003) return; ctx.setTransform(Tr.s, 0, 0, Tr.s, Tr.ox, Tr.oy); ctx.globalAlpha = alpha;
+  if (L.draw) L.draw(ctx, now, Tr.s); else { if (L.under) L.under(ctx, now, Tr.s); ctx.drawImage(L.img, 0, 0); if (L.over) L.over(ctx, now, Tr.s) } ctx.globalAlpha = 1
+}
+const mark = $('#mark'), read = $('#read'), whereEl = $('#where'), loadingEl = $('#loading');
+let lastAlt = -1;
+function render(now) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); ctx.imageSmoothingQuality = 'high';
+  let alt;
+  if (!EDGES) { const key = STOPK[stop]; drawLayer(KEYS[key], ID, 1, now); alt = ALT[key]; if (LAY[KEYS[key]]) loadingEl.hidden = true }
+  else {
+    const { k, t } = at(camD);
+    if (t < 1e-4 || t > 1 - 1e-4) { const key = t < .5 ? k : k + 1; drawLayer(KEYS[key], ID, 1, now); alt = ALT[key] }
+    else {
+      const E = EDGES[k], s = Math.pow(E.ratio, t), Px = E.fa[0] + (E.fb[0] - E.fa[0]) * t, Py = E.fa[1] + (E.fb[1] - E.fa[1]) * t, s2 = s / E.ratio;
+      const A = { s, ox: Px - E.fa[0] * s, oy: Py - E.fa[1] * s }, B = { s: s2, ox: Px - E.fb[0] * s2, oy: Py - E.fb[1] * s2 };
+      if (E.ratio >= 1) { drawLayer(KEYS[E.a], A, 1 - sm(.8, 1, t), now); drawLayer(KEYS[E.b], B, sm(.35, .85, t), now) }
+      else { drawLayer(KEYS[E.b], B, sm(0, .45, t), now); drawLayer(KEYS[E.a], A, 1 - sm(.4, .9, t), now) }
+      alt = ALT[E.a] + (ALT[E.b] - ALT[E.a]) * t
+    }
+  }
+  if (Math.abs(alt - lastAlt) > .001) { lastAlt = alt; mark.style.top = (alt * 100).toFixed(1) + '%'; read.textContent = alt > .995 ? TEXT?.ui.altGround ?? '0 m' : TEXT?.ui.altUnknown ?? 'TODO km' }
+}
+// frame-time record of the last move, for checking smoothness: KURINDA.lastMove()
+let mv = null, lastMoveStats = null;
+function frame(ms) {
+  if (!reduce) requestAnimationFrame(frame);
+  const now = ms / 1000;
+  if (anim) {
+    const p = Math.min(1, (ms - anim.t0) / anim.dur);
+    camD = anim.d0 + (anim.d1 - anim.d0) * ease(p);
+    if (mv) { if (mv.last) mv.dts.push(ms - mv.last); mv.last = ms }
+    if (p >= 1) { anim = null; arrive() }
+  }
+  if (LAY) render(reduce ? 7 : now);
+}
+function paint() { if (reduce) frame(performance.now()) }
+
+// ---------- stops, cards and the sheet ----------
+const secs = $$('.stop'), sheet = $('#papers'), live = $('#live');
+let timers = [];
+const visCard = n => Math.min(n, 6);
+function swapCards(a, b, dur) {
+  timers.forEach(clearTimeout); timers = [];
+  secs.forEach(s => s.classList.remove('peel', 'tape'));
+  const A = secs[visCard(a)], B = secs[visCard(b)];
+  if (A === B) return;
+  const top = () => B.querySelector('.card').scrollTop = 0; // only takes once the card is displayed
+  if (!dur) { A.classList.remove('on'); B.classList.add('on'); top(); updateMore(); return }
+  A.classList.remove('on'); A.classList.add('peel'); timers.push(setTimeout(() => A.classList.remove('peel'), 420));
+  timers.push(setTimeout(() => { B.classList.add('on', 'tape'); top(); updateMore(); timers.push(setTimeout(() => B.classList.remove('tape'), 600)) }, Math.max(0, dur - 560)));
+}
+function setSheet(open) { sheet.classList.toggle('on', open); sheet.inert = !open; if (open) sheet.scrollTop = 0 }
+function go(n, { push = true, from = 'gesture' } = {}) {
+  n = Math.max(0, Math.min(SHEET, n));
+  closeMenu();
+  if (!ready) { if (from !== 'gesture') pending = n; return }
+  if (anim) { if (from === 'click' || from === 'history') queued = { n, push }; return }
+  if (n === stop) return;
+  const a = stop; stop = n;
+  const d1 = CW[STOPK[n]], same = Math.abs(d1 - camD) < 1e-6;
+  const dur = reduce ? 0 : same ? 700 : Math.min(1600, 1250 + 120 * Math.abs(n - a));
+  if (dur) { anim = { d0: camD, d1, t0: performance.now(), dur }; mv = { dts: [], last: 0, from: a, to: n } } else camD = d1;
+  swapCards(a, n, dur); setSheet(n === SHEET);
+  if (push) history.pushState({ stop: n }, '', '#' + IDS[n]);
+  updateUI();
+  if (!dur) arrive();
+}
+function arrive() {
+  if (mv) { const d = mv.dts.slice(1), avg = d.reduce((x, y) => x + y, 0) / Math.max(1, d.length); lastMoveStats = { from: mv.from, to: mv.to, frames: d.length + 1, avgMs: +avg.toFixed(2), fps: +(1000 / avg).toFixed(1), worstMs: +Math.max(0, ...d).toFixed(1), over20ms: d.filter(x => x > 20).length }; mv = null }
+  live.textContent = NAMES[stop];
+  paint(); updateMore();
+  if (queued) { const q = queued; queued = null; go(q.n, { push: q.push, from: 'click' }) }
+}
+const navMap = n => n < WORK || n === SHEET ? 'work' : ['plan', 'team', 'join'][n - WORK];
+function updateUI() {
+  $('#back').disabled = stop === 0; $('#next').disabled = stop === SHEET;
+  whereEl.textContent = stop === SHEET ? NAMES[stop] : `${stop} · ${NAMES[stop]}`;
+  $$('.bar a[href^="#"]').forEach(a => a.removeAttribute('aria-current'));
+  const cur = $(`#workMenu a[href="#${IDS[stop]}"]`); if (cur) cur.setAttribute('aria-current', 'true');
+  const top = navMap(stop) === 'work' ? $('#workBtn') : $(`.bar a[href="#${IDS[stop]}"]:not(#workMenu a)`); if (top) top.setAttribute('aria-current', 'true');
+}
+// a card taller than its space scrolls inside itself first
+const panel = () => stop === SHEET ? sheet : secs[visCard(stop)].querySelector('.card');
+const canScroll = (el, dir) => dir > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 2 : el.scrollTop > 1;
+function updateMore() { secs.forEach(s => { const c = s.querySelector('.card'); s.classList.toggle('more', s.classList.contains('on') && canScroll(c, 1)) }) }
+document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('card')) updateMore() }, { capture: true, passive: true });
+const busy = () => !!anim;
+
+// ---------- input: one gesture, one stop ----------
+// Wheel: a gesture starts after a quiet gap, or when the deltas jump up again (a new flick during momentum).
+// Only the start of a gesture can move the camera; the rest of it, and all momentum after a move, is ignored.
+const GAP = 220, TH = 40;
+let wLast = 0, wArmed = true, wSum = 0, wHist = [];
+addEventListener('wheel', e => {
+  if (e.ctrlKey) return;                               // pinch zoom
+  if (e.target instanceof Element && e.target.closest('#workMenu')) return;
+  const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1, dy = e.deltaY * unit, dx = e.deltaX * unit;
+  e.preventDefault();
+  const now = performance.now(), gap = now - wLast; wLast = now;
+  const a = Math.abs(dy), prevMax = wHist.length ? Math.max(...wHist) : 0; wHist.push(a); if (wHist.length > 4) wHist.shift();
+  if (gap > GAP || (a > 40 && prevMax > 0 && a > prevMax * 2.5)) { wArmed = true; wSum = 0 }
+  if (Math.abs(dx) > a || !dy) return;
+  if (busy()) { wArmed = false; return }
+  const dir = Math.sign(dy), p = panel();
+  if (canScroll(p, dir)) { p.scrollBy({ top: dy, behavior: a >= 50 && !reduce ? 'smooth' : 'auto' }); wArmed = false; return }
+  if (!wArmed) return;
+  wSum += dy; if (Math.abs(wSum) >= TH) { wArmed = false; go(stop + Math.sign(wSum)) }
+}, { passive: false });
+// Touch: one swipe, one stop, decided when the finger lifts.
+let tY = null, tX = 0, tScroll = 0, tIn = false;
+addEventListener('touchstart', e => {
+  if (e.touches.length !== 1) { tY = null; return }
+  const p = panel(); tY = e.touches[0].clientY; tX = e.touches[0].clientX; tScroll = p.scrollTop; tIn = p.contains(e.target) || !!e.target.closest('.bar');
+}, { passive: true });
+addEventListener('touchmove', e => { if (!tIn && e.cancelable) e.preventDefault() }, { passive: false });
+addEventListener('touchend', e => {
+  if (tY === null) return; const t = e.changedTouches[0], dy = tY - t.clientY, dx = tX - t.clientX; tY = null;
+  if (Math.abs(dy) < 50 || Math.abs(dx) > Math.abs(dy) || busy()) return;
+  const dir = Math.sign(dy), p = panel();
+  if (p.scrollTop !== tScroll) return;                 // this swipe scrolled the card
+  if (canScroll(p, dir)) { p.scrollBy({ top: dir * p.clientHeight * .8, behavior: reduce ? 'auto' : 'smooth' }); return }
+  go(stop + dir);
+}, { passive: true });
+addEventListener('touchcancel', () => tY = null, { passive: true });
+// Keys
+addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === 'Escape') { if (menuOpen()) { closeMenu(); $('#workBtn').focus() } return }
+  const tg = e.target instanceof Element ? e.target : document.body;
+  if (tg.closest('input,textarea,select')) return;
+  let dir = 0, big = false, to = null;
+  switch (e.key) {
+    case 'ArrowDown': case 'ArrowRight': dir = 1; break;
+    case 'ArrowUp': case 'ArrowLeft': dir = -1; break;
+    case 'PageDown': dir = 1; big = true; break;
+    case 'PageUp': dir = -1; big = true; break;
+    case ' ': if (tg.closest('button,a')) return; dir = e.shiftKey ? -1 : 1; big = true; break;
+    case 'Home': to = 0; break;
+    case 'End': to = SHEET; break;
+    default: return;
+  }
+  if (menuOpen() && tg.closest('#workMenu,#workBtn')) return;
+  e.preventDefault();
+  if (e.repeat || busy()) return;
+  if (to !== null) return go(to);
+  const p = panel();
+  if (canScroll(p, dir)) { p.scrollBy({ top: dir * (big ? p.clientHeight * .85 : 60), behavior: reduce ? 'auto' : 'smooth' }); return }
+  go(stop + dir);
+});
+// Buttons and links: a click made during a move waits for the camera to catch, then goes
+$('#next').addEventListener('click', () => go(stop + 1, { from: 'click' }));
+$('#back').addEventListener('click', () => go(stop - 1, { from: 'click' }));
+const idxOf = hash => { const i = IDS.indexOf(decodeURIComponent(hash.replace(/^#/, ''))); return i < 0 ? null : i };
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]'); if (!a || a.id === 'workBtn' || a.classList.contains('skip')) return;
+  const i = idxOf(a.getAttribute('href')); if (i === null) return;
+  e.preventDefault(); go(i, { from: 'click' });
+});
+addEventListener('popstate', () => go(idxOf(location.hash) ?? 0, { push: false, from: 'history' }));
+addEventListener('hashchange', () => go(idxOf(location.hash) ?? 0, { push: false, from: 'history' }));
+// "Our work" jumps to stop 0 and opens its small menu
+const menuOpen = () => $('.drop').classList.contains('open');
+function closeMenu() { $('.drop').classList.remove('open'); $('#workBtn').setAttribute('aria-expanded', 'false') }
+$('#workBtn').addEventListener('click', e => {
+  e.preventDefault();
+  if (menuOpen()) { closeMenu(); return }
+  go(0, { from: 'click' });
+  $('.drop').classList.add('open'); $('#workBtn').setAttribute('aria-expanded', 'true');
+});
+document.addEventListener('pointerdown', e => { if (menuOpen() && !e.target.closest('.drop')) closeMenu() });
+$('.skip').addEventListener('click', e => { e.preventDefault(); const c = panel(); c.setAttribute('tabindex', '-1'); c.focus() });
+
+// ---------- start ----------
+(async function start() {
+  try { const r = await fetch('content/story.json'); if (!r.ok) throw new Error(r.status); TEXT = await r.json() }
+  catch (err) { console.warn('content/story.json did not load; using the text in index.html.', err) }
+  if (TEXT) { renderText(); IDS = TEXT.stops.map(s => s.id).concat(TEXT.footer.id); NAMES = TEXT.stops.map(s => s.name).concat(TEXT.footer.name) }
+  else { IDS = secs.map(s => s.id).concat(sheet.id); NAMES = secs.map(s => norm(s.querySelector('h1,h2'))).concat(norm(sheet.querySelector('h2'))) }
+  const kurl = `url(${KRAFT.toDataURL('image/jpeg', .8)})`;
+  document.body.style.backgroundImage = kurl; $('#sceneBox').style.backgroundImage = kurl;
+  $('#sceneBox').hidden = false; $('#alt').hidden = false; $('#ctl').hidden = false;
+  stop = idxOf(location.hash) ?? 0;
+  secs[visCard(stop)].classList.add('on'); setSheet(stop === SHEET); updateUI();
+  scrollTo(0, 0);
+  if (!reduce) requestAnimationFrame(frame);
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  await build();
+  let lw = innerWidth, lh = innerHeight, tm;
+  addEventListener('resize', () => {
+    updateMore(); clearTimeout(tm);
+    tm = setTimeout(() => { if (innerWidth === lw && Math.abs(innerHeight - lh) < 120) return; lw = innerWidth; lh = innerHeight; ready = false; build() }, 250);
+  });
+})();
+
+// for checking in the browser console
+window.KURINDA = { go: n => go(n, { from: 'click' }), get stop() { return stop }, lastMove: () => lastMoveStats };

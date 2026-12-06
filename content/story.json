@@ -1,0 +1,149 @@
+{
+  "_note": "All site text. index.html carries the same text as a no-JavaScript fallback; js/scene.js renders the cards from this file and warns in the console if the two differ. Inline tokens: {TODO} marks an unknown, {EMAIL} becomes the contact link.",
+  "site": {
+    "title": "Kurinda: ground sensors for the gap between satellite passes",
+    "description": "Kurinda builds low-cost, open-source ground sensors that fill the gap between satellite passes. Rwanda is the first case study.",
+    "email": "info@kurinda.space",
+    "logoAlt": "Kurinda",
+    "logoLabel": "Kurinda, back to the start"
+  },
+  "nav": {
+    "label": "Main",
+    "work": "Our work",
+    "plan": "Our plan",
+    "team": "Our team",
+    "join": "Work with us",
+    "menuLabel": "Our work: stops"
+  },
+  "ui": {
+    "next": "Next",
+    "back": "Back",
+    "nextLabel": "Next stop",
+    "backLabel": "Previous stop",
+    "loading": "CUTTING CARD…",
+    "altitude": "Altitude",
+    "tape": ["Orbit", "Earth", "Rwanda", "Ground"],
+    "altUnknown": "TODO km",
+    "altGround": "0 m",
+    "closeSheet": "Back to the map"
+  },
+  "labels": {
+    "rwanda": "RWANDA",
+    "onePass": "ONE PASS: ONE STRIP OF GROUND",
+    "earthTurns": "EARTH TURNS: THE NEXT TRACK LANDS FURTHER WEST",
+    "placeholder": "PLACEHOLDER · LATER STAGE"
+  },
+  "stops": [
+    {
+      "id": "orbit",
+      "name": "Orbit",
+      "kicker": "Stop 0 · Orbit",
+      "title": "Kurinda",
+      "mission": "{TODO} Kurinda builds low-cost, open-source ground sensors that fill the gap between satellite passes, and feed existing systems.",
+      "body": [
+        "Rwanda is our first case study. {TODO} Wording to confirm, and the specific ask of partners."
+      ]
+    },
+    {
+      "id": "big-picture",
+      "name": "The big picture",
+      "kicker": "Stop 1 · Earth",
+      "title": "The big picture",
+      "body": [
+        "Satellites see the big picture. Each pass images a strip of ground, and Earth turns underneath, so the next pass over the same place comes days later.",
+        "{TODO} Exact Sentinel-1 revisit over Rwanda."
+      ]
+    },
+    {
+      "id": "between-passes",
+      "name": "Between passes",
+      "kicker": "Stop 2 · Rwanda",
+      "title": "Between passes",
+      "body": [
+        "Flash floods and landslides happen in hours. Satellites revisit every few days, so an event can start and finish between two passes."
+      ],
+      "links": [
+        { "text": "Our paper, 77th IAC, Antalya 2026 (PDF)", "href": "assets/papers/IAC-paper-2026.pdf" },
+        { "text": "ISU Space Studies Program 2025, Seoul: team project with case studies in Rwanda and Korea (PDF)", "href": "assets/papers/ISU-paper-summary-2025.pdf" }
+      ]
+    },
+    {
+      "id": "on-the-ground",
+      "name": "Sensors on the ground",
+      "kicker": "Stop 3 · On the ground",
+      "title": "Sensors on the ground",
+      "body": [
+        "We're building a low-cost, open-source sensor node, target under $80, that measures soil moisture, ground movement, temperature and humidity. Solar power, local storage and LoRa radio are planned."
+      ],
+      "note": "Field trial: planned, a few nodes on one slope. Not yet deployed.",
+      "links": [
+        { "text": "The hardware, open on GitHub", "href": "https://github.com/ds2713/ProjectKurinda_PCB" }
+      ]
+    },
+    {
+      "id": "our-plan",
+      "name": "Our plan",
+      "kicker": "Stop 4 · Our plan",
+      "title": "Our plan",
+      "timeline": [
+        {
+          "head": "So far",
+          "past": true,
+          "items": [
+            { "when": "2025 · Seoul", "text": "Met at the ISU Space Studies Program.", "link": { "text": "Summary", "href": "assets/papers/ISU-paper-summary-2025.pdf" } },
+            { "when": "2025 · Sydney", "text": "The ISU team paper at the 76th IAC.", "link": { "text": "Paper", "href": "assets/papers/IAC-paper-2025.pdf" } },
+            { "when": "2026 · Antalya", "text": "Our own paper at the 77th IAC.", "link": { "text": "Paper", "href": "assets/papers/IAC-paper-2026.pdf" } }
+          ]
+        },
+        {
+          "head": "Next",
+          "items": [
+            { "when": "Dec 2026", "text": "Specification" },
+            { "when": "Jan 2027", "text": "Modular V1.5" },
+            { "when": "Feb 2027", "text": "V2 and ground station" },
+            { "when": "Mar 2027", "text": "Testing at Magdrive (Harwell, UK) and open release" },
+            { "when": "Then", "text": "Field-trial planning in Rwanda" }
+          ]
+        }
+      ],
+      "note": "Partnerships in progress."
+    },
+    {
+      "id": "our-team",
+      "name": "Our team",
+      "kicker": "Stop 5 · Our team",
+      "title": "Our team",
+      "body": [
+        "{TODO} Where each of us is based, a photo and one line each."
+      ]
+    },
+    {
+      "id": "work-with-us",
+      "name": "Work with us",
+      "kicker": "Stop 6 · Work with us",
+      "title": "Places with the same gap",
+      "body": [
+        "{TODO} Calm shading of places where floods and landslides move faster than satellite revisits, from a cited published dataset.",
+        "Interested in working with us?"
+      ],
+      "email": true
+    }
+  ],
+  "footer": {
+    "id": "papers",
+    "name": "Papers and hardware",
+    "title": "Papers and hardware",
+    "links": [
+      { "text": "77th IAC, Antalya, 2026: Kurinda's own paper (7 authors)", "href": "assets/papers/IAC-paper-2026.pdf" },
+      { "text": "76th IAC, Sydney, 2025: the ISU team paper (about 45 authors)", "href": "assets/papers/IAC-paper-2025.pdf" },
+      { "text": "ISU Space Studies Program 2025, Seoul: team project summary", "href": "assets/papers/ISU-paper-summary-2025.pdf" },
+      { "text": "Sensor hardware on GitHub", "href": "https://github.com/ds2713/ProjectKurinda_PCB" }
+    ],
+    "contactTitle": "Contact",
+    "contact": [
+      "{EMAIL}",
+      "{TODO} Legal name."
+    ],
+    "credits": "Maps: Natural Earth (public domain), simplified for this site."
+  }
+}

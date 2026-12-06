@@ -1,0 +1,139 @@
+/* Kurinda: direction 04, cardboard contour, kept simple.
+   Without JavaScript (html.no-js) the page is an ordinary long page of paper cards.
+   With JavaScript (html.js) one fixed scene sits behind the cards and the camera moves stop by stop. */
+:root{
+  --board:#b88f63;--board-dk:#8f6b47;--kraft:#c9a27a;--paper:#f3ead7;--ink:#2a2118;--sea:#4f7f96;--pin:#e3b62c;
+  --green:#3b5230;--green-dk:#2c3d24;--event:#a33b2b;
+  --bar:56px;--ftop:60vh;
+  --title:"Stardos Stencil","Courier New",monospace;--body:Jost,"Century Gothic","Trebuchet MS",sans-serif;--label:"Courier Prime","Courier New",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--board);color:var(--ink);font:17px/1.55 var(--body)}
+a{color:var(--green);text-decoration-thickness:1.5px;text-underline-offset:3px}
+a:hover{color:var(--green-dk)}
+:focus-visible{outline:3px solid var(--pin);outline-offset:2px}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:8px;top:-60px;z-index:20;background:var(--paper);padding:8px 12px;font:700 14px var(--label)}
+.skip:focus{top:8px}
+
+/* ---------- top bar ---------- */
+.bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;min-height:56px;padding:6px 16px;background:var(--green-dk);color:var(--paper);box-shadow:0 6px 14px -8px rgba(20,14,6,.7)}
+.logo{display:flex;align-items:center;background:var(--paper);padding:4px 8px;transform:rotate(-1deg);box-shadow:1px 2px 4px rgba(0,0,0,.35)}
+.logo img{height:30px;width:auto;display:block;mix-blend-mode:multiply}
+nav ul{list-style:none;display:flex;flex-wrap:wrap;gap:2px 4px;margin:0;padding:0}
+nav a{display:block;color:var(--paper);text-decoration:none;font:700 14px/1 var(--label);letter-spacing:.08em;text-transform:uppercase;padding:10px 8px;white-space:nowrap}
+nav a:hover,nav a:focus-visible,nav a[aria-current="true"]{background:rgba(243,234,215,.14);color:#fff}
+nav a.cta{background:var(--pin);color:var(--ink);margin-left:4px}
+nav a.cta:hover,nav a.cta[aria-current="true"]{background:#f0c94a;color:var(--ink)}
+nav .drop{position:relative}
+nav .menu{display:none;position:absolute;top:100%;left:0;z-index:11;min-width:230px;background:var(--paper);padding:6px 0;box-shadow:2px 6px 14px rgba(20,14,6,.45);transform:rotate(-.5deg)}
+html.no-js nav .drop:hover .menu,html.no-js nav .drop:focus-within .menu,nav .drop.open .menu{display:block}
+nav .menu a{color:var(--ink);font-weight:400;letter-spacing:.04em;padding:10px 12px}
+nav .menu a:hover,nav .menu a:focus-visible,nav .menu a[aria-current="true"]{background:rgba(59,82,48,.12);color:var(--green-dk)}
+nav .menu hr{border:0;border-top:1px dashed rgba(42,33,24,.35);margin:4px 8px}
+@media(max-width:600px){
+  .bar{gap:4px 8px;padding:5px 8px;min-height:48px}
+  .logo img{height:22px}
+  nav a{font-size:12px;letter-spacing:.03em;padding:9px 5px}
+  nav a.cta{margin-left:0}
+}
+
+/* ---------- paper cards (shared by both modes) ---------- */
+.stop{position:relative}
+.card{background:var(--paper);padding:22px 22px 20px;border-top:5px solid var(--green);box-shadow:2px 4px 10px rgba(40,25,10,.35)}
+.stop::before{content:"";position:absolute;z-index:1;top:-12px;left:40%;width:90px;height:22px;background:rgba(236,226,196,.86);transform:rotate(3deg);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.stop{--r:-.4deg}.stop:nth-child(even){--r:.35deg}
+.no{margin:0;font:700 13px/1.2 var(--label);letter-spacing:.14em;text-transform:uppercase;color:var(--green)}
+h1,h2{font:700 clamp(30px,4vw,44px)/1 var(--title);text-transform:uppercase;margin:.25em 0 .35em;color:var(--green-dk)}
+.card p{margin:.45em 0}
+.mission{font-size:1.08em;font-weight:500}
+.todo{background:rgba(227,182,44,.38);padding:0 3px;font:700 .86em var(--label)}
+.links{list-style:none;padding:0;margin:12px 0 0;font-size:15px}
+.links li{margin:6px 0;padding-left:16px;position:relative}
+.links li::before{content:"";position:absolute;left:0;top:.55em;width:8px;height:8px;background:var(--green)}
+.note{font:400 13px/1.45 var(--label);opacity:.88}
+.tlhead{font:700 12px var(--label);letter-spacing:.14em;text-transform:uppercase;margin:14px 0 4px!important;opacity:.75}
+ol.timeline{list-style:none;margin:6px 0 0 6px;padding:0 0 0 18px;border-left:2px dashed var(--green);font-size:15px}
+ol.timeline li{position:relative;margin:0 0 8px}
+ol.timeline li::before{content:"";position:absolute;left:-25px;top:.3em;width:12px;height:12px;border-radius:50%;background:var(--pin);box-shadow:1px 2px 3px rgba(0,0,0,.3)}
+ol.timeline li.past::before{background:var(--green)}
+ol.timeline b{font:700 13px var(--label);letter-spacing:.06em;display:block;color:var(--green-dk)}
+.mail{display:inline-block;margin-top:6px;background:var(--green);color:var(--paper);text-decoration:none;font:700 clamp(17px,2.2vw,22px)/1.1 var(--label);padding:13px 16px;box-shadow:2px 4px 10px rgba(20,14,6,.45);transform:rotate(-.6deg)}
+.mail:hover{background:var(--green-dk);color:#fff}
+
+/* footer: a paper sheet */
+.sheet{position:relative;background:var(--paper);border-top:6px solid var(--green);box-shadow:0 -6px 18px rgba(40,25,10,.35);padding:26px 20px 40px;font-size:15px}
+.sheet h2{font-size:30px}
+.sheet .cols{display:grid;gap:8px 32px;grid-template-columns:minmax(0,1fr);max-width:1100px;margin:0 auto}
+@media(min-width:800px){.sheet .cols{grid-template-columns:1.3fr 1fr}}
+.credits{font:400 13px/1.45 var(--label);opacity:.85;margin-top:14px!important}
+
+/* ---------- without JavaScript: an ordinary long page ---------- */
+html.no-js .stops{max-width:680px;margin:0 auto;padding:40px 16px 24px}
+html.no-js .stop{margin:0 0 56px}
+html.no-js .card{transform:rotate(var(--r))}
+
+/* ---------- with JavaScript: one fixed scene, one card at a time ---------- */
+html.js,html.js body{height:100%;overflow:hidden;overscroll-behavior:none}
+html.js body{position:fixed;inset:0;background-blend-mode:multiply}
+html.js .bar{position:fixed;left:0;right:0}
+.scene{position:fixed;inset:0;z-index:0;overflow:hidden;background-color:#9a7550;background-blend-mode:multiply;touch-action:none}
+.scene canvas{display:block;width:100%;height:100%}
+.loading{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) rotate(-1deg);background:var(--paper);font:700 13px var(--label);letter-spacing:.12em;padding:8px 12px;box-shadow:1px 3px 8px rgba(20,14,6,.4)}
+
+html.js .stops{position:fixed;z-index:3;top:calc(var(--bar) + 9vh);bottom:84px;right:4vw;width:min(410px,34vw);pointer-events:none}
+html.js .stop{position:absolute;left:0;right:0;top:14px;max-height:calc(100% - 14px);display:none;flex-direction:column;pointer-events:auto;transform:rotate(var(--r))}
+html.js .stop.on,html.js .stop.peel,html.js .stop.tape{display:flex}
+html.js .card{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--green) transparent;-webkit-overflow-scrolling:touch}
+html.js .stop.peel{z-index:2;transform-origin:0 100%;animation:peel .4s cubic-bezier(.5,0,.9,.6) both;pointer-events:none}
+html.js .stop.tape{z-index:1;animation:tapeon .56s cubic-bezier(.2,.7,.3,1) both}
+html.js .stop.tape::before{animation:strip .22s .34s cubic-bezier(.2,.8,.3,1) both}
+@keyframes peel{
+  0%{transform:rotate(var(--r));opacity:1}
+  30%{transform:translate(2px,-8px) rotate(-2deg) scale(1.01);opacity:1}
+  100%{transform:translate(-16px,-70px) rotate(-9deg) scale(1.05);opacity:0}}
+@keyframes tapeon{
+  0%{transform:translateY(-38px) rotate(-3deg) scale(1.03);opacity:0}
+  45%{opacity:1}
+  60%{transform:translateY(4px) rotate(.5deg) scale(1)}
+  80%{transform:translateY(-1px) rotate(-.7deg)}
+  100%{transform:rotate(var(--r))}}
+@keyframes strip{0%{transform:rotate(3deg) scaleX(.2);opacity:0}100%{transform:rotate(3deg) scaleX(1);opacity:1}}
+/* a fade at the bottom edge says there is more to read inside the card */
+html.js .stop.more::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(rgba(243,234,215,0),var(--paper));pointer-events:none}
+
+html.js .sheet{position:fixed;z-index:8;left:0;right:0;bottom:0;max-height:calc(100% - var(--bar) - 18px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:84px;transform:translateY(calc(100% + 40px));visibility:hidden;transition:transform .7s cubic-bezier(.2,.75,.25,1),visibility 0s .7s}
+html.js .sheet.on{transform:none;visibility:visible;transition:transform .7s cubic-bezier(.2,.75,.25,1),visibility 0s}
+
+/* altimeter: follows the camera */
+.alt{position:fixed;left:14px;top:50%;z-index:4;transform:translateY(-40%) rotate(-1deg);background:var(--paper);padding:10px 10px 8px;box-shadow:1px 3px 8px rgba(20,14,6,.4);font:700 11px/1.2 var(--label);letter-spacing:.1em;text-transform:uppercase;width:132px;pointer-events:none}
+.alt .tape{position:relative;height:170px;margin:8px 0 8px 10px;border-left:2px solid var(--ink)}
+.alt .tape span{position:absolute;left:8px;transform:translateY(-50%);font-weight:400;opacity:.8}
+.alt .tape span::before{content:"";position:absolute;left:-12px;top:50%;width:6px;border-top:2px solid var(--ink)}
+.alt .mark{position:absolute;left:-8px;top:0;width:14px;height:14px;background:var(--pin);border:2px solid var(--ink);transform:translateY(-50%) rotate(45deg)}
+.alt .read{color:var(--green-dk)}
+.alt .where{border-top:1px dashed rgba(42,33,24,.35);padding-top:6px;margin-top:2px;color:var(--green)}
+.ctl{position:fixed;right:14px;bottom:14px;z-index:9;display:flex;gap:6px}
+.ctl button{font:700 13px var(--label);letter-spacing:.08em;text-transform:uppercase;background:var(--paper);color:var(--ink);border:0;padding:10px 13px;box-shadow:1px 3px 8px rgba(20,14,6,.45);cursor:pointer}
+.ctl button:hover{background:#fff}
+.ctl button:disabled{opacity:.45;cursor:default;background:var(--paper)}
+
+/* phones and narrow tablets: scene on top, card below it */
+@media(max-width:899px){
+  html.js .stops{top:var(--ftop);bottom:58px;left:12px;right:12px;width:auto}
+  html.js .card{padding:16px 16px 14px}
+  html.js h1,html.js h2{font-size:clamp(26px,7vw,36px)}
+  html.js body{font-size:16px}
+  .alt{top:auto;bottom:10px;left:10px;transform:rotate(-1deg);width:auto;padding:7px 9px;display:flex;gap:10px;align-items:center}
+  .alt .tape,.alt .lbl{display:none}
+  .alt .where{border:0;padding:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100vw - 260px)}
+  .ctl{bottom:8px;right:10px}.ctl button{padding:9px 10px;font-size:12px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  html.js .stop.peel,html.js .stop.tape,html.js .stop.tape::before{animation:none}
+  html.js .sheet,html.js .sheet.on{transition:none}
+}
