@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kurinda: cardboard disc globe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Special+Elite&family=Jost:wght@400;800&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#a98259;color:#f3ead7;font:16px/1.5 "Courier Prime","Courier New",monospace}
+.wrap{max-width:1280px;margin:0 auto;padding:0 16px 40px}
+header{padding:28px 0 8px}
+h1{font:800 clamp(28px,5vw,48px)/1.05 Jost,Futura,"Century Gothic",sans-serif;margin:0 0 .3em}
+header p{max-width:70ch;margin:.4em 0}
+button{font:700 14px/1 "Courier Prime",monospace;background:#f3ead7;color:#2a2118;border:0;padding:9px 14px;box-shadow:1px 2px 4px rgba(30,18,8,.4);cursor:pointer}
+.grid{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);margin-top:16px}
+@media(min-width:900px){.grid{grid-template-columns:1fr 1fr}}
+figure{margin:0;background:#8f6b47;padding:12px;box-shadow:0 14px 26px -18px rgba(30,18,8,.7)}
+canvas{display:block;width:100%;height:auto}
+figcaption{background:#f6f0e2;color:#2a2118;margin-top:12px;padding:14px 16px;box-shadow:1px 2px 6px rgba(30,18,8,.35)}
+figcaption b{font:400 20px/1.2 "Special Elite","Courier New",monospace;display:block;margin-bottom:4px}
+figcaption p{margin:0;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Cardboard disc globe</h1>
+  <p>The disc globe again, now built like real corrugated card: the flutes showing in every cut edge, paint dry-brushed on so the card shows through, discs hand-cut a little off-centre, and shadows where each disc sits on the next.</p>
+  <p>Two rigs: a quieter mobile, and the orbit cut from the same card and hung on threads at its real tilt.</p>
+  <p><button id="pause" type="button" aria-pressed="false">Pause</button></p>
+</header>
+<div class="grid">
+  <figure><canvas id="c1" aria-label="The earlier disc globe, with each wall segment painted one flat colour, on a mobile"></canvas>
+    <figcaption><b>Before · painted blocks</b><p>The last version, for comparison. Every wall segment is one flat colour, so it reads as blocks.</p></figcaption></figure>
+  <figure><canvas id="c2" aria-label="Corrugated card disc globe hanging from a thin dark mobile arm, with a satellite circling on a string"></canvas>
+    <figcaption><b>Card discs · quiet mobile</b><p>The mobile cut back to a dark rod and a small weight, with no swing. Calmer, but it can still only carry the satellite round a flat circle.</p></figcaption></figure>
+  <figure><canvas id="c3" aria-label="Corrugated card disc globe with a card orbit ring hung on two threads, tilted nearly pole to pole, and a satellite riding it"></canvas>
+    <figcaption><b>Card discs · card orbit ring</b><p>The orbit cut from the same card, hung at the real tilt, nearly pole to pole. It reads as a model maker's instrument rather than a cot mobile, and each pass still crosses a different strip of ground.</p></figcaption></figure>
+  <figure><canvas id="c4" aria-label="Close-up of the corrugated edges of the disc globe"></canvas>
+    <figcaption><b>Close-up</b><p>Each disc is cut from a different sheet, so its flutes run a different way. They show as waves where the cut crosses them and as long tubes where it runs along them.</p></figcaption></figure>
+</div>
+</div>
+<script src="../assets/data/world-50m.js"></script>
+<script>
+(function(){
+'use strict';
+const D2R=Math.PI/180,mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+function noise(n,seed,alpha,lo=0,hi=255){const c=mk(n,n),g=c.getContext('2d'),d=g.createImageData(n,n),r=rng(seed);for(let i=0;i<n*n;i++){const v=lo+r()*(hi-lo);d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=v;d.data[i*4+3]=alpha*255}g.putImageData(d,0,0);return c}
+function makeKraft(){const n=512,c=mk(n,n),g=c.getContext('2d'),r=rng(5);g.fillStyle='#c9a27a';g.fillRect(0,0,n,n);g.drawImage(noise(n,3,.18,60,230),0,0);
+  for(let i=0;i<900;i++){const x=r()*n,y=r()*n,l=4+r()*18,a=r()*Math.PI;g.strokeStyle=r()<.5?'rgba(90,60,30,.18)':'rgba(255,240,210,.18)';g.lineWidth=.6+r()*.8;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(a)*l/2+r()*3,y+Math.sin(a)*l/2,x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}
+  for(let y=0;y<n;y+=6){g.fillStyle='rgba(80,50,20,.05)';g.fillRect(0,y,n,3)}return c}
+function makePaint(cols,seed){const n=512,c=mk(n,n),g=c.getContext('2d'),r=rng(seed);g.fillStyle=cols[0];g.fillRect(0,0,n,n);g.lineCap='round';
+  for(let i=0;i<1600;i++){const x=r()*n,y=r()*n,l=14+r()*40,a=(r()-.5)*.9,w=4+r()*12;g.strokeStyle=cols[1+Math.floor(r()*(cols.length-1))];g.globalAlpha=.18+r()*.3;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(a)*l/2,y+Math.sin(a)*l/2+(r()-.5)*6,x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}
+  g.globalAlpha=1;return c}
+const KRAFT=makeKraft(),OCEAN=makePaint(['#3f7891','#4a86a0','#356a80','#5b93a8','#2f6078'],11),LAND=makePaint(['#6f8f3f','#5f7f37','#81a04a','#4f6e30','#8d9a4c'],12);
+
+// ---- painted world texture (plate carrée), from Natural Earth land ----
+const EW=1024,EH=512,WT=window.WORLD,[qsx,qsy]=WT.transform.scale,[qtx,qty]=WT.transform.translate;
+const ARCD=WT.arcs.map(a=>{let x=0,y=0;return a.map(([s,t])=>{x+=s;y+=t;return[x*qsx+qtx,y*qsy+qty]})});
+function landEQ(){const c=mk(EW,EH),g=c.getContext('2d');g.beginPath();
+  WT.objects.countries.geometries.forEach(geo=>{const ps=geo.type==='Polygon'?[geo.arcs]:geo.type==='MultiPolygon'?geo.arcs:[];ps.forEach(p=>p.forEach(ring=>{let first=true,px=0;
+    ring.forEach(i=>{const a=i<0?ARCD[~i].slice().reverse():ARCD[i];a.forEach(([lo,la])=>{const x=(lo+180)/360*EW,y=(90-la)/180*EH;if(first||Math.abs(x-px)>EW/2){g.moveTo(x,y);first=false}else g.lineTo(x,y);px=x})})}))});
+  g.fill();return c}
+function texture(){const c=mk(EW,EH),g=c.getContext('2d',{willReadFrequently:true});g.fillStyle=g.createPattern(OCEAN,'repeat');g.fillRect(0,0,EW,EH);
+  const l=mk(EW,EH),lg=l.getContext('2d');lg.fillStyle=lg.createPattern(LAND,'repeat');lg.fillRect(0,0,EW,EH);lg.globalCompositeOperation='destination-in';lg.drawImage(landEQ(),0,0);g.drawImage(l,0,0);
+  return g.getImageData(0,0,EW,EH).data}
+const TEX_PAINT=texture();
+const colorAt=(T,lon,lat)=>{lon=((lon+180)%360+360)%360;const fx=lon/360*EW-.5,fy=Math.min(EH-1.001,Math.max(0,(90-lat)/180*EH-.5)),x0=Math.floor(fx),y0=fy|0,tx=fx-x0,ty=fy-y0,X0=(x0+EW)%EW,X1=(x0+1)%EW,out=[0,0,0];
+  for(let c=0;c<3;c++){const a=T[(y0*EW+X0)*4+c],b=T[(y0*EW+X1)*4+c],d=T[((y0+1)*EW+X0)*4+c],e=T[((y0+1)*EW+X1)*4+c];out[c]=(a*(1-tx)+b*tx)*(1-ty)+(d*(1-tx)+e*tx)*ty}return out}; // bilinear, so close-ups stay smooth
+
+// ---- camera: side view, a little from above. y is up (north), z toward the viewer ----
+const EL=16*D2R,ce=Math.cos(EL),se=Math.sin(EL),LX=-.5,LY=.62,LZ=.6,LN=Math.hypot(LX,LY,LZ),LONF=30; // Rwanda faces the viewer at the start
+const lit=(x,y,z)=>Math.max(0,(x*LX+y*LY+z*LZ)/LN);
+function P(S,x,y,z){return[S.cx+S.R*x,S.cy-S.R*(y*ce-z*se),z*ce+y*se]}
+const RW={lat:-1.95,lon:29.9};
+
+// ---- before: the earlier disc globe (one flat colour per wall segment) ----
+function drawBlocks(ctx,S,rot){const N=16,seg=56,u=S.u;
+  let bins=new Map();const fillQ=(q,c)=>{let p=bins.get(c);if(!p)bins.set(c,p=new Path2D());p.moveTo(q[0][0],q[0][1]);for(let i=1;i<4;i++)p.lineTo(q[i][0],q[i][1]);p.closePath()};
+  const flush=()=>{ctx.lineWidth=.8*u;bins.forEach((p,c)=>{ctx.fillStyle=c;ctx.strokeStyle=c;ctx.fill(p);ctx.stroke(p)});bins=new Map()};
+  const qz=v=>Math.min(255,Math.round(v/6)*6),rgb=(c,k)=>`rgb(${qz(c[0]*k)},${qz(c[1]*k)},${qz(c[2]*k)})`,lonOf=th=>th/D2R-rot+LONF;
+  for(let k=0;k<N;k++){const y0=-1+2*k/N,y1=y0+2/N,ym=(y0+y1)/2,r=Math.sqrt(1-ym*ym),yn=ym+2/N,rn=k<N-1?Math.sqrt(Math.max(0,1-yn*yn)):0;
+    for(let j=0;j<seg;j++){const a=-Math.PI/2+Math.PI*j/seg,b=a+Math.PI/seg,m=(a+b)/2,c=colorAt(TEX_PAINT,lonOf(m),Math.atan2(ym,r)/D2R),k2=(.5+.55*lit(Math.sin(m),0,Math.cos(m)))*.86;
+      fillQ([P(S,r*Math.sin(a),y0,r*Math.cos(a)),P(S,r*Math.sin(b),y0,r*Math.cos(b)),P(S,r*Math.sin(b),y1,r*Math.cos(b)),P(S,r*Math.sin(a),y1,r*Math.cos(a))],rgb(c,k2))}
+    flush();
+    if(rn<r){for(let j=0;j<seg*2;j++){const a=2*Math.PI*j/(seg*2),b=a+2*Math.PI/(seg*2),m=(a+b)/2,c=colorAt(TEX_PAINT,lonOf(m),Math.atan2(y1,(rn+r)/2)/D2R),k2=.5+.55*lit(0,1,0);
+      fillQ([P(S,rn*Math.sin(a),y1,rn*Math.cos(a)),P(S,r*Math.sin(a),y1,r*Math.cos(a)),P(S,r*Math.sin(b),y1,r*Math.cos(b)),P(S,rn*Math.sin(b),y1,rn*Math.cos(b))],rgb(c,k2))}}
+    flush();
+    ctx.strokeStyle='rgba(25,18,10,.45)';ctx.lineWidth=1*u;ctx.beginPath();for(let j=0;j<=seg;j++){const a=-Math.PI/2+Math.PI*j/seg,[X,Y]=P(S,r*Math.sin(a),y1,r*Math.cos(a));j?ctx.lineTo(X,Y):ctx.moveTo(X,Y)}ctx.stroke()}
+  const y=Math.sin(RW.lat*D2R),k=Math.floor((y+1)*N/2),ym=-1+2*k/N+1/N,r=Math.sqrt(1-ym*ym),th=(RW.lon-LONF+rot)*D2R;
+  return{pin:Math.cos(th)>.15?P(S,r*Math.sin(th),y,r*Math.cos(th)):null}}
+
+// ---- corrugated card discs ----
+// Each disc is corrugated board: two liners and one fluted layer. Its edge is baked once into a strip
+// (x = longitude, y = through the board). The flute wave comes from where the cut crosses the flutes, so
+// flutes show as waves where the edge crosses them and as long tubes where the edge runs along them.
+const CN=16,SW=1440,SH=32,PITCH=.17,KR=[198,158,112],HOL=[92,64,38];
+const CARD=(()=>{const r=rng(77),out=[];
+  for(let k=0;k<CN;k++){const y0=-1+2*k/CN,y1=y0+2/CN,ym=(y0+y1)/2,rad=Math.sqrt(1-ym*ym)*(1+(r()-.5)*.016),th=r()*Math.PI,ph=r(),lat=Math.asin(ym)/D2R;
+    const c=mk(SW,SH),g=c.getContext('2d'),img=g.createImageData(SW,SH),d=img.data,sines=[0,1,2,3].map(()=>[2+r()*14|0,r()*6.3,(r()-.5)*.25,.3+r()*.5]);
+    const wave=x=>{const phi=(x/SW*360-180)*D2R,dd=rad*Math.cos(phi-th);return 16+10.5*Math.cos(2*Math.PI*(dd/PITCH+ph))};
+    for(let x=0;x<SW;x++){const pc=colorAt(TEX_PAINT,x/SW*360-180,lat),wa=wave(x),wb=wave(x+1),lo=Math.min(wa,wb)-2.2,hi=Math.max(wa,wb)+2.2;
+      for(let y=0;y<SH;y++){const yc=y+.5,liner=y<3||y>=SH-3,solid=liner||(yc>=lo&&yc<=hi),edge=!solid&&(yc>=lo-1.5&&yc<=hi+1.5);
+        let v=-.25;for(const[f,p,q,a]of sines)v+=a*Math.sin(f*x/SW*2*Math.PI*1.5+p+y*q*.4);const cov=v+(r()-.5)*.12>-1.05,n=.93+r()*.14,o=(y*SW+x)*4;let col;
+        // solid card takes the paint; the hollow flutes stay in shadow, with a little paint sprayed into their mouths
+        if(solid)col=cov?pc.map(t=>t*.95*n):KR.map(t=>t*n);else col=(cov?pc.map((t,i)=>t*.6+HOL[i]*.1):KR.map(t=>t*.45)).map(t=>t*n*(edge?.8:1));
+        if(y===0)col=col.map(t=>t*1.12);
+        d[o]=Math.min(255,col[0]);d[o+1]=Math.min(255,col[1]);d[o+2]=Math.min(255,col[2]);d[o+3]=255}}
+    g.putImageData(img,0,0);out.push({c,y0,y1,r:rad,dx:(r()-.5)*.022,dz:(r()-.5)*.022,lat})}
+  return out})();
+
+function drawCard(ctx,S,rot){const u=S.u,st=Math.max(1,S.R/170),lonOf=a=>a/D2R-rot+LONF;
+  let bins=new Map();const fillQ=(q,c)=>{let p=bins.get(c);if(!p)bins.set(c,p=new Path2D());p.moveTo(q[0][0],q[0][1]);for(let i=1;i<4;i++)p.lineTo(q[i][0],q[i][1]);p.closePath()};
+  const flush=()=>{ctx.lineWidth=.8*u;bins.forEach((p,c)=>{ctx.fillStyle=c;ctx.strokeStyle=c;ctx.fill(p);ctx.stroke(p)});bins=new Map()};
+  const qz=v=>Math.min(255,Math.round(v/5)*5),rgb=(c,k)=>`rgb(${qz(c[0]*k)},${qz(c[1]*k)},${qz(c[2]*k)})`;
+  const arc=(D,rr,y,a0,a1,n,path,rev)=>{for(let j=0;j<=n;j++){const jj=rev?n-j:j,a=a0+(a1-a0)*jj/n,[X,Y]=P(S,rr*Math.sin(a)+D.dx,y,rr*Math.cos(a)+D.dz);j||rev?path.lineTo(X,Y):path.moveTo(X,Y)}};
+  for(let k=0;k<CN;k++){const D=CARD[k],N=CARD[k+1],r=D.r;
+    // the edge, one thin column at a time, sampled from the baked strip
+    const xl=S.cx+S.R*(D.dx-r),xr=S.cx+S.R*(D.dx+r);
+    for(let X=Math.max(xl,-st);X<Math.min(xr,S.W);X+=st){const x=Math.max(-1,Math.min(1,((X+st/2-S.cx)/S.R-D.dx)/r)),a=Math.asin(x),z=r*Math.cos(a)+D.dz,lon=lonOf(a),sx=(((lon+180)%360+360)%360)/360*SW|0;
+      const yt=S.cy-S.R*(D.y1*ce-z*se),yb=S.cy-S.R*(D.y0*ce-z*se);ctx.drawImage(D.c,sx,0,1,SH,X,yt,st+.7,yb-yt)}
+    // light across the curved edge, and the shadow under a wider disc above
+    const wall=new Path2D();arc(D,r,D.y1,-Math.PI/2,Math.PI/2,48,wall,false);arc(D,r,D.y0,-Math.PI/2,Math.PI/2,48,wall,true);wall.closePath();
+    const gr=ctx.createLinearGradient(xl,0,xr,0);for(let j=0;j<=12;j++){const a=Math.asin(-1+2*j/12),k2=.45+.6*lit(Math.sin(a),0,Math.cos(a));gr.addColorStop(j/12,`rgba(25,15,6,${Math.max(0,.9-k2).toFixed(3)})`)}
+    ctx.fillStyle=gr;ctx.fill(wall);
+    if(N&&N.r>r){ctx.save();ctx.clip(wall);const top=new Path2D();arc(D,r,D.y1,-Math.PI/2,Math.PI/2,48,top,false);ctx.strokeStyle='rgba(25,15,6,.28)';ctx.lineWidth=S.R*(2/CN)*ce*.7;ctx.stroke(top);ctx.lineWidth*=.45;ctx.stroke(top);ctx.restore()}
+    // the exposed top face, painted
+    const inner=N?Math.max(0,N.r-.05):0;
+    if(!N||N.r<r){const seg=Math.round(Math.min(560,Math.max(160,S.R*.65))),rows=Math.max(1,Math.ceil((r-inner)/Math.min(.05,14/S.R))),k2=.5+.55*lit(0,1,0),p=(rr,t)=>P(S,rr*Math.sin(t)+D.dx,D.y1,rr*Math.cos(t)+D.dz);
+      for(let h=0;h<rows;h++){const ra=inner+(r-inner)*h/rows,rb=inner+(r-inner)*(h+1)/rows,ns=Math.max(12,Math.round(seg*rb/r));
+        for(let j=0;j<ns;j++){const a=2*Math.PI*j/ns,b=a+2*Math.PI/ns,m=(a+b)/2,q=[p(ra,a),p(rb,a),p(rb,b),p(ra,b)];if(Math.max(q[0][0],q[1][0],q[2][0],q[3][0])<0||Math.min(q[0][0],q[1][0],q[2][0],q[3][0])>S.W||Math.max(q[0][1],q[1][1],q[2][1],q[3][1])<0||Math.min(q[0][1],q[1][1],q[2][1],q[3][1])>S.H)continue;const c=colorAt(TEX_PAINT,lonOf(m),Math.atan2(D.y1,(ra+rb)/2)/D2R);fillQ(q,rgb(c,k2))}}
+      flush();
+      // the disc above sits here and throws a soft shadow down and to the right
+      if(N){const sh=new Path2D();for(let j=0;j<=64;j++){const a=2*Math.PI*j/64,[X,Y]=P(S,(N.r+.025)*Math.sin(a)+N.dx+.03,D.y1,(N.r+.025)*Math.cos(a)+N.dz-.02);j?sh.lineTo(X,Y):sh.moveTo(X,Y)}ctx.fillStyle='rgba(25,15,6,.26)';ctx.fill(sh)}}
+    // the cut edge catches the light
+    const lip=new Path2D();arc(D,r,D.y1,-Math.PI/2,Math.PI/2,48,lip,false);ctx.strokeStyle='rgba(255,240,215,.3)';ctx.lineWidth=1*u;ctx.stroke(lip)}
+  const y=Math.sin(RW.lat*D2R),k=Math.floor((y+1)*CN/2),D=CARD[k],th=(RW.lon-LONF+rot)*D2R;
+  return{pin:Math.cos(th)>.15?P(S,D.r*Math.sin(th)+D.dx,y,D.r*Math.cos(th)+D.dz):null}}
+
+// ---- rigs ----
+function line(ctx,a,b,u,col='#efe2c4',w=1.4){ctx.save();ctx.strokeStyle='rgba(30,18,8,.25)';ctx.lineWidth=w*u;ctx.beginPath();ctx.moveTo(a[0]+6*u,a[1]+8*u);ctx.lineTo(b[0]+6*u,b[1]+8*u);ctx.stroke();ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.restore()}
+function sat(ctx,x,y,u,s,rot){ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.scale(s,s);ctx.shadowColor='rgba(30,18,8,.5)';ctx.shadowBlur=5*u;ctx.shadowOffsetX=6*u;ctx.shadowOffsetY=8*u;
+  ctx.fillStyle='#2f6d9c';ctx.fillRect(-46*u,-9*u,32*u,18*u);ctx.fillRect(14*u,-9*u,32*u,18*u);ctx.shadowColor='transparent';ctx.fillStyle='rgba(255,255,255,.18)';for(let x=-42;x<-16;x+=8)ctx.fillRect(x*u,-9*u,1*u,18*u);for(let x=18;x<44;x+=8)ctx.fillRect(x*u,-9*u,1*u,18*u);
+  ctx.fillStyle='#e8dcc0';ctx.fillRect(-14*u,-1.5*u,28*u,3*u);ctx.fillStyle='#e3b62c';ctx.fillRect(-10*u,-11*u,20*u,22*u);ctx.restore()}
+const INC=98.2*D2R,OM=35*D2R,ORB=1.42,na=[Math.sin(OM),0,Math.cos(OM)],pe=[Math.cos(OM),0,-Math.sin(OM)],nb=[0,1,2].map(d=>Math.cos(INC)*pe[d]+Math.sin(INC)*[0,1,0][d]);
+const orbit=(t,R=ORB)=>[0,1,2].map(d=>R*(Math.cos(t)*na[d]+Math.sin(t)*nb[d]));
+
+function rigMobile(ctx,S,ph,back,fore,quiet){const u=S.u,yA=1.9,L=1.5,ys=.1,hub=P(S,0,yA,0),e1=P(S,L*Math.sin(ph),yA,L*Math.cos(ph)),sp=P(S,L*Math.sin(ph),ys,L*Math.cos(ph));
+  line(ctx,[hub[0],0],hub,u,'#efe2c4',quiet?1:1.2);
+  if(quiet){const e2=P(S,-.6*Math.sin(ph),yA,-.6*Math.cos(ph));
+    back.push(()=>{line(ctx,e2,e1,u,'#2b2118',2.6);ctx.fillStyle='#2b2118';ctx.fillRect(e2[0]-8*u,e2[1]-5*u,16*u,10*u);ctx.fillStyle='#b08d4a';ctx.beginPath();ctx.arc(hub[0],hub[1],3.5*u,0,7);ctx.fill()});
+    const hang=()=>{line(ctx,e1,[sp[0],sp[1]-8*u],u,'#efe2c4',.9);sat(ctx,sp[0],sp[1],u,.72+.12*sp[2]/L,0)};(sp[2]<0?back:fore).push(hang)}
+  else{const e2=P(S,-.7*Math.sin(ph),yA,-.7*Math.cos(ph));
+    back.push(()=>{ctx.save();ctx.shadowColor='rgba(30,18,8,.4)';ctx.shadowBlur=4*u;ctx.shadowOffsetX=6*u;ctx.shadowOffsetY=8*u;ctx.strokeStyle='#c9a27a';ctx.lineWidth=9*u;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(e2[0],e2[1]);ctx.lineTo(e1[0],e1[1]);ctx.stroke();ctx.restore();
+      ctx.fillStyle='#e3b62c';ctx.beginPath();ctx.arc(e2[0],e2[1],10*u,0,7);ctx.fill();ctx.fillStyle='#5a4128';ctx.beginPath();ctx.arc(hub[0],hub[1],4*u,0,7);ctx.fill()});
+    const hang=()=>{line(ctx,e1,[sp[0],sp[1]-8*u],u,'#efe2c4',1.1);sat(ctx,sp[0],sp[1],u,.8+.15*sp[2]/L,.05*Math.sin(ph*3))};(sp[2]<0?back:fore).push(hang)}
+  return P(S,0,yA,0)}
+
+// a flat ring of card in the orbit plane, hung on two threads at the real tilt; the satellite rides on it
+function rigRing(ctx,S,ph,back,fore,pat){const u=S.u,n=144,ri=1.35,ro=1.49,halves=[new Path2D(),new Path2D()];
+  for(let k=0;k<n;k++){const t=k/n*2*Math.PI,t2=(k+1)/n*2*Math.PI,a=P(S,...orbit(t,ro)),b=P(S,...orbit(t2,ro)),c=P(S,...orbit(t2,ri)),d=P(S,...orbit(t,ri)),h=halves[(a[2]+b[2])/2>=0?1:0];
+    h.moveTo(a[0],a[1]);h.lineTo(b[0],b[1]);h.lineTo(c[0],c[1]);h.lineTo(d[0],d[1]);h.closePath()}
+  const drawHalf=(h,dark)=>()=>{ctx.save();ctx.translate(0,3.5*u);ctx.fillStyle='#6e5034';ctx.fill(h);ctx.restore();ctx.save();ctx.translate(7*u,10*u);ctx.fillStyle='rgba(30,18,8,.16)';ctx.fill(h);ctx.restore();
+    ctx.fillStyle=pat;ctx.fill(h);if(dark){ctx.fillStyle='rgba(30,18,8,.22)';ctx.fill(h)}ctx.strokeStyle='rgba(60,40,22,.55)';ctx.lineWidth=.6*u;ctx.stroke(h)};
+  const hooks=[Math.PI/2-.95,Math.PI/2+.95].map(t=>P(S,...orbit(t,(ri+ro)/2)));
+  back.push(()=>hooks.forEach(h=>{if(h[2]<0)line(ctx,[h[0],0],h,u,'#efe2c4',1)}));back.push(drawHalf(halves[0],true));
+  fore.push(drawHalf(halves[1],false));fore.push(()=>hooks.forEach(h=>{if(h[2]>=0)line(ctx,[h[0],0],h,u,'#efe2c4',1)}));
+  const s=P(S,...orbit(ph)),s2=P(S,...orbit(ph+.02)),draw=()=>sat(ctx,s[0],s[1]-4*u,u,.72+.14*s[2]/ORB,Math.atan2(s2[1]-s[1],s2[0]-s[0]));(s[2]<0?back:fore).push(draw)}
+
+function scene(id,body,rig,zoom){const cv=document.getElementById(id);let S,bg,ctx,bodyC,lastRot=null,pat;
+  function size(){const dpr=Math.min(1.5,window.devicePixelRatio||1);cv.style.aspectRatio='4/5';const W=Math.round(cv.clientWidth*dpr),H=Math.round(W*1.25);cv.width=W;cv.height=H;ctx=cv.getContext('2d');
+    S=zoom?{W,H,u:W/1000,cx:W*.86,cy:H*.9,R:W*1.05}:{W,H,u:W/1000,cx:W/2,cy:H*.58,R:W*.28};
+    bg=mk(W,H);const g=bg.getContext('2d');g.fillStyle='#8f6b47';g.fillRect(0,0,W,H);g.globalAlpha=.55;g.globalCompositeOperation='multiply';g.fillStyle=g.createPattern(KRAFT,'repeat');g.fillRect(0,0,W,H);
+    g.globalAlpha=1;g.globalCompositeOperation='source-over';const sh=g.createRadialGradient(S.cx+S.R*.35,S.cy+S.R*.3,S.R*.2,S.cx+S.R*.35,S.cy+S.R*.3,S.R*1.25);sh.addColorStop(0,'rgba(30,18,8,.38)');sh.addColorStop(1,'rgba(30,18,8,0)');g.fillStyle=sh;g.fillRect(0,0,W,H);
+    g.globalCompositeOperation='multiply';g.fillStyle=g.createPattern(GRAIN,'repeat');g.fillRect(0,0,W,H);bodyC=mk(W,H);lastRot=null;pat=ctx.createPattern(KRAFT,'repeat')}
+  function frame(t){const{u}=S,rot=zoom?12:t*2.25,ph=t*2*Math.PI/10;ctx.drawImage(bg,0,0);const back=[],fore=[];let hook=null;
+    if(rig==='mobile'||rig==='quiet')hook=rigMobile(ctx,S,ph,back,fore,rig==='quiet');else if(rig==='ring')rigRing(ctx,S,ph,back,fore,pat);
+    back.forEach(f=>f());
+    if(!zoom){const top=P(S,0,1,0);line(ctx,hook||[top[0],0],top,u,'#efe2c4',1.3)}
+    // Earth turns slowly: repaint the globe only when it has turned half a degree; the satellite moves every frame
+    if(lastRot===null||Math.abs(rot-lastRot)>.5){const g=bodyC.getContext('2d');g.clearRect(0,0,S.W,S.H);const res=body==='card'?drawCard(g,S,rot):drawBlocks(g,S,rot);lastRot=rot;
+      if(res.pin&&!zoom){const[x,y]=res.pin;g.save();g.shadowColor='rgba(30,18,8,.5)';g.shadowBlur=3*u;g.shadowOffsetX=2*u;g.shadowOffsetY=3*u;g.fillStyle='#e3b62c';g.beginPath();g.arc(x,y,6*u,0,7);g.fill();g.restore();
+        g.font=`700 ${Math.max(11,15*u)}px "Courier Prime","Courier New",monospace`;const tw=g.measureText('RWANDA').width+14*u;g.save();g.shadowColor='rgba(30,18,8,.4)';g.shadowBlur=3*u;g.shadowOffsetY=2*u;g.fillStyle='#f6f0e2';g.fillRect(x-tw-12*u,y-11*u,tw,22*u);g.restore();g.fillStyle='#2a2118';g.textBaseline='middle';g.fillText('RWANDA',x-tw-5*u,y+1*u)}}
+    ctx.drawImage(bodyC,0,0);
+    fore.forEach(f=>f())}
+  size();return{size:()=>{size();lastRot=null},frame,cv}}
+const GRAIN=noise(256,7,.08,120);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;let paused=RM,clock=0,last=performance.now();
+const scenes=[scene('c1','blocks','mobile'),scene('c2','card','quiet'),scene('c3','card','ring'),scene('c4','card','none',true)],vis=new Set();
+const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?vis.add(e.target):vis.delete(e.target)));scenes.forEach(s=>io.observe(s.cv));
+scenes.forEach(s=>s.frame(0));
+const btn=document.getElementById('pause');btn.textContent=paused?'Play':'Pause';btn.setAttribute('aria-pressed',String(paused));
+btn.onclick=()=>{paused=!paused;btn.textContent=paused?'Play':'Pause';btn.setAttribute('aria-pressed',String(paused));last=performance.now()};
+(function loop(now){if(!paused){clock+=Math.min(.1,(now-last)/1000);scenes.forEach(s=>{if(vis.has(s.cv))s.frame(clock)})}last=now;requestAnimationFrame(loop)})(performance.now());
+let lw=innerWidth,tm;addEventListener('resize',()=>{clearTimeout(tm);tm=setTimeout(()=>{if(innerWidth===lw)return;lw=innerWidth;scenes.forEach(s=>{s.size();s.frame(clock)})},250)});
+})();
+</script>
+</body>
+</html>
