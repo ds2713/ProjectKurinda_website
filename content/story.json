@@ -1,8 +1,8 @@
 {
-  "_note": "All site text. index.html carries the same text as a no-JavaScript fallback; js/scene.js renders the cards from this file and warns in the console if the two differ. Inline tokens: {TODO} marks an unknown, {EMAIL} becomes the contact link.",
+  "_note": "All site text. index.html carries the same text as a no-JavaScript fallback; js/scene.js renders the cards from this file and warns in the console if the two differ. Inline tokens: {TODO} marks an unknown, {EMAIL} becomes the contact link. Sources: RSA overview (1 Dec 2026, latest), STFC application, IAC 2025 and 2026 papers.",
   "site": {
     "title": "Kurinda: ground sensors for the gap between satellite passes",
-    "description": "Kurinda builds low-cost, open-source ground sensors that fill the gap between satellite passes. Rwanda is the first case study.",
+    "description": "Kurinda builds low-cost, open-source ground sensors for floods and landslides, to fill the gap between satellite passes. Rwanda is the first case study.",
     "email": "info@kurinda.space",
     "logoAlt": "Kurinda",
     "logoLabel": "Kurinda, back to the start"
@@ -30,7 +30,6 @@
   "labels": {
     "rwanda": "RWANDA",
     "onePass": "ONE PASS: ONE STRIP OF GROUND",
-    "earthTurns": "EARTH TURNS: THE NEXT TRACK LANDS FURTHER WEST",
     "placeholder": "PLACEHOLDER · LATER STAGE"
   },
   "stops": [
@@ -39,9 +38,9 @@
       "name": "Orbit",
       "kicker": "Stop 0 · Orbit",
       "title": "Kurinda",
-      "mission": "{TODO} Kurinda builds low-cost, open-source ground sensors that fill the gap between satellite passes, and feed existing systems.",
+      "mission": "Satellites see the big picture. We build the low-cost, open-source ground sensors that fill the gaps between their passes.",
       "body": [
-        "Rwanda is our first case study. {TODO} Wording to confirm, and the specific ask of partners."
+        "Floods and landslides first. Rwanda is our first case study, and we're looking for partners who know the ground."
       ]
     },
     {
@@ -50,8 +49,8 @@
       "kicker": "Stop 1 · Earth",
       "title": "The big picture",
       "body": [
-        "Satellites see the big picture. Each pass images a strip of ground, and Earth turns underneath, so the next pass over the same place comes days later.",
-        "{TODO} Exact Sentinel-1 revisit over Rwanda."
+        "From orbit, satellites map terrain, vegetation, land use and flood extent across whole countries. Radar satellites such as Sentinel-1 see through cloud and darkness.",
+        "But each pass images one strip of ground, and then the satellite moves on."
       ]
     },
     {
@@ -60,7 +59,8 @@
       "kicker": "Stop 2 · Rwanda",
       "title": "Between passes",
       "body": [
-        "Flash floods and landslides happen in hours. Satellites revisit every few days, so an event can start and finish between two passes."
+        "Flash floods and landslides happen in hours. Sentinel-1 comes back over the same place about every five days, so an event can start and finish between two passes.",
+        "Cloud, processing and checks can add more delay before the data is ready to use."
       ],
       "links": [
         { "text": "Our paper, 77th IAC, Antalya 2026 (PDF)", "href": "assets/papers/IAC-paper-2026.pdf" },
@@ -73,9 +73,10 @@
       "kicker": "Stop 3 · On the ground",
       "title": "Sensors on the ground",
       "body": [
-        "We're building a low-cost, open-source sensor node, target under $80, that measures soil moisture, ground movement, temperature and humidity. Solar power, local storage and LoRa radio are planned."
+        "Our prototype node, V1.1, measures soil moisture, temperature, humidity and ground movement, takes readings on a schedule and stores them locally. It sits in a bamboo housing. The target is under $80 a node, cheap enough for many nodes to cover a slope.",
+        "Solar power and a long-range, low-power LoRa radio link are planned."
       ],
-      "note": "Field trial: planned, a few nodes on one slope. Not yet deployed.",
+      "note": "V1.1 is not yet tested for reliability or calibrated against real events. Field trial: planned, not yet deployed.",
       "links": [
         { "text": "The hardware, open on GitHub", "href": "https://github.com/ds2713/ProjectKurinda_PCB" }
       ]
@@ -85,6 +86,9 @@
       "name": "Our plan",
       "kicker": "Stop 4 · Our plan",
       "title": "Our plan",
+      "body": [
+        "By May 2027: a tested, documented and openly published sensor design, ready for a first field trial in Rwanda."
+      ],
       "timeline": [
         {
           "head": "So far",
@@ -114,8 +118,17 @@
       "kicker": "Stop 5 · Our team",
       "title": "Our team",
       "body": [
-        "{TODO} Where each of us is based, a photo and one line each."
-      ]
+        "We met at the International Space University's Space Studies Program in 2025 and have worked on the project since."
+      ],
+      "team": [
+        { "name": "Elizabeth Hyatt", "line": "Mechanical engineer, designs superconducting magnets at CERN" },
+        { "name": "David Salmon", "line": "Senior electrical engineer, satellite electronics and spaceflight testing" },
+        { "name": "Nick Parak", "line": "DPhil researcher in chemistry, University of Oxford" },
+        { "name": "Chalisa Gier", "line": "{TODO} One line" },
+        { "name": "Rebecca Carragher", "line": "{TODO} One line" },
+        { "name": "Devin Karia", "line": "{TODO} One line" }
+      ],
+      "note": "{TODO} Where each of us is based, and photos."
     },
     {
       "id": "work-with-us",
@@ -124,6 +137,7 @@
       "title": "Places with the same gap",
       "body": [
         "{TODO} Calm shading of places where floods and landslides move faster than satellite revisits, from a cited published dataset.",
+        "We bring the hardware, the engineering and testing, and an open design that can be adapted. Partners bring knowledge of the ground: where a pilot should go, which measurements matter most, and how the data should be delivered to be useful.",
         "Interested in working with us?"
       ],
       "email": true
@@ -134,15 +148,15 @@
     "name": "Papers and hardware",
     "title": "Papers and hardware",
     "links": [
-      { "text": "77th IAC, Antalya, 2026: Kurinda's own paper (7 authors)", "href": "assets/papers/IAC-paper-2026.pdf" },
+      { "text": "77th IAC, Antalya, 2026: Kurinda's own paper (7 authors). Satellite revisit limits, a flood-susceptibility model for the Nyabarongo catchment, and the first sensor", "href": "assets/papers/IAC-paper-2026.pdf" },
       { "text": "76th IAC, Sydney, 2025: the ISU team paper (about 45 authors)", "href": "assets/papers/IAC-paper-2025.pdf" },
       { "text": "ISU Space Studies Program 2025, Seoul: team project summary", "href": "assets/papers/ISU-paper-summary-2025.pdf" },
-      { "text": "Sensor hardware on GitHub", "href": "https://github.com/ds2713/ProjectKurinda_PCB" }
+      { "text": "Sensor hardware on GitHub: schematics, PCB design and documentation", "href": "https://github.com/ds2713/ProjectKurinda_PCB" }
     ],
     "contactTitle": "Contact",
     "contact": [
       "{EMAIL}",
-      "{TODO} Legal name."
+      "Kurinda Ltd, a company limited by guarantee registered in the UK."
     ],
     "credits": "Maps: Natural Earth (public domain), simplified for this site."
   }

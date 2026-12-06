@@ -25,6 +25,7 @@ function stopHTML(s, i) {
     h += `<p class="tlhead">${esc(b.head)}</p><ol class="timeline">` + b.items.map(it =>
       `<li${b.past ? ' class="past"' : ''}><b>${esc(it.when)}</b> ${inline(it.text)}${it.link ? ` <a href="${esc(it.link.href)}">${esc(it.link.text)}</a>` : ''}</li>`).join('') + '</ol>';
   });
+  if (s.team) h += `<ul class="team">${s.team.map(m => `<li><b>${esc(m.name)}</b> ${inline(m.line)}</li>`).join('')}</ul>`;
   if (s.note) h += `<p class="note">${inline(s.note)}</p>`;
   h += linkList(s.links);
   if (s.email) h += `<p><a class="mail" href="mailto:${esc(TEXT.site.email)}">${esc(TEXT.site.email)}</a></p>`;
