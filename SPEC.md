@@ -8,12 +8,13 @@ Sources: RSA overview (1 Dec 2026), STFC application, IAC 2025 and 2026 papers (
 ## Structure
 One page, one fixed scene. The camera zooms in from orbit to the sensors on the ground (Our work), then back out (Our plan, Our team, Work with us).
 Scroll, Next/Back, arrow keys or the nav move it. An altitude readout falls to 0 m at the sensors, then climbs again on the way out.
+Chosen: the zoom flow in prototypes/zoom-flow.html. The text cards scroll over a pinned scene; each stop holds still, then the camera moves on. Each view is drawn once as a card picture and the camera scales between them around a shared point (Rwanda, or the catchment), cross-fading where one picture gives way to the next: small globe, globe, Africa, East Africa, Rwanda, catchment, then back out through Rwanda to the UK-Rwanda map and the world map. Only small live parts (satellites, tracks, clouds, nodes) are redrawn each frame.
 Nav, in camera order: Our work, Our plan, Our team, Work with us (shows info@kurinda.space). Our work opens a small menu: its stops, plus "Papers and hardware". One idea and one short paragraph per stop; depth goes behind links (papers, PCB repo), not extra pages.
 
 0. Orbit: one-line mission statement saying who we are and what we ask of partners. TODO: wording and the specific ask.
 1. Earth, "The big picture": the card globe with Rwanda facing the viewer, one satellite on a wire orbit over it and its ground track pencilled on the globe. About satellite passes only: each pass images one strip, Earth turns underneath, the next pass over the same place comes days later. No papers and no team locations here.
-2. Rwanda, "Between passes": Rwanda in stacked card; follow one satellite pass; a clock spins to the next pass; a flash flood or landslide happens in between. Text: the revisit gap. Cites the IAC 2026 paper (Kurinda's own, 77th IAC, Antalya) and the ISU Space Studies Program 2025 team project (Seoul, Republic of Korea; case studies in Rwanda and Korea). Claim only the time gap (radar sees through cloud). The IAC26 paper title says "warning system"; the site text never does.
-3. Catchment, "Sensors on the ground": sensor nodes linked to a ground station catch the same event. Text: measures soil moisture, ground movement, temperature, humidity; solar, local storage, LoRa planned. Link github.com/ds2713/ProjectKurinda_PCB.
+2. Rwanda, "Between passes": Rwanda in stacked card on a flat card map of the region, playing a calm loop labelled ILLUSTRATION: a satellite passes and leaves its imaged strip; paper clouds and rain move over the western hills; a "flash flood or landslide · hours" pin appears and is "over before the next pass"; the next pass comes TODO days later. A clock tag and the time strip on the card follow the loop. Text: the revisit gap. Cites the IAC 2026 paper (Kurinda's own, 77th IAC, Antalya) and the ISU Space Studies Program 2025 team project (Seoul, Republic of Korea; case studies in Rwanda and Korea). Claim only the time gap (radar sees through cloud). The IAC26 paper title says "warning system"; the site text never does.
+3. Catchment, "Sensors on the ground": a made-up valley cut in stacked card with a river, tilted to the viewer, labelled "diagram · not a deployment"; sensor nodes linked by radio to a ground station. A toggle shows three scales: Field trial (planned, 3 nodes on one slope), One catchment (illustration), Across Rwanda (illustration of scale, not a plan). Text: measures soil moisture, ground movement, temperature, humidity; solar, local storage, LoRa planned. Link github.com/ds2713/ProjectKurinda_PCB.
 4. Our plan (zoom out): a map framing the UK and Rwanda, both raised, with a timeline beside it.
    So far: 2025 ISU Space Studies Program, Seoul (ISU-paper-summary-2025.pdf); 2025 76th IAC, Sydney, 29 Sep-3 Oct (the ISU team paper, about 45 authors; IAC-paper-2025.pdf); 2026 77th IAC, Antalya, 5-9 Oct (Kurinda's own paper, 7 authors; IAC-paper-2026.pdf).
    Next: Dec 2026 spec, Jan 2027 modular V1.5, Feb V2 and ground station, Mar testing at Magdrive (Harwell, UK) and open release, then field-trial planning in Rwanda. Partners placeholder ("Partnerships in progress").
@@ -22,7 +23,7 @@ Nav, in camera order: Our work, Our plan, Our team, Work with us (shows info@kur
 Footer: "Papers and hardware" (the three PDFs and the PCB repo), contact, data credits.
 
 ## Look
-Chosen: direction 04, cardboard contour, kept simple. Reference page: prototypes/full-page.html.
+Chosen: direction 04, cardboard contour, kept simple. Reference pages: prototypes/zoom-flow.html (structure, motion, drawing code) and prototypes/full-page.html (the same look as a long scroll; text fallback layout).
 - Board: kraft card background with grain. Text on taped paper cards.
 - Globe: a flat card disc, kraft land on blue card, thin dark wire orbits, a soft shadow. No borders, paint, materials, terrain or layered discs on the globe.
 - Rwanda: real terrain cut in stacked card, one sheet per 250 m.
@@ -35,6 +36,7 @@ Real photos all get the same treatment. Never place sensor photos so they imply 
 ## Data
 assets/data/world-50m.js: Natural Earth 1:50m countries (public domain).
 assets/data/terrain-rwanda/: Terrain Tiles elevation for Rwanda (attribution required, see its README).
+Weight: the prototype loads about 1.9 MB before fonts (Rwanda tiles 0.97 MB, world-50m 0.76 MB). The site must bake the Rwanda tiles into one small image loaded after the first screen, and use lighter country data for the globe and world map (simplify world-50m, or Natural Earth 1:110m if a download is approved).
 Unused, from rejected globe tests, delete in Stage 4 unless needed: assets/data/deserts-50m.js, assets/data/terrain-world/.
 
 ## TODO
