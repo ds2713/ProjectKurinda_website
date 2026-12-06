@@ -25,7 +25,7 @@ Nav, in camera order: Our work, Our plan, Our team, Work with us (shows info@kur
 ## Look
 Analog print, not space-startup: earth tones, texture, depth. References: Scott Reinhard's relief-shaded survey maps, newspaper design, NASA JPL "Visions of the Future" posters, Practical Action (punchy, simple).
 Logo colours (blue, yellow, green) as accents on an earth-toned base. Own font still to choose.
-Four directions in prototypes/moodboard.html: survey sheet, field bulletin, expedition poster, cardboard contour (can later be built as a physical model and photographed).
+Five directions in prototypes/moodboard.html, each showing the globe (stop 1) and Rwanda (stop 2): survey sheet, field bulletin, expedition poster, cardboard contour (can later be built as a physical model and photographed), paper diorama (poster composition in card: real terrain cut into layered flats).
 Real photos all get the same treatment. Never place sensor photos so they imply the sensor is deployed in Rwanda. Keep scenes swappable (physical cardboard or clay later).
 
 ## Data
