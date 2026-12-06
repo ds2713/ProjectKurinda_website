@@ -122,12 +122,12 @@
       ],
       "team": [
         { "name": "Elizabeth Hyatt", "place": "Geneva, Switzerland", "line": "Superconducting systems designer at CERN" },
-        { "name": "David Salmon", "place": "Germany, {TODO} city", "line": "Senior electrical engineer, satellite electronics and spaceflight testing" },
+        { "name": "David Salmon", "place": "Magdrive, Harwell, UK", "line": "Senior electrical engineer, satellite electronics and spaceflight testing" },
         { "name": "Nick Parak", "place": "Oxford, UK", "line": "DPhil researcher in chemistry, University of Oxford" },
-        { "name": "Chalisa Gier", "place": "Glasgow, UK", "line": "Thin-film engineer in optical coatings, research associate at the University of Strathclyde" },
+        { "name": "Dr Chalisa Gier", "place": "Glasgow, UK", "line": "Thin-film engineer in optical coatings, research associate at the University of Strathclyde" },
         { "name": "Rebecca Carragher", "place": "Tallinn, Estonia", "line": "Communications manager at SALTO Participation & Information" },
-        { "name": "Devin Karia", "place": "London, UK", "line": "Mechatronics engineer in robotics at Lodestar, Cambridge MEng" },
-        { "name": "Sandhra George", "place": "Was based in Rome, Italy", "line": "With thanks: former team member and co-author of our 2026 IAC paper", "former": true }
+        { "name": "Devin Karia", "place": "London, UK", "line": "Engineer at Lodestar" },
+        { "name": "Sandhra George", "place": "Rome, Italy", "line": "With thanks: former team member and co-author of our 2026 IAC paper", "former": true }
       ],
       "note": "{TODO} Photos (WebP), shown here and pinned to the map board."
     },
