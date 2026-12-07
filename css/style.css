@@ -36,7 +36,8 @@ nav .menu hr{border:0;border-top:1px dashed rgba(42,33,24,.35);margin:4px 8px}
 @media(max-width:600px){
   .bar{gap:4px 8px;padding:5px 8px;min-height:48px}
   .logo img{height:22px}
-  nav a{font-size:12px;letter-spacing:.03em;padding:9px 5px}
+  nav a{font-size:12px;letter-spacing:.03em;padding:9px 5px;min-height:48px;display:flex;align-items:center;gap:.4em}
+  nav ul{gap:0 4px}
   nav a.cta{margin-left:0}
 }
 
@@ -53,6 +54,11 @@ h1,h2{font:700 clamp(30px,4vw,44px)/1 var(--title);text-transform:uppercase;marg
 .links{list-style:none;padding:0;margin:12px 0 0;font-size:15px}
 .links li{margin:6px 0;padding-left:16px;position:relative}
 .links li::before{content:"";position:absolute;left:0;top:.55em;width:8px;height:8px;background:var(--green)}
+/* list links are tap targets at least 48px tall (12px above and below a 24px line) */
+.links li{margin:0}
+.links a{display:inline-block;padding:12px 0}
+.links li::before{top:calc(12px + .55em)}
+.links{margin-top:2px}
 .note{font:400 13px/1.45 var(--label);opacity:.88}
 .tlhead{font:700 12px var(--label);letter-spacing:.14em;text-transform:uppercase;margin:14px 0 4px!important;opacity:.75}
 ol.timeline{list-style:none;margin:6px 0 0 6px;padding:0 0 0 18px;border-left:2px dashed var(--green);font-size:15px}
@@ -63,7 +69,7 @@ ol.timeline b{font:700 13px var(--label);letter-spacing:.06em;display:block;colo
 ul.team{list-style:none;margin:10px 0 4px;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));font-size:14px;line-height:1.35}
 ul.team li{background:#fbf6ea;padding:8px 9px;box-shadow:1px 2px 5px rgba(40,25,10,.25)}
 ul.team li.former{grid-column:1/-1;background:transparent;box-shadow:none;border:1.5px dashed rgba(42,33,24,.3);color:rgba(42,33,24,.68);font-style:italic}
-ul.team li.former b{color:rgba(44,61,36,.7);font-style:normal}
+ul.team li.former b{color:rgba(44,61,36,.8);font-style:normal}
 ul.team b{display:block;font:700 13px/1.25 var(--label);color:var(--green-dk);margin-bottom:1px}
 ul.team li{overflow:hidden}
 ul.team .ph{float:left;width:40px;height:46px;margin:1px 9px 4px 0;background:#fff;padding:3px 3px 9px;box-sizing:border-box;box-shadow:0 1px 3px rgba(40,25,10,.3);transform:rotate(-2deg)}
@@ -88,7 +94,7 @@ html.no-js .strip .cur{display:none}
 .strip .note{margin:6px 0 0}
 /* stop 3: the scale toggle */
 .modes{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 6px}
-.modes button{font:700 12px var(--label);letter-spacing:.06em;text-transform:uppercase;background:transparent;color:var(--green-dk);border:1.5px solid var(--green);padding:8px 9px;cursor:pointer}
+.modes button{font:700 12px var(--label);letter-spacing:.06em;text-transform:uppercase;background:transparent;color:var(--green-dk);border:1.5px solid var(--green);padding:8px 9px;min-height:48px;cursor:pointer}
 .modes button:hover{background:rgba(59,82,48,.1)}
 .modes button[aria-pressed="true"]{background:var(--green);color:var(--paper)}
 .mnotes{list-style:none;margin:0 0 6px;padding:0;font:400 13px/1.45 var(--label)}
@@ -105,7 +111,8 @@ html.no-js .mnotes li{margin:4px 0}
 
 /* ---------- without JavaScript: an ordinary long page ---------- */
 html.no-js .stops{max-width:680px;margin:0 auto;padding:40px 16px 24px}
-html.no-js .stop{margin:0 0 56px}
+html.no-js .stop{margin:0 0 56px;scroll-margin-top:100px}
+html.no-js .sheet{scroll-margin-top:80px}
 html.no-js .card{transform:rotate(var(--r))}
 
 /* ---------- with JavaScript: one fixed scene, one card at a time ---------- */
@@ -137,6 +144,8 @@ html.js .stop.tape::before{animation:strip .22s .34s cubic-bezier(.2,.8,.3,1) bo
 /* a dock (stop 3's scale toggle, stop 6's email) stays at the bottom of its card while the text above it scrolls */
 html.js .card .dock{position:sticky;bottom:-20px;z-index:1;margin:10px -22px -20px;padding:8px 22px 12px;background:var(--paper)}
 html.js .card .dock::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:26px;background:linear-gradient(rgba(243,234,215,0),var(--paper));pointer-events:none}
+/* the negative bottom margin is for a dock that ends the card (stop 6); stop 3's dock has a note and a link below it */
+html.js .card .dock:not(:last-child){margin-bottom:8px}
 html.js .card .dock .modes{margin-top:0}
 html.js .card .dock .mnotes{margin-bottom:0}
 html.js .card p.dock{margin-top:12px}
@@ -157,13 +166,13 @@ html.js .sheet.on{transform:none;visibility:visible;transition:transform .7s cub
 .alt .read{color:var(--green-dk)}
 .alt .where{border-top:1px dashed rgba(42,33,24,.35);padding-top:6px;margin-top:2px;color:var(--green)}
 .ctl{position:fixed;right:14px;bottom:14px;z-index:9;display:flex;gap:6px}
-.ctl button{font:700 13px var(--label);letter-spacing:.08em;text-transform:uppercase;background:var(--paper);color:var(--ink);border:0;padding:10px 13px;box-shadow:1px 3px 8px rgba(20,14,6,.45);cursor:pointer}
+.ctl button{font:700 13px var(--label);letter-spacing:.08em;text-transform:uppercase;background:var(--paper);color:var(--ink);border:0;padding:10px 13px;min-height:48px;min-width:48px;box-shadow:1px 3px 8px rgba(20,14,6,.45);cursor:pointer}
 .ctl button:hover{background:#fff}
 .ctl button:disabled{opacity:.45;cursor:default;background:var(--paper)}
 
 /* phones and narrow tablets: scene on top, card below it */
 @media(max-width:899px){
-  html.js .stops{top:var(--ftop);bottom:58px;left:12px;right:12px;width:auto}
+  html.js .stops{top:var(--ftop);bottom:64px;left:12px;right:12px;width:auto}
   html.js .card{padding:16px 16px 14px}
   html.js .card .dock{bottom:-14px;margin:8px -16px -14px;padding:6px 16px 10px}
   html.js .card .modes{gap:5px;margin-bottom:4px}
