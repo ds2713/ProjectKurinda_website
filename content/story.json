@@ -191,6 +191,16 @@
       "email": true
     }
   ],
+  "notFound": {
+    "_note": "404.html, served by GitHub Pages for any missing URL (the old pages). It loads no JavaScript, so update 404.html by hand to match.",
+    "pageTitle": "Page moved · Kurinda",
+    "description": "This page has moved. Kurinda is now one page at kurinda.space.",
+    "kicker": "Page moved",
+    "title": "This page has moved",
+    "body": "Kurinda is now one page: the old pages are part of it.",
+    "home": "Go to the home page",
+    "email": "Or email us at {EMAIL}"
+  },
   "footer": {
     "id": "papers",
     "name": "Papers and hardware",

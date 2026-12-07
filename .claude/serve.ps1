@@ -21,6 +21,11 @@ while ($l.IsListening) {
     $c.Response.ContentType = $(if ($types[$ext]) { $types[$ext] } else { 'application/octet-stream' })
     $c.Response.Headers.Add('Cache-Control', 'no-store')
     $c.Response.OutputStream.Write($bytes, 0, $bytes.Length)
-  } else { $c.Response.StatusCode = 404 }
+  } else {
+    # like GitHub Pages: a missing URL gets 404.html with status 404
+    $c.Response.StatusCode = 404
+    $nf = Join-Path $root '404.html'
+    if (Test-Path $nf) { $bytes = [IO.File]::ReadAllBytes($nf); $c.Response.ContentType = 'text/html; charset=utf-8'; $c.Response.OutputStream.Write($bytes, 0, $bytes.Length) }
+  }
   $c.Response.Close()
 }

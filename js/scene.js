@@ -7,7 +7,11 @@ import buildEarth from './levels/earth.js';
 import buildRwanda, { STRIP } from './levels/rwanda.js';
 import buildCatchment, { wireModes } from './levels/catchment.js';
 
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Reduced motion: the media query, or the test switch ?motion=reduce (the browser pane cannot emulate the query).
+// The switch also puts .reduce-motion on <html> (inline script in index.html), which mirrors the CSS @media rules.
+const motionParam = new URLSearchParams(location.search).get('motion') === 'reduce';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || motionParam;
+if (motionParam) document.documentElement.classList.add('reduce-motion');
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const WORK = 4;              // stops 0..3 are "Our work"; 4 plan, 5 team, 6 work with us
 const SHEET = 7;             // one step past stop 6: the footer sheet
@@ -59,6 +63,9 @@ function renderText() {
     if (a !== b) console.warn(`index.html text differs from story.json in #${el.id}:\n  html: ${a}\n  json: ${b}`);
     el.innerHTML = html;
   };
+  // the head mirrors site.title and site.description (also in the og: tags, for link previews)
+  const head = [['title', document.title], ['og:title', $('meta[property="og:title"]')?.content], ['description', $('meta[name="description"]')?.content], ['og:description', $('meta[property="og:description"]')?.content]];
+  head.forEach(([k, v]) => { const want = k.endsWith('title') ? TEXT.site.title : TEXT.site.description; if (v !== want) console.warn(`index.html <head> ${k} differs from story.json site:\n  html: ${v}\n  json: ${want}`) });
   TEXT.stops.forEach((s, i) => { const sec = $(`.stop[data-stop="${i}"]`); if (sec) swap(sec, stopHTML(s, i)) });
   swap($('#papers'), footerHTML(TEXT.footer));
   $$('[data-t]').forEach(el => { const [a, b] = el.dataset.t.split('.'); el.textContent = TEXT[a][b] });

@@ -182,3 +182,7 @@ html.js .sheet.on{transform:none;visibility:visible;transition:transform .7s cub
   html.js .stop.peel,html.js .stop.tape,html.js .stop.tape::before{animation:none}
   html.js .sheet,html.js .sheet.on{transition:none}
 }
+/* test switch: ?motion=reduce puts .reduce-motion on <html>; keep these rules the same as the @media block above */
+html.reduce-motion{scroll-behavior:auto}
+html.reduce-motion.js .stop.peel,html.reduce-motion.js .stop.tape,html.reduce-motion.js .stop.tape::before{animation:none}
+html.reduce-motion.js .sheet,html.reduce-motion.js .sheet.on{transition:none}
