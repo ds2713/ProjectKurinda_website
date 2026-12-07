@@ -26,8 +26,8 @@ function stripHTML(t) {
   return `<figure class="strip" data-strip><div class="line" aria-hidden="true">${line}</div><figcaption><span>${esc(t.start)}</span><span class="evl">${esc(t.event)}</span><span>${esc(t.end)}</span></figcaption>${t.source ? `<p class="note">${inline(t.source)}</p>` : ''}</figure>`;
 }
 function modesHTML(m) {
-  return `<div class="modes" role="group" aria-label="${esc(m.label)}">${m.items.map((x, i) => `<button type="button" data-mode="${esc(x.id)}" aria-pressed="${i ? 'false' : 'true'}">${esc(x.button)}</button>`).join('')}</div>` +
-    `<ul class="mnotes" aria-live="polite">${m.items.map((x, i) => `<li data-mode-note="${esc(x.id)}"${i ? '' : ' class="on"'}>${inline(x.note)}</li>`).join('')}</ul>`;
+  return `<div class="dock"><div class="modes" role="group" aria-label="${esc(m.label)}">${m.items.map((x, i) => `<button type="button" data-mode="${esc(x.id)}" aria-pressed="${i ? 'false' : 'true'}">${esc(x.button)}</button>`).join('')}</div>` +
+    `<ul class="mnotes" aria-live="polite">${m.items.map((x, i) => `<li data-mode-note="${esc(x.id)}"${i ? '' : ' class="on"'}>${inline(x.note)}</li>`).join('')}</ul></div>`;
 }
 function stopHTML(s, i) {
   const H = i ? 'h2' : 'h1';
@@ -43,7 +43,7 @@ function stopHTML(s, i) {
   if (s.team) h += `<ul class="team">${s.team.map(m => `<li${m.former ? ' class="former"' : ''}><span class="ph" aria-hidden="true"></span><b>${esc(m.name)}</b> <span class="place">${inline(m.place)}</span> ${inline(m.line)}</li>`).join('')}</ul>`;
   if (s.note) h += `<p class="note">${inline(s.note)}</p>`;
   h += linkList(s.links);
-  if (s.email) h += `<p><a class="mail" href="mailto:${esc(TEXT.site.email)}">${esc(TEXT.site.email)}</a></p>`;
+  if (s.email) h += `<p class="dock"><a class="mail" href="mailto:${esc(TEXT.site.email)}">${esc(TEXT.site.email)}</a></p>`;
   return h + '</article>';
 }
 function footerHTML(f) {
@@ -182,6 +182,8 @@ function globeLayer(R, onRw, o = {}) {
 const kit = {
   reduce, mk, rng, tick, sm, sh, grain, card, kraftOver, tag, pin, drawSat, satOnGlobe, wire,
   D2R, xyz, RWC, NWP, COUNTRIES, ViewC, landPath, split, orbitPts, front, globeLayer, KRAFT,
+  noise, flatFrame: (...a) => flatFrame(...a), flatLayer: o => flatLayer(o), get MAPS() { return MAPS }, LONDON: [-0.128, 51.507],
+  get story() { return TEXT },
   get ARCLL() { return ARCLL }, get USE() { return USE }, paint: () => paint(),
   get W() { return W }, get H() { return H }, get u() { return u }, get F() { return F },
   get labels() { return (TEXT && TEXT.labels) || {} },
@@ -196,18 +198,61 @@ function placeholder(name, rect) {
   tag(g, kit.labels.placeholder, rect[0] + 16 * u, rect[1] + 26 * u, -.02, 1, 12);
   grain(g, W, H); return { img: c }
 }
-// map frames as the later stages will draw them, so the camera path is already the real one
-function flatFrame(b, cos) {
-  const k = cos ? Math.cos((b.s + b.n) / 2 * D2R) : 1, asp = (b.e - b.w) * k / (b.n - b.s); let mw = F.w * .92, mh = mw / asp; if (mh > F.h * .9) { mh = F.h * .9; mw = mh * asp }
-  const x0 = F.cx - mw / 2, y0 = F.cy - mh / 2;
-  return { rect: [x0, y0, mw, mh], unit: mw / (b.e - b.w), A: { rw: [x0 + (RWC[0] - b.w) / (b.e - b.w) * mw, y0 + (b.n - RWC[1]) / (b.n - b.s) * mh], c: [F.cx, F.cy] } }
+// ---------- flat card maps for stops 4 to 6 (flatLayer from zoom-flow.html) ----------
+// The frame: the map's box fitted into `box` (default: the prototype's 92% x 90% of the scene frame).
+const LONDON = [-0.128, 51.507];
+function flatFrame(b, cos, box) {
+  const k = cos ? Math.cos((b.s + b.n) / 2 * D2R) : 1, asp = (b.e - b.w) * k / (b.n - b.s);
+  const [bx, by, bw, bh] = box || [F.cx - F.w * .46, F.cy - F.h * .45, F.w * .92, F.h * .9];
+  let mw = bw, mh = mw / asp; if (mh > bh) { mh = bh; mw = mh * asp }
+  const x0 = bx + (bw - mw) / 2, y0 = by + (bh - mh) / 2, X = lon => x0 + (lon - b.w) / (b.e - b.w) * mw, Y = lat => y0 + (b.n - lat) / (b.n - b.s) * mh;
+  return { rect: [x0, y0, mw, mh], X, Y, unit: mw / (b.e - b.w), A: { rw: [X(RWC[0]), Y(RWC[1])], uk: [X(LONDON[0]), Y(LONDON[1])], c: [F.cx, F.cy] } }
 }
+// Kraft land on blue card, inner borders scored (a light edge and a faint crease), raised pieces, pins with tags.
+// o: { b: bounds, cos, box, raise: [country names], pins: [{ ll: [lat, lon], t, side, dy }] }
+function flatLayer(o) {
+  const fr = flatFrame(o.b, o.cos, o.box), { X, Y } = fr, [x0, y0, mw, mh] = fr.rect, c = mk(W, H), g = c.getContext('2d');
+  const ringPath = (P, ring) => { let px = null; ring.forEach(([lo, la], j) => { const x = X(lo), y = Y(la); if (!j || Math.abs(lo - px) > 180) P.moveTo(x, y); else P.lineTo(x, y); px = lo }); P.closePath() };
+  const sea = new Path2D(); sea.rect(x0, y0, mw, mh); card(g, W, H, sea, '#4f7f96', [14, 5, 8], .45);
+  const land = new Path2D(), pieces = {}; COUNTRIES.forEach(cn => { const p = new Path2D(); cn.rings.forEach(r => ringPath(p, r)); land.addPath(p); pieces[cn.name] = p });
+  g.save(); g.clip(sea); g.save(); g.translate(-.9 * u, -.9 * u); g.fillStyle = '#e3c9a0'; g.fill(land); g.restore(); card(g, W, H, land, '#c9a27a', [4, 2, 3], .55);
+  const inner = new Path2D(); ARCLL.forEach((a, i) => { if (USE[i] < 2) return; a.forEach(([lo, la], j) => { j && Math.abs(lo - a[j - 1][0]) < 180 ? inner.lineTo(X(lo), Y(la)) : inner.moveTo(X(lo), Y(la)) }) });
+  g.save(); g.translate(.7 * u, .7 * u); g.strokeStyle = 'rgba(255,242,220,.45)'; g.lineWidth = .9 * u; g.stroke(inner); g.restore(); g.strokeStyle = 'rgba(42,26,10,.32)'; g.lineWidth = .8 * u; g.stroke(inner);
+  (o.raise || []).forEach(nm => { const p = pieces[nm]; if (!p) return; g.save(); sh(g, 4, 2, 3, .55); g.fillStyle = '#a9865c'; g.fill(p); g.restore(); g.save(); g.translate(-1.6 * u, -1.6 * u); g.fillStyle = '#d8b588'; g.fill(p); kraftOver(g, W, H, p, .4); g.strokeStyle = 'rgba(42,26,10,.45)'; g.lineWidth = .7 * u; g.stroke(p); g.restore() });
+  g.restore();
+  (o.pins || []).forEach(t => { const x = X(t.ll[1]), y = Y(t.ll[0]); pin(g, x, y); tag(g, t.t, x + t.side * 14 * u, y + (t.dy || 14) * u, t.side * .03, t.side, 14) });
+  grain(g, W, H);
+  return Object.assign(fr, { img: c, note: [x0 + mw * .03, y0 + mh * .08] });
+}
+const MAPS = { plan: { w: -20, e: 48, s: -12, n: 62 }, europe: { w: -11, e: 29, s: 37, n: 61 }, world: { w: -170, e: 190, s: -56, n: 80 } };
 
 // ---------- stage ----------
 const cv = $('#scene'), ctx = cv.getContext('2d');
-const KEYS = ['g0', 'g1', 'ga', 'gb', 'rw', 'ca', 'rw2', 'plan', 'world', 'world6'];
+const KEYS = ['g0', 'g1', 'ga', 'gb', 'rw', 'ca', 'rw2', 'plan', 'team', 'join'];
 const STOPK = [0, 1, 4, 5, 7, 8, 9, 9];                    // stop -> picture; stop 7 is the sheet over the last map
-const ALT = [0, .3, .42, .52, .62, 1, .62, .5, .36, .36];  // 0 = top of the tape (orbit), 1 = ground
+const ALT = [0, .3, .42, .52, .62, 1, .62, .5, .42, .3];   // 0 = top of the tape (orbit), 1 = ground
+// Stops 4 to 6 (js/levels/plan.js, team.js, join.js) are fetched once the visitor leaves the first screen.
+// Until then those stops are plain placeholders on the same frames; a move to them waits for the files.
+let LATER = null, laterP = null, waiting = false;
+function wantLater() {
+  return laterP || (laterP = Promise.all([import('./levels/plan.js'), import('./levels/team.js'), import('./levels/join.js')])
+    .then(([p, t, j]) => { LATER = [p.default, t.default, j.default]; if (ready && LAY && EDGES) { maps(LAY); edges(LAY); if (!anim) camD = CW[STOPK[stop]]; paint() } })
+    .catch(err => { laterP = null; console.warn('Stops 4 to 6 did not load: placeholders stay.', err) }));
+}
+function maps(L) {
+  if (LATER) { LATER.forEach(f => Object.assign(L, f(kit))); return }
+  const S = n => (TEXT ? TEXT.stops[n].name : NAMES[n]);
+  const plan = flatFrame(MAPS.plan, true), eu = flatFrame(MAPS.europe, true), world = flatFrame(MAPS.world);
+  L.plan = Object.assign(placeholder(S(4), plan.rect), plan);
+  L.team = Object.assign(placeholder(S(5), eu.rect), eu);
+  L.join = Object.assign(placeholder(S(6), world.rect), world);
+}
+function edges(L) {
+  const e = (a, b, fa, fb, ratio) => ({ a, b, fa: L[KEYS[a]].A[fa], fb: L[KEYS[b]].A[fb], ratio: ratio || L[KEYS[b]].unit / L[KEYS[a]].unit });
+  // plan to team: the board is a new object, so the camera simply pulls back around London (L.team.ratioIn)
+  EDGES = [e(0, 1, 'c', 'c', L.g1.R / L.g0.R), e(1, 2, 'rw', 'rw'), e(2, 3, 'rw', 'rw'), e(3, 4, 'rw', 'rw'), e(4, 5, 'nw', 'c', 8), e(5, 6, 'c', 'nw', 1 / 8), e(6, 7, 'rw', 'rw'), e(7, 8, 'uk', 'uk', L.team.ratioIn || .7), e(8, 9, 'uk', 'uk')];
+  EW = EDGES.map(E => Math.max(.6, Math.abs(Math.log(E.ratio)))); CW = [0]; EW.forEach((x, i) => CW.push(CW[i] + x));
+}
 let LAY = null, EDGES = null, EW = [], CW = [], ready = false, building = 0;
 
 async function build() {
@@ -224,20 +269,14 @@ async function build() {
   if (first) { cv.width = W; cv.height = H; root.setProperty('--bar', bar + 'px'); if (ftop) root.setProperty('--ftop', ftop + 'px') }
   Object.assign(L, buildOrbit(kit)); if (first) paint(); await tick(); if (my !== building) return;
   Object.assign(L, await buildEarth(kit)); if (first) paint(); await tick(); if (my !== building) return;
-  const S = n => (TEXT ? TEXT.stops[n].name : NAMES[n]);
   Object.assign(L, buildRwanda(kit)); await tick(); if (my !== building) return;   // terrain comes later: wantTerrain()
   Object.assign(L, await buildCatchment(kit, L.rw)); await tick(); if (my !== building) return;
-  const plan = flatFrame({ w: -20, e: 48, s: -12, n: 62 }, true), world = flatFrame({ w: -170, e: 190, s: -56, n: 80 });
-  L.plan = Object.assign(placeholder(S(4), plan.rect), plan);
-  L.world = Object.assign(placeholder(S(5), world.rect), world);
-  L.world6 = Object.assign(placeholder(S(6), world.rect), world);
-  const e = (a, b, fa, fb, ratio) => ({ a, b, fa: L[KEYS[a]].A[fa], fb: L[KEYS[b]].A[fb], ratio: ratio || L[KEYS[b]].unit / L[KEYS[a]].unit });
-  EDGES = [e(0, 1, 'c', 'c', L.g1.R / L.g0.R), e(1, 2, 'rw', 'rw'), e(2, 3, 'rw', 'rw'), e(3, 4, 'rw', 'rw'), e(4, 5, 'nw', 'c', 8), e(5, 6, 'c', 'nw', 1 / 8), e(6, 7, 'rw', 'rw'), e(7, 8, 'rw', 'rw'), e(8, 9, 'c', 'c', 1)];
-  EW = EDGES.map(E => Math.max(.6, Math.abs(Math.log(E.ratio)))); CW = [0]; EW.forEach((x, i) => CW.push(CW[i] + x));
+  maps(L); await tick(); if (my !== building) return;
+  edges(L);
   if (!first) { cv.width = W; cv.height = H; root.setProperty('--bar', bar + 'px'); if (ftop) root.setProperty('--ftop', ftop + 'px') }
   LAY = L; anim = null; camD = CW[STOPK[stop]];
   $('#loading').hidden = true; ready = true; paint(); updateMore();
-  if (terrainWanted || stop >= 1) wantTerrain();
+  if (terrainWanted || stop >= 1) { wantTerrain(); wantLater() }
   if (pending != null) { const n = pending; pending = null; go(n, { from: 'click' }) }
 }
 
@@ -307,7 +346,10 @@ function go(n, { push = true, from = 'gesture' } = {}) {
   closeMenu();
   if (!ready) { if (from !== 'gesture') pending = n; return }
   if (anim) { if (from === 'click' || from === 'history') queued = { n, push }; return }
-  if (n === stop) return;
+  if (n === stop || waiting) return;
+  if (n >= WORK && !LATER) {                           // stops 4 to 6 not fetched yet: fetch, then go
+    waiting = true; wantLater().finally(() => { waiting = false; if (LATER) go(n, { push, from: 'click' }) }); return;
+  }
   const a = stop; stop = n;
   const d1 = CW[STOPK[n]], same = Math.abs(d1 - camD) < 1e-6;
   const dur = reduce ? 0 : same ? 700 : Math.min(1600, 1250 + 120 * Math.abs(n - a));
@@ -320,7 +362,7 @@ function go(n, { push = true, from = 'gesture' } = {}) {
 function arrive() {
   if (mv) { const d = mv.dts.slice(1), avg = d.reduce((x, y) => x + y, 0) / Math.max(1, d.length); lastMoveStats = { from: mv.from, to: mv.to, frames: d.length + 1, avgMs: +avg.toFixed(2), fps: +(1000 / avg).toFixed(1), worstMs: +Math.max(0, ...d).toFixed(1), over20ms: d.filter(x => x > 20).length }; mv = null }
   live.textContent = NAMES[stop];
-  if (stop >= 1) wantTerrain();                         // the visitor has left the first screen
+  if (stop >= 1) { wantTerrain(); wantLater() }       // the visitor has left the first screen
   paint(); updateMore();
   if (queued) { const q = queued; queued = null; go(q.n, { push: q.push, from: 'click' }) }
 }
@@ -337,7 +379,7 @@ const panel = () => stop === SHEET ? sheet : secs[visCard(stop)].querySelector('
 const canScroll = (el, dir) => dir > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 2 : el.scrollTop > 1;
 function updateMore() { secs.forEach(s => { const c = s.querySelector('.card'); s.classList.toggle('more', s.classList.contains('on') && canScroll(c, 1)) }) }
 document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('card')) updateMore() }, { capture: true, passive: true });
-const busy = () => !!anim;
+const busy = () => !!anim || waiting;
 
 // ---------- input: one gesture, one stop ----------
 // Wheel: a gesture starts after a quiet gap, or when the deltas jump up again (a new flick during momentum).

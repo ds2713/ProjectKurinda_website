@@ -55,7 +55,15 @@
     "station": "GROUND STATION",
     "radio": "LoRa RADIO (PLANNED)",
     "measures1": "SOIL MOISTURE · GROUND MOVEMENT",
-    "measures2": "TEMPERATURE · HUMIDITY"
+    "measures2": "TEMPERATURE · HUMIDITY",
+    "_stop4": "Stop 4 map pins (RSA overview timeline).",
+    "harwell": "HARWELL · TESTING AT MAGDRIVE",
+    "rwTrial": "RWANDA · FIELD-TRIAL PLANNING",
+    "_stop5": "Stop 5 board. Name tags use the names on the team card; Sandhra's pin, polaroid and tag are greyed.",
+    "photosTodo": "PHOTOS · TODO",
+    "_stop6": "Stop 6 world map. No shading until a cited dataset is approved. Never word it as expansion plans.",
+    "rwCase": "RWANDA · FIRST CASE STUDY",
+    "gapTodo": "TODO · PLACES WITH THE SAME GAP, FROM A CITED DATASET"
   },
   "stops": [
     {

@@ -134,6 +134,14 @@ html.js .stop.tape::before{animation:strip .22s .34s cubic-bezier(.2,.8,.3,1) bo
   80%{transform:translateY(-1px) rotate(-.7deg)}
   100%{transform:rotate(var(--r))}}
 @keyframes strip{0%{transform:rotate(3deg) scaleX(.2);opacity:0}100%{transform:rotate(3deg) scaleX(1);opacity:1}}
+/* a dock (stop 3's scale toggle, stop 6's email) stays at the bottom of its card while the text above it scrolls */
+html.js .card .dock{position:sticky;bottom:-20px;z-index:1;margin:10px -22px -20px;padding:8px 22px 12px;background:var(--paper)}
+html.js .card .dock::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:26px;background:linear-gradient(rgba(243,234,215,0),var(--paper));pointer-events:none}
+html.js .card .dock .modes{margin-top:0}
+html.js .card .dock .mnotes{margin-bottom:0}
+html.js .card p.dock{margin-top:12px}
+html.js .card p.dock .mail{display:block;text-align:center;margin:0}
+html.js .stop.more:has(.dock)::after{display:none}
 /* a fade at the bottom edge says there is more to read inside the card */
 html.js .stop.more::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(rgba(243,234,215,0),var(--paper));pointer-events:none}
 
@@ -157,6 +165,10 @@ html.js .sheet.on{transform:none;visibility:visible;transition:transform .7s cub
 @media(max-width:899px){
   html.js .stops{top:var(--ftop);bottom:58px;left:12px;right:12px;width:auto}
   html.js .card{padding:16px 16px 14px}
+  html.js .card .dock{bottom:-14px;margin:8px -16px -14px;padding:6px 16px 10px}
+  html.js .card .modes{gap:5px;margin-bottom:4px}
+  html.js .card .modes button{padding:6px 6px;font-size:11px;letter-spacing:.02em}
+  html.js .card .dock .mnotes{font-size:12px;line-height:1.35}
   html.js h1,html.js h2{font-size:clamp(26px,7vw,36px)}
   html.js body{font-size:16px}
   .alt{top:auto;bottom:10px;left:10px;transform:rotate(-1deg);width:auto;padding:7px 9px;display:flex;gap:10px;align-items:center}
