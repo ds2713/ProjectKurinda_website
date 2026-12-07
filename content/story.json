@@ -19,7 +19,7 @@
     "next": "Next",
     "back": "Back",
     "nextLabel": "Next stop",
-    "backLabel": "Previous stop",
+    "backLabel": "Back to the previous stop",
     "loading": "CUTTING CARD…",
     "altitude": "Altitude",
     "tape": ["Orbit", "Earth", "Rwanda", "Ground"],

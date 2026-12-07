@@ -42,7 +42,8 @@ export default async function buildCatchment(kit, rw) {
   let lo = 1e9, hi = -1e9; for (let j = 0; j <= 60; j++) for (let i = 0; i <= 60; i++) { const h = hgt(i / 60, j / 60); if (h < lo) lo = h; if (h > hi) hi = h }
   const N = 11; let bw = F.w * .94, bh = bw * .5; if (bh > F.h * .56) { bh = F.h * .56; bw = bh / .5 }
   const BW = Math.ceil(bw), BH = Math.ceil(bh), lift = Math.max(3, bw / 105), thick = lift * 4, bx = Math.round(F.cx - bw / 2), by = Math.round(F.cy - bh / 2 + lift * N * .35);
-  const LV = new Int8Array(BW * BH); for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) LV[y * BW + x] = Math.min(N - 1, Math.floor((hgt(x / BW, y / BH) - lo) / (hi - lo) * N));
+  // built in slices with a yield between them, so no single task blocks the page for long on a slow phone
+  const LV = new Int8Array(BW * BH); for (let y = 0; y < BH; y++) { for (let x = 0; x < BW; x++) LV[y * BW + x] = Math.min(N - 1, Math.floor((hgt(x / BW, y / BH) - lo) / (hi - lo) * N)); if (y % 40 === 39) await tick() }
   const lvl = (a, v) => LV[Math.min(BH - 1, Math.max(0, Math.round(v * BH))) * BW + Math.min(BW - 1, Math.max(0, Math.round(a * BW)))];
   const pos = (a, v) => [bx + a * bw, by + v * bh - lvl(a, v) * lift];
   const mask = lv => { const m = mk(BW, BH), mg = m.getContext('2d'), d = mg.createImageData(BW, BH), p = d.data; for (let i = 0; i < BW * BH; i++) if (LV[i] >= lv) { p[i * 4] = 227; p[i * 4 + 1] = 201; p[i * 4 + 2] = 160; p[i * 4 + 3] = 255 } mg.putImageData(d, 0, 0); return m };
@@ -59,8 +60,9 @@ export default async function buildCatchment(kit, rw) {
       const p = new Path2D(); for (let j = 0; j <= 80; j++) { const v = j / 80, x = bx + xr(v) * bw, y = by + v * bh; j ? p.lineTo(x, y) : p.moveTo(x, y) }
       g.lineCap = 'round'; g.strokeStyle = '#4f7f96'; g.lineWidth = lift * 1.6; g.stroke(p); g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = lift * .4; g.stroke(p);
     }
-    if (lv % 4 === 3) await tick();
+    await tick();
   }
+  await tick();
   // contours scored between the cut sheets: half-steps pressed into each sheet
   const half = new Path2D(), cs = 4;
   for (let y = 0; y < BH - cs; y += cs) for (let x = 0; x < BW - cs; x += cs) {

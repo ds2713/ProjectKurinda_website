@@ -61,7 +61,9 @@ function renderText() {
     const t = document.createElement('template'); t.innerHTML = html;
     const a = norm(el), b = norm(t.content);
     if (a !== b) console.warn(`index.html text differs from story.json in #${el.id}:\n  html: ${a}\n  json: ${b}`);
-    el.innerHTML = html;
+    // identical markup stays in place: replacing it would repaint the first card late (and delay Largest Contentful Paint)
+    const squash = s => s.replace(/>\s+</g, '><').trim();
+    if (squash(el.innerHTML) !== squash(t.innerHTML)) el.innerHTML = html;
   };
   // the head mirrors site.title and site.description (also in the og: tags, for link previews)
   const head = [['title', document.title], ['og:title', $('meta[property="og:title"]')?.content], ['description', $('meta[name="description"]')?.content], ['og:description', $('meta[property="og:description"]')?.content]];
@@ -479,14 +481,18 @@ $('.skip').addEventListener('click', e => { e.preventDefault(); const c = panel(
   if (TEXT) { renderText(); IDS = TEXT.stops.map(s => s.id).concat(TEXT.footer.id); NAMES = TEXT.stops.map(s => s.name).concat(TEXT.footer.name) }
   else { IDS = secs.map(s => s.id).concat(sheet.id); NAMES = secs.map(s => norm(s.querySelector('h1,h2'))).concat(norm(sheet.querySelector('h2'))) }
   wireModes(kit);
-  const kurl = `url(${KRAFT.toDataURL('image/jpeg', .8)})`;
-  document.body.style.backgroundImage = kurl; $('#sceneBox').style.backgroundImage = kurl;
+  // the board texture: encoded off the main thread (toBlob), applied when ready; the board colour shows until then
+  KRAFT.toBlob(b => { if (!b) return; const kurl = `url(${URL.createObjectURL(b)})`; document.body.style.backgroundImage = kurl; $('#sceneBox').style.backgroundImage = kurl }, 'image/jpeg', .8);
   $('#sceneBox').hidden = false; $('#alt').hidden = false; $('#ctl').hidden = false;
   stop = idxOf(location.hash) ?? 0;
   secs[visCard(stop)].classList.add('on'); setSheet(stop === SHEET); updateUI();
   scrollTo(0, 0);
   if (!reduce) requestAnimationFrame(frame);
-  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  // the canvas labels need the fonts: the font stylesheet loads without blocking the page (index.html #fontcss),
+  // so wait for it and for the three families, at most 3 s, then draw anyway
+  const fcss = $('#fontcss'), late = ms => new Promise(r => setTimeout(r, ms));
+  if (fcss && fcss.rel !== 'stylesheet') await Promise.race([new Promise(r => { fcss.addEventListener('load', r, { once: true }); fcss.addEventListener('error', r, { once: true }) }), late(3000)]);
+  if (document.fonts) await Promise.race([Promise.all(['700 16px "Stardos Stencil"', '700 14px "Courier Prime"', '400 16px Jost'].map(f => document.fonts.load(f).catch(() => null))), late(3000)]);
   await build();
   let lw = innerWidth, lh = innerHeight, tm;
   addEventListener('resize', () => {

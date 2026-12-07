@@ -52,6 +52,18 @@ powershell -ExecutionPolicy Bypass -File .claude\check-links.ps1
 
 Add `-All` to list every link, not only failures, and `-Offline` to skip external URLs.
 
+Lighthouse (mobile) needs Node. On this machine Node is unpacked in `%LOCALAPPDATA%\node` and Lighthouse is in `%LOCALAPPDATA%\kurinda-tools`; with the preview server running:
+
+```powershell
+$env:CHROME_PATH = "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe"; & "$env:LOCALAPPDATA\node\node-v26.14.0-win-x64\node.exe" "$env:LOCALAPPDATA\kurinda-tools\node_modules\lighthouse\cli\index.js" http://localhost:8080/ --chrome-flags="--headless=new" --view
+```
+
+Lighthouse won't audit a page served with status 404: test `/404.html` directly (its SEO score is low on purpose, because it is `noindex`).
+
+## Loading order
+
+The first card is shown by a small inline script in `index.html` before `js/scene.js` loads, and scene.js leaves a card's HTML alone when it already matches story.json, so the first text paints at once. The Google Fonts stylesheet loads without blocking the page (`#fontcss`); scene.js waits for it, at most 3 s, before drawing canvas labels. The logo is `kurinda-logo.webp` (309 x 112, cut from `kurinda-logo.jpg`).
+
 ## Reduced motion
 
 The page follows the visitor's `prefers-reduced-motion` setting: the camera jumps between stops instead of flying,

@@ -21,13 +21,14 @@
 <script>(function(d){if('noModule' in HTMLScriptElement.prototype)d.className='js';if(/[?&]motion=reduce(&|$)/.test(location.search))d.className+=' reduce-motion'})(document.documentElement)</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&family=Stardos+Stencil:wght@700&family=Courier+Prime:wght@400;700&display=swap">
+<link id="fontcss" rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&family=Stardos+Stencil:wght@700&family=Courier+Prime:wght@400;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&family=Stardos+Stencil:wght@700&family=Courier+Prime:wght@400;700&display=swap"></noscript>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <a class="skip" href="#stops">Skip to the text</a>
 <header class="bar" id="bar">
-  <a class="logo" href="#orbit" aria-label="Kurinda, back to the start"><img src="assets/img/kurinda-logo.jpg" alt="Kurinda" width="1774" height="887"></a>
+  <a class="logo" href="#orbit" aria-label="Kurinda, back to the start"><img src="assets/img/kurinda-logo.webp" alt="Kurinda" width="309" height="112"></a>
   <nav aria-label="Main">
     <ul>
       <li class="drop"><a href="#orbit" id="workBtn" aria-controls="workMenu" aria-expanded="false"><span data-t="nav.work">Our work</span> <span aria-hidden="true">▾</span></a>
@@ -114,6 +115,8 @@
     </article>
   </section>
 </main>
+<!-- Show the first card now, not after js/scene.js has loaded (it picks the same card: the URL's stop, the sheet's card 6, or stop 0). -->
+<script>(function(d){if(!d.documentElement.classList.contains('js'))return;var h=decodeURIComponent(location.hash.slice(1)),s=d.querySelectorAll('.stop'),t=null,i;for(i=0;i<s.length;i++)if(s[i].id===h)t=s[i];if(!t)t=h==='papers'?s[s.length-1]:s[0];t.classList.add('on')})(document)</script>
 
 <footer class="sheet" id="papers" data-stop="7" aria-labelledby="papers-h">
   <div class="cols">
@@ -138,7 +141,7 @@
   <div class="read" id="read">TODO km</div>
   <div class="where" id="where">0 · Orbit</div>
 </div>
-<div class="ctl" id="ctl" hidden><button type="button" id="back" aria-label="Previous stop">▲ <span>Back</span></button><button type="button" id="next" aria-label="Next stop"><span>Next</span> ▼</button></div>
+<div class="ctl" id="ctl" hidden><button type="button" id="back" aria-label="Back to the previous stop">▲ <span>Back</span></button><button type="button" id="next" aria-label="Next stop"><span>Next</span> ▼</button></div>
 <p class="sr-only" id="live" aria-live="polite"></p>
 
 <script src="assets/data/world-simple.js" defer></script>
