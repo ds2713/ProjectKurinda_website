@@ -122,8 +122,8 @@ html.no-js .strip .cur{display:none}
 .strip figcaption span:last-child{text-align:right}
 .strip .note{margin:6px 0 0}
 /* stop 3: the scale toggle */
-.modes{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 6px}
-.modes button{font:700 12px var(--label);letter-spacing:.06em;text-transform:uppercase;background:transparent;color:var(--green-dk);border:1.5px solid var(--green);padding:8px 9px;min-height:48px;cursor:pointer}
+.modes{display:flex;gap:6px;margin:12px 0 6px}
+.modes button{font:700 12px var(--label);letter-spacing:.06em;text-transform:uppercase;background:transparent;color:var(--green-dk);border:1.5px solid var(--green);padding:8px 4px;min-height:48px;flex:1 1 auto;white-space:nowrap;cursor:pointer}
 .modes button:hover{background:rgba(59,82,48,.1)}
 .modes button[aria-pressed="true"]{background:var(--green);color:var(--paper)}
 .mnotes{list-style:none;margin:0 0 6px;padding:0;font:400 13px/1.45 var(--label)}
@@ -226,7 +226,7 @@ html.js .sheet.on{transform:none;visibility:visible;transition:transform .7s cub
   html.js .card{padding:16px 16px 14px}
   html.js .card .dock{bottom:-14px;margin:8px -16px -14px;padding:6px 16px 10px}
   html.js .card .modes{gap:5px;margin-bottom:4px}
-  html.js .card .modes button{padding:6px 6px;font-size:11px;letter-spacing:.02em}
+  html.js .card .modes button{padding:6px 4px;font-size:11.5px;letter-spacing:.02em}
   html.js .card .dock .mnotes{font-size:12px;line-height:1.35}
   html.js h1,html.js h2{font-size:clamp(26px,7vw,36px)}
   html.js body{font-size:16px}

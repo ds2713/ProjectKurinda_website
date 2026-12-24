@@ -124,8 +124,8 @@
         "label": "Show the network at a scale",
         "items": [
           { "id": "trial", "button": "Field trial", "note": "Field trial: planned, 3 nodes on one slope. Not yet deployed, and no site chosen yet." },
-          { "id": "catch", "button": "One catchment", "note": "One catchment: an illustration of nodes spread over one made-up valley." },
-          { "id": "rw", "button": "Across Rwanda", "note": "Across Rwanda: an illustration of scale, not a plan." }
+          { "id": "catch", "button": "Catchment", "note": "One catchment: an illustration of nodes spread over one made-up valley." },
+          { "id": "rw", "button": "Rwanda", "note": "Across Rwanda: an illustration of scale, not a plan." }
         ]
       },
       "note": "The picture is a diagram, not a deployment. V1.1 is not yet tested for reliability or calibrated against real events.",
