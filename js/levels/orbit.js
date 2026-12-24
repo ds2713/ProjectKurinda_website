@@ -1,6 +1,6 @@
 // Stop 0, Orbit: the small card globe with three wire orbits and satellites going round.
 // From prototypes/zoom-flow.html (g0Live).
-export const ORBITS = [[98.2, 95, 1.45, 11], [52, -10, 1.62, 15], [97, 150, 1.3, 13]]; // inclination, node, radius, seconds per lap
+const ORBITS = [[98.2, 95, 1.45, 11], [52, -10, 1.62, 15], [97, 150, 1.3, 13]]; // inclination, node, radius, seconds per lap
 
 export default function buildOrbit(kit) {
   const { F, globeLayer, split, orbitPts, wire, satOnGlobe, reduce } = kit;

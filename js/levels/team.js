@@ -65,5 +65,5 @@ export default function buildTeam(kit) {
   });
   // small pins: at world scale the four UK cities almost touch
   items.forEach(p => { g.save(); g.translate(p.px, p.py); g.scale(.62, .62); pin(g, 0, 0, p.former ? '#9c9284' : '#e3b62c'); g.restore() });
-  return { team: { img: c, unit: map.unit, ratioIn: .7, A: { uk: [map.X(LONDON[0]), map.Y(LONDON[1])], c: [F.cx, F.cy] }, items } };
+  return { team: { img: c, unit: map.unit, A: { uk: [map.X(LONDON[0]), map.Y(LONDON[1])], c: [F.cx, F.cy] }, items } };
 }

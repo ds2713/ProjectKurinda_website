@@ -186,14 +186,19 @@ html.js .stop.more::after{content:"";position:absolute;left:0;right:0;bottom:0;h
 html.js .sheet{position:fixed;z-index:8;left:0;right:0;bottom:0;max-height:calc(100% - var(--bar) - 18px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:84px;transform:translateY(calc(100% + 40px));visibility:hidden;transition:transform .7s cubic-bezier(.2,.75,.25,1),visibility 0s .7s}
 html.js .sheet.on{transform:none;visibility:visible;transition:transform .7s cubic-bezier(.2,.75,.25,1),visibility 0s}
 
-/* stops 5 and 6: the world map fills the screen, so on wide screens their card is a strip along the bottom
-   (js/scene.js keeps 290px free for it: PANEL). The title stays in a column on the left. */
+/* stops 4 to 6: the world map fills the screen, so on wide screens their card is a strip along the bottom
+   (js/scene.js keeps 290px free for it: PANEL). The title and intro stay in a column on the left. */
 @media(min-width:900px){
-  html.js #our-team,html.js #work-with-us{--r:0deg;position:fixed;top:auto;bottom:14px;left:20px;right:206px;max-height:276px}
-  html.js #our-team .card,html.js #work-with-us .card{position:relative;min-height:236px;padding:16px 18px 14px 250px}
-  html.js #our-team h2,html.js #work-with-us h2{position:absolute;left:22px;top:40px;width:212px;margin:0;font-size:30px}
-  html.js #our-team .no,html.js #work-with-us .no{position:absolute;left:22px;top:18px}
-  html.js #our-team .card>p:not(.no){position:absolute;left:22px;top:84px;width:204px;margin:0;font-size:14.5px;line-height:1.45}
+  html.js .stop:is(#our-plan,#our-team,#work-with-us){--r:0deg;position:fixed;top:auto;bottom:14px;left:20px;right:206px;max-height:276px}
+  html.js :is(#our-plan,#our-team,#work-with-us) .card{position:relative;min-height:236px;padding:16px 18px 14px 250px}
+  html.js :is(#our-plan,#our-team,#work-with-us) h2{position:absolute;left:22px;top:40px;width:212px;margin:0;font-size:30px}
+  html.js :is(#our-plan,#our-team,#work-with-us) .no{position:absolute;left:22px;top:18px}
+  html.js :is(#our-plan,#our-team) .card>p:not(.no,.tlhead,.note){position:absolute;left:22px;top:84px;width:204px;margin:0;font-size:14.5px;line-height:1.45}
+  html.js #our-plan .card>.note{position:absolute;left:22px;bottom:14px;width:204px;margin:0}
+  html.js #our-plan .tlhead{margin:0 0 9px!important}
+  html.js #our-plan ol.timeline{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 14px;margin:0 0 12px;padding:12px 0 0;border-left:0;border-top:2px dashed var(--green);font-size:14px;line-height:1.35}
+  html.js #our-plan ol.timeline li{margin:0}
+  html.js #our-plan ol.timeline li::before{left:0;top:-19px}
   html.js #our-team ul.team{margin:0;grid-template-columns:repeat(4,minmax(0,1fr))}
   html.js #our-team ul.team li{padding:8px 9px;font-size:13.5px;line-height:1.3}
   html.js #our-team ul.team b{font-size:13px;letter-spacing:-.02em}

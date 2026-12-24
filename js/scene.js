@@ -197,7 +197,6 @@ const kit = {
   D2R, xyz, RWC, NWP, COUNTRIES, ViewC, landPath, split, orbitPts, front, globeLayer, KRAFT,
   noise, flatFrame: (...a) => flatFrame(...a), flatLayer: o => flatLayer(o), get MAPS() { return MAPS }, worldMap: o => flatLayer({ b: MAPS.world, box: worldBox(), bleed: true, ...o }), worldBox: () => worldBox(), LONDON: [-0.128, 51.507],
   get story() { return TEXT },
-  get restingAt() { return anim ? -1 : stop },          // the stop the camera rests on, or -1 during a move
   get ARCLL() { return ARCLL }, get USE() { return USE }, paint: () => paint(),
   get W() { return W }, get H() { return H }, get u() { return u }, get F() { return F },
   get labels() { return (TEXT && TEXT.labels) || {} },
@@ -239,11 +238,11 @@ function flatLayer(o) {
   grain(g, W, H);
   return Object.assign(fr, { img: c, note: [x0 + mw * .03, y0 + mh * .08] });
 }
-// Stops 5 and 6 share one world map across the whole screen, in the same place, so one flows into the other.
-// The land sits in the space above the panel: on wide screens the panel is a strip along the bottom (css: #our-team, #work-with-us).
+// Stops 4 to 6 share one world map across the whole screen, in the same place, so each flows into the next.
+// The land sits in the space above the panel: on wide screens the panel is a strip along the bottom (css: .stop[data-stop="4"] to "6").
 const PANEL = 290;
 function worldBox() { return innerWidth >= 900 ? [0, F.y, W, Math.max(H * .45, H - F.y - PANEL * DPR)] : [0, F.y, W, F.h] }
-const MAPS = { plan: { w: -20, e: 48, s: -12, n: 62 }, world: { w: -170, e: 190, s: -56, n: 80 } };
+const MAPS = {  world: { w: -170, e: 190, s: -56, n: 80 } };
 
 // ---------- stage ----------
 const cv = $('#scene'), ctx = cv.getContext('2d');
@@ -266,15 +265,15 @@ function redrawTeam() {
 function maps(L) {
   if (LATER) { LATER.forEach(f => Object.assign(L, f(kit))); return }
   const S = n => (TEXT ? TEXT.stops[n].name : NAMES[n]);
-  const plan = flatFrame(MAPS.plan, true), eu = flatFrame(MAPS.world, false, worldBox()), world = flatFrame(MAPS.world, false, worldBox());
+  const plan = flatFrame(MAPS.world, false, worldBox()), eu = flatFrame(MAPS.world, false, worldBox()), world = flatFrame(MAPS.world, false, worldBox());
   L.plan = Object.assign(placeholder(S(4), plan.rect), plan);
   L.team = Object.assign(placeholder(S(5), eu.rect), eu);
   L.join = Object.assign(placeholder(S(6), world.rect), world);
 }
 function edges(L) {
   const e = (a, b, fa, fb, ratio) => ({ a, b, fa: L[KEYS[a]].A[fa], fb: L[KEYS[b]].A[fb], ratio: ratio || L[KEYS[b]].unit / L[KEYS[a]].unit });
-  // plan to team: the board is a new object, so the camera simply pulls back around London (L.team.ratioIn)
-  EDGES = [e(0, 1, 'c', 'c', L.g1.R / L.g0.R), e(1, 2, 'rw', 'rw'), e(2, 3, 'rw', 'rw'), e(3, 4, 'rw', 'rw'), e(4, 5, 'nw', 'c', 8), e(5, 6, 'c', 'nw', 1 / 8), e(6, 7, 'rw', 'rw'), e(7, 8, 'uk', 'uk', L.team.ratioIn || .7), e(8, 9, 'uk', 'uk')];
+  // plan, team and join are the same map in the same place (ratio 1), so those moves are cross-fades
+  EDGES = [e(0, 1, 'c', 'c', L.g1.R / L.g0.R), e(1, 2, 'rw', 'rw'), e(2, 3, 'rw', 'rw'), e(3, 4, 'rw', 'rw'), e(4, 5, 'nw', 'c', 8), e(5, 6, 'c', 'nw', 1 / 8), e(6, 7, 'rw', 'rw'), e(7, 8, 'uk', 'uk'), e(8, 9, 'uk', 'uk')];
   EW = EDGES.map(E => Math.max(.6, Math.abs(Math.log(E.ratio)))); CW = [0]; EW.forEach((x, i) => CW.push(CW[i] + x));
 }
 let LAY = null, EDGES = null, EW = [], CW = [], ready = false, building = 0;
