@@ -13,7 +13,7 @@ const WIDE = { Glasgow: [.265, .05], Oxford: [.10, .05], Harwell: [.10, .53], Lo
 const TALL = { Glasgow: [.13, .03], Oxford: [.375, .10], Geneva: [.61, .03], Tallinn: [.845, .10], Harwell: [.18, .69], London: [.49, .69], Rome: [.81, .69] };
 
 function people(kit) {
-  const s = kit.story && kit.story.stops[5] && kit.story.stops[5].team;
+  const s = kit.story && kit.story.stops.find(s => s.team)?.team;
   if (s) return s.map(m => ({ name: m.name, city: m.place.split(',')[0].trim(), photo: m.photo, former: !!m.former }));
   return [...document.querySelectorAll('#our-team ul.team li')].map(li => ({
     name: li.querySelector('b').textContent.trim(), city: li.querySelector('.place').textContent.split(',')[0].trim(), photo: li.querySelector('.ph img')?.getAttribute('src'), former: li.classList.contains('former'),
@@ -42,9 +42,9 @@ function polaroid(kit, g, x, top, P, PH, rot, grey, photo) {
   g.restore();
 }
 
-export default function buildTeam(kit) {
+export default async function buildTeam(kit) {
   const { F, W, H, u, mk, tag, pin, LONDON } = kit, wide = innerWidth >= 900;
-  const c = mk(W, H), g = c.getContext('2d'), r = kit.rng(9), map = kit.cardMap('team'); g.drawImage(map.img, 0, 0);
+  const c = mk(W, H), g = c.getContext('2d'), r = kit.rng(9), map = await kit.cardMap('team'); g.drawImage(map.img, 0, 0);
   const [bx, by, bw, bh] = kit.mapArea(), P = wide ? Math.min(bw * .08, bh * .24) : Math.min(bw * .17, bh * .17), PH = P * 1.2;
   const fs = wide ? 13 : 11, th = 24 * u * fs / 14, gap = 5 * u;
   g.font = `700 ${fs * u}px "Courier Prime","Courier New",monospace`;

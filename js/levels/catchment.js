@@ -40,7 +40,7 @@ export function wireModes(kit) {
 }
 
 export default async function buildCatchment(kit, rw) {
-  const { F, W, H, u, mk, rng, tick, sm, sh, grain, tag, KRAFT, reduce } = kit;
+  const { F, W, H, u, mk, rng, breathe, sm, sh, grain, tag, KRAFT, reduce } = kit;
   const T = kit.labels;
   // ---------- caLayer ----------
   const c = mk(W, H), g = c.getContext('2d'), r = rng(11), n = 12, vals = Float32Array.from({ length: n * n }, () => r());
@@ -48,11 +48,11 @@ export default async function buildCatchment(kit, rw) {
   const fbm = (x, y) => vn(x, y) * .6 + vn(x * 2.1 + 5, y * 2.1 + 3) * .3 + vn(x * 4.3 + 1, y * 4.3 + 7) * .1;
   const xr = v => .5 + .12 * Math.sin(v * 3.1 + .4) + .035 * Math.sin(v * 8.3 + 1);   // the river
   const hgt = (a, v) => { const d = Math.abs(a - xr(v)), q = Math.min(1, d * 5); return Math.pow(Math.min(1, Math.max(0, d - .035) * 2.4), .85) + .1 * (1 - v) + .32 * fbm(a * 3.2, v * 2.6) * q + .06 * Math.sin(v * 11 + a * 5) * q };
-  let lo = 1e9, hi = -1e9; for (let j = 0; j <= 60; j++) for (let i = 0; i <= 60; i++) { const h = hgt(i / 60, j / 60); if (h < lo) lo = h; if (h > hi) hi = h }
+  let lo = 1e9, hi = -1e9; for (let j = 0; j <= 60; j++) for (let i = (j % 8 || await breathe(), 0); i <= 60; i++) { const h = hgt(i / 60, j / 60); if (h < lo) lo = h; if (h > hi) hi = h }
   const N = 11; let bw = F.w * .94, bh = bw * .5; if (bh > F.h * .56) { bh = F.h * .56; bw = bh / .5 }
   const BW = Math.ceil(bw), BH = Math.ceil(bh), lift = Math.max(3, bw / 105), thick = lift * 4, bx = Math.round(F.cx - bw / 2), by = Math.round(F.cy - bh / 2 + lift * N * .35);
   // built in slices with a yield between them, so no single task blocks the page for long on a slow phone
-  const LV = new Int8Array(BW * BH); for (let y = 0; y < BH; y++) { for (let x = 0; x < BW; x++) LV[y * BW + x] = Math.min(N - 1, Math.floor((hgt(x / BW, y / BH) - lo) / (hi - lo) * N)); if (y % 40 === 39) await tick() }
+  const LV = new Int8Array(BW * BH); for (let y = 0; y < BH; y++) { for (let x = 0; x < BW; x++) LV[y * BW + x] = Math.min(N - 1, Math.floor((hgt(x / BW, y / BH) - lo) / (hi - lo) * N)); if (y % 4 === 3) await breathe() }
   const lvl = (a, v) => LV[Math.min(BH - 1, Math.max(0, Math.round(v * BH))) * BW + Math.min(BW - 1, Math.max(0, Math.round(a * BW)))];
   const pos = (a, v) => [bx + a * bw, by + v * bh - lvl(a, v) * lift];
   const mask = lv => { const m = mk(BW, BH), mg = m.getContext('2d'), d = mg.createImageData(BW, BH), p = d.data; for (let i = 0; i < BW * BH; i++) if (LV[i] >= lv) { p[i * 4] = 227; p[i * 4 + 1] = 201; p[i * 4 + 2] = 160; p[i * 4 + 3] = 255 } mg.putImageData(d, 0, 0); return m };
@@ -62,23 +62,22 @@ export default async function buildCatchment(kit, rw) {
   g.save(); sh(g, 16, 6, 12, .5); g.fillStyle = '#7d5a3a'; g.fillRect(bx, by, BW, BH + thick); g.restore();
   for (let i = 1; i < 4; i++) { g.fillStyle = i % 2 ? 'rgba(255,230,190,.12)' : 'rgba(40,20,5,.12)'; g.fillRect(bx, by + BH + i * lift - lift, BW, lift) }
   for (let lv = 0; lv < N; lv++) {
-    const m = mask(lv), dy = by - lv * lift;
-    if (lv) { const side = tint(m, lv % 2 ? '#8d6844' : '#7d5a3a'); g.save(); sh(g, 5, 2, 3, .45); g.drawImage(side, bx, dy + lift); g.restore(); for (let s = lift - 1; s > 0; s -= 1) g.drawImage(side, bx, dy + s); g.drawImage(m, bx - .8 * u, dy - .8 * u) }
+    const m = mask(lv), dy = by - lv * lift; await breathe();
+    if (lv) { const side = tint(m, lv % 2 ? '#8d6844' : '#7d5a3a'); g.save(); sh(g, 5, 2, 3, .45); g.drawImage(side, bx, dy + lift); g.restore(); for (let s = lift - 1; s > 0; s -= 1) g.drawImage(side, bx, dy + s); g.drawImage(m, bx - .8 * u, dy - .8 * u); await breathe() }
     g.drawImage(sheet(m, lv), bx, dy);
     if (lv === 0) {
       const p = new Path2D(); for (let j = 0; j <= 80; j++) { const v = j / 80, x = bx + xr(v) * bw, y = by + v * bh; j ? p.lineTo(x, y) : p.moveTo(x, y) }
       g.lineCap = 'round'; g.strokeStyle = '#4f7f96'; g.lineWidth = lift * 1.6; g.stroke(p); g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = lift * .4; g.stroke(p);
     }
-    await tick();
+    await breathe();
   }
-  await tick();
   // contours scored between the cut sheets: half-steps pressed into each sheet
   const half = new Path2D(), cs = 4;
-  for (let y = 0; y < BH - cs; y += cs) for (let x = 0; x < BW - cs; x += cs) {
+  for (let y = 0; y < BH - cs; y += cs) for (let x = (await breathe(), 0); x < BW - cs; x += cs) {
     const h0 = (hgt(x / BW, y / BH) - lo) / (hi - lo) * N, h1 = (hgt((x + cs) / BW, y / BH) - lo) / (hi - lo) * N, h2 = (hgt(x / BW, (y + cs) / BH) - lo) / (hi - lo) * N;
     const f = h => Math.floor(h - .5); if (f(h0) !== f(h1) || f(h0) !== f(h2)) { const L = Math.min(N - 1, Math.floor(h0)); if (L >= 0 && LV[y * BW + x] === L) half.rect(bx + x, by + y - L * lift, 1.1 * u, 1.1 * u) }
   }
-  g.fillStyle = 'rgba(42,26,10,.28)'; g.fill(half);
+  g.fillStyle = 'rgba(42,26,10,.28)'; g.fill(half); await breathe();
   grain(g, W, H);
   const nu = bw / 1000 * 1.5, cl = a => Math.min(.95, Math.max(.05, a));
   const sets = {

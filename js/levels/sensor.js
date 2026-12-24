@@ -4,7 +4,7 @@
 // It rests on its front, turns over, rests on its back. A click on a part (or its line on the card) turns to it and moves in; a drag turns the
 // sensor (a finger: sideways only, up and down still moves to the next stop). A photo picked on the card opens whole in the model's place.
 const STOP = 4, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-let kit = null, g = null;
+let kit = { at: null }, g = null;                        // until the model is built, no page is "this" page: the mouse can arrive first
 const img = n => { const i = new Image(); i.src = 'assets/img/sensor/' + n; return i };
 let FRONT, BACK, PROBE;
 export function load() { [FRONT, BACK, PROBE] = ['front.webp', 'back.webp', 'probe.webp'].map(img); return Promise.all([FRONT, BACK, PROBE].map(i => i.decode().catch(() => console.warn(i.src + ' did not load')))) }

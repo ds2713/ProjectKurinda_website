@@ -100,13 +100,24 @@ let IDS = [], NAMES = [];
 // ---------- drawing kit (from zoom-flow.html) ----------
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c };
 const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
-const tick = () => new Promise(r => setTimeout(r, 0));
+// Drawing is cut into slices of a few milliseconds, so the page keeps answering on a slow phone (long tasks were what held Lighthouse back).
+// tick: let the browser do its own work first. breathe: the same, but only once this slice has used its time; it also waits out camera moves.
+const ticks = [], chan = new MessageChannel(); let sliceT = performance.now();
+chan.port1.onmessage = () => { sliceT = performance.now(); ticks.shift()() };
+const tick = () => new Promise(r => { ticks.push(r); chan.port2.postMessage(0) });
+// Once a visitor has asked for a page that is not drawn yet, the slices grow: getting there comes first.
+const breathe = async () => { if (performance.now() - sliceT < (pending != null || waiting ? 45 : 9)) return; await tick(); while (anim) await late(50) };
 const sm = (a, b, t) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t) };
-function noise(n, seed, alpha, lo = 0, hi = 255) { const c = mk(n, n), g = c.getContext('2d'), d = g.createImageData(n, n), r = rng(seed); for (let i = 0; i < n * n; i++) { const v = lo + r() * (hi - lo); d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = v; d.data[i * 4 + 3] = alpha * 255 } g.putImageData(d, 0, 0); return c }
+function noise(n, seed, alpha, lo = 0, hi = 255) {        // rng() written out, and whole pixels at a time: this runs before the first picture
+  const c = mk(n, n), g = c.getContext('2d'), d = g.createImageData(n, n), px = new Uint32Array(d.data.buffer), a = Math.round(alpha * 255) << 24; let s = seed | 0;
+  for (let i = 0; i < px.length; i++) { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; const v = lo + ((t ^ t >>> 14) >>> 0) / 4294967296 * (hi - lo) + .5 | 0; px[i] = a | v << 16 | v << 8 | v }
+  g.putImageData(d, 0, 0); return c;
+}
 const GRAIN = noise(256, 41, .08, 120);
 function grain(g, W, H) { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = g.createPattern(GRAIN, 'repeat'); g.fillRect(0, 0, W, H); g.restore() }
 function makeKraft() {
-  const n = 512, c = mk(n, n), g = c.getContext('2d'), r = rng(5); g.fillStyle = '#c9a27a'; g.fillRect(0, 0, n, n); g.drawImage(noise(n, 3, .18, 60, 230), 0, 0);
+  const n = 512, c = mk(n, n), g = c.getContext('2d', { willReadFrequently: true }), r = rng(5);   // kept in ordinary memory: it is saved as the page background, and reading it back from the graphics chip stalls the page
+  g.fillStyle = '#c9a27a'; g.fillRect(0, 0, n, n); g.drawImage(noise(n, 3, .18, 60, 230), 0, 0);
   for (let i = 0; i < 900; i++) { const x = r() * n, y = r() * n, l = 4 + r() * 18, a = r() * Math.PI; g.strokeStyle = r() < .5 ? 'rgba(90,60,30,.18)' : 'rgba(255,240,210,.18)'; g.lineWidth = .6 + r() * .8; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l / 2 + r() * 3, y + Math.sin(a) * l / 2, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke() }
   for (let y = 0; y < n; y += 6) { g.fillStyle = 'rgba(80,50,20,.05)'; g.fillRect(0, y, n, 3) } return c
 }
@@ -136,17 +147,21 @@ const wire = (g, p, w = 1.5) => { g.save(); sh(g, 2, 3, 4, .45); g.strokeStyle =
 const D2R = Math.PI / 180, xyz = (lon, lat) => { const l = lon * D2R, p = lat * D2R; return [Math.cos(p) * Math.cos(l), Math.cos(p) * Math.sin(l), Math.sin(p)] };
 const COUNTRIES = [];
 let ARCLL = [], USE = new Uint8Array(0);   // shared arcs, and how many countries use each (2 = an inner border, to score)
-function readWorld() {
-  COUNTRIES.length = 0;
-  const WT = window.WORLD, [qsx, qsy] = WT.transform.scale, [qtx, qty] = WT.transform.translate;
-  ARCLL = WT.arcs.map(a => { let x = 0, y = 0; return a.map(([s, t]) => { x += s; y += t; return [x * qsx + qtx, y * qsy + qty] }) });
-  USE = new Uint8Array(ARCLL.length);
-  WT.objects.countries.geometries.forEach(g => {
-    const ps = g.type === 'Polygon' ? [g.arcs] : g.type === 'MultiPolygon' ? g.arcs : [], rings = []; ps.forEach(p => p.forEach(r => { r.forEach(i => USE[i < 0 ? ~i : i]++); rings.push(r) }));
-    COUNTRIES.push({ name: (g.properties || {}).name || '', rings: rings.map(r => { const out = []; for (const i of r) { const a = i < 0 ? ARCLL[~i].slice().reverse() : ARCLL[i]; out.push(...(out.length ? a.slice(1) : a)) } return out }) })
-  });
+function* worldSteps() {
+  const WT = window.WORLD, [qsx, qsy] = WT.transform.scale, [qtx, qty] = WT.transform.translate, arcs = [], list = [];
+  for (const a of WT.arcs) { let x = 0, y = 0; arcs.push(a.map(([s, t]) => { x += s; y += t; return [x * qsx + qtx, y * qsy + qty] })); yield }
+  const use = new Uint8Array(arcs.length);
+  const thin = arcs.map(a => { const out = [a[0]]; let [x, y] = a[0]; for (let i = 1; i < a.length - 1; i++) { const p = a[i]; if (Math.abs(p[0] - x) + Math.abs(p[1] - y) > .3) { out.push(p); x = p[0]; y = p[1] } } if (a.length > 1) out.push(a[a.length - 1]); return out });
+  const join = (r, from) => { const out = []; for (const i of r) { const a = i < 0 ? from[~i].slice().reverse() : from[i]; for (let k = out.length ? 1 : 0; k < a.length; k++) out.push(a[k]) } return out };
+  yield;
+  for (const g of WT.objects.countries.geometries) {
+    const ps = g.type === 'Polygon' ? [g.arcs] : g.type === 'MultiPolygon' ? g.arcs : [], rings = []; ps.forEach(p => p.forEach(r => { r.forEach(i => use[i < 0 ? ~i : i]++); rings.push(r) }));
+    list.push({ name: (g.properties || {}).name || '', rings: rings.map(r => join(r, arcs)), small: rings.map(r => join(r, thin)) });
+    yield;
+  }
+  COUNTRIES.length = 0; COUNTRIES.push(...list); ARCLL = arcs; USE = use;
 }
-if (window.WORLD) readWorld(); else console.warn('World data did not load: the globe is drawn without land.');
+async function readWorldCalmly() { for (const _ of worldSteps()) await breathe() }
 const RWC = [29.88, -1.94], NWP = [29.55, -1.80]; // [lon,lat]: Rwanda's middle; a point in the western hills
 
 // A satellite at phase t (0..1) along sampled orbit points, placed smoothly between samples.
@@ -165,14 +180,26 @@ function satOnGlobe(g, V, pts, t, s) {
 // ---------- card globe (shared by the orbit and earth levels) ----------
 function ViewC(cx, cy, R, l0, p0) {
   const l = l0 * D2R, p = p0 * D2R, e = [-Math.sin(l), Math.cos(l), 0], n = [-Math.sin(p) * Math.cos(l), -Math.sin(p) * Math.sin(l), Math.cos(p)], v = [Math.cos(p) * Math.cos(l), Math.cos(p) * Math.sin(l), Math.sin(p)];
-  return { cx, cy, R, P(x, y, z) { const a = x * e[0] + y * e[1] + z * e[2], b = x * n[0] + y * n[1] + z * n[2]; return [cx + R * a, cy - R * b, x * v[0] + y * v[1] + z * v[2], a, b] } }
+  return { cx, cy, R, axes: [e, n, v], P(x, y, z) { const a = x * e[0] + y * e[1] + z * e[2], b = x * n[0] + y * n[1] + z * n[2]; return [cx + R * a, cy - R * b, x * v[0] + y * v[1] + z * v[2], a, b] } }
 }
-function landPath(V) {
-  const P = new Path2D(); COUNTRIES.forEach(c => c.rings.forEach(ring => {
-    const xy = []; let any = false; for (const [lo, la] of ring) { let [X, Y, z, x, y] = V.P(...xyz(lo, la)); if (z > 0) any = true; else { const m = Math.hypot(x, y) || 1; X = V.cx + V.R * x / m; Y = V.cy - V.R * y / m } xy.push(X, Y) }
-    if (!any) return; P.moveTo(xy[0], xy[1]); for (let k = 2; k < xy.length; k += 2)P.lineTo(xy[k], xy[k + 1]); P.closePath()
-  })); return P
+function ringVec(ring) {
+  const n = ring.length, v = new Float64Array(n * 3);
+  for (let i = 0; i < n; i++) { const l = ring[i][0] * D2R, p = ring[i][1] * D2R, c = Math.cos(p); v[i * 3] = c * Math.cos(l); v[i * 3 + 1] = c * Math.sin(l); v[i * 3 + 2] = Math.sin(p) }
+  return v;
 }
+function landRing(V, p, P) {
+  const e = V.axes[0], n = V.axes[1], v = V.axes[2], e0 = e[0], e1 = e[1], n0 = n[0], n1 = n[1], n2 = n[2], v0 = v[0], v1 = v[1], v2 = v[2], R = V.R, cx = V.cx, cy = V.cy, xy = new Float64Array(p.length / 3 * 2);
+  let any = false, k = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (let i = 0; i < p.length; i += 3) {
+    const x = p[i], y = p[i + 1], z = p[i + 2]; let a = x * e0 + y * e1, b = x * n0 + y * n1 + z * n2;
+    if (x * v0 + y * v1 + z * v2 > 0) any = true; else { const m = Math.sqrt(a * a + b * b) || 1; a /= m; b /= m }
+    const X = cx + R * a, Y = cy - R * b; 
+    xy[k++] = X; xy[k++] = Y; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y;
+  }
+  if (!any || k < 6 || x1 < -40 || y1 < -40 || x0 > W + 40 || y0 > H + 40) return;       // behind the globe, too small to see, or off the screen
+  P.moveTo(xy[0], xy[1]); for (let i = 2; i < k; i += 2) P.lineTo(xy[i], xy[i + 1]); P.closePath();
+}
+function landOf(V, c, P) { const vec = V.R < 300 ? c.vecS || (c.vecS = c.small.map(ringVec)) : c.vec || (c.vec = c.rings.map(ringVec)); for (let i = 0; i < vec.length; i++) landRing(V, vec[i], P) }
 function split(V, pts) {
   const Fp = new Path2D(), Bk = new Path2D(); let prev = null; for (const q of pts) {
     const [X, Y, z, x, y] = V.P(q[0], q[1], q[2]), f = z >= 0 || x * x + y * y > 1, P = f ? Fp : Bk;
@@ -182,12 +209,16 @@ function split(V, pts) {
 function orbitPts(inc, raan, r) { const i = inc * D2R, O = raan * D2R, a = [Math.cos(O), Math.sin(O), 0], b = [-Math.sin(O) * Math.cos(i), Math.cos(O) * Math.cos(i), Math.sin(i)]; return Array.from({ length: 361 }, (_, k) => { const t = k / 360 * 2 * Math.PI; return [0, 1, 2].map(d => r * (Math.cos(t) * a[d] + Math.sin(t) * b[d])) }) }
 function front(V, pts, idx) { const p = new Path2D(); let pen = false; idx.forEach(j => { const [X, Y, z] = V.P(...pts[j]); if (z < 0) { pen = false; return } pen ? p.lineTo(X, Y) : p.moveTo(X, Y); pen = true }); return p }
 const VLON = 22, VLAT = 14;
-function globeLayer(R, onRw, o = {}) {
+// drawn in slices: see breathe
+let globeMs = 0;                                         // time spent drawing globes, without the waits in between: how fast is this device?
+async function globeCalmly(...a) { const it = globeSteps(...a); for (;;) { const t = performance.now(), s = it.next(); globeMs += performance.now() - t; if (s.done) return s.value; await breathe() } }
+function* globeSteps(R, onRw, o = {}) {
   let V = ViewC(0, 0, R, VLON, VLAT); const off = V.P(...xyz(...RWC));
   const cx = onRw ? F.cx - off[0] : F.cx, cy = onRw ? F.cy - off[1] : F.cy; V = ViewC(cx, cy, R, VLON, VLAT);
   const c = mk(W, H), g = c.getContext('2d'), disc = new Path2D(); disc.arc(cx, cy, R, 0, 7);
   card(g, W, H, disc, '#4f7f96', [16, 6, 10], .45);
-  const land = landPath(V); g.save(); g.clip(disc); g.save(); g.translate(-.9 * u, -.9 * u); g.fillStyle = '#e3c9a0'; g.fill(land); g.restore(); card(g, W, H, land, '#c9a27a', [4, 2, 3], .55);
+  yield; const land = new Path2D(); for (const c of COUNTRIES) { landOf(V, c, land); yield }
+  g.save(); g.clip(disc); g.save(); g.translate(-.9 * u, -.9 * u); g.fillStyle = '#e3c9a0'; g.fill(land); g.restore(); yield; card(g, W, H, land, '#c9a27a', [4, 2, 3], .55); yield;
   const gr = g.createRadialGradient(cx - R * .3, cy - R * .3, R * .2, cx, cy, R); gr.addColorStop(0, 'rgba(255,240,210,.12)'); gr.addColorStop(1, 'rgba(40,25,10,.25)'); g.fillStyle = gr; g.fill(disc);
   const rwanda = COUNTRIES.find(k => k.name === 'Rwanda');
   if (o.outline && rwanda) {
@@ -205,8 +236,8 @@ function globeLayer(R, onRw, o = {}) {
 
 // what the levels get: the kit, and the stage as it is when they are built
 const kit = {
-  reduce, mk, rng, tick, sm, sh, grain, card, kraftOver, tag, pin, drawSat, satOnGlobe, wire,
-  D2R, xyz, RWC, NWP, COUNTRIES, ViewC, landPath, split, orbitPts, front, globeLayer, KRAFT,
+  reduce, mk, rng, tick, breathe, sm, sh, grain, card, kraftOver, tag, pin, drawSat, satOnGlobe, wire,
+  D2R, xyz, RWC, NWP, COUNTRIES, ViewC, split, orbitPts, front, globeCalmly, KRAFT,
   noise, flatFrame: (...a) => flatFrame(...a), flatLayer: o => flatLayer(o), cardMap: (name, o) => flatLayer({ ...mapFit(name), ...o }), mapArea: () => mapArea(), LONDON: [-0.128, 51.507],
   get story() { return TEXT }, get at() { return anim || !ready || hold ? -1 : stop },
   get ARCLL() { return ARCLL }, get USE() { return USE }, paint: () => paint(),
@@ -215,13 +246,14 @@ const kit = {
 };
 
 // ---------- placeholders for stops 2 to 6: a plain kraft card with the stop name, on the real zoom path ----------
-function placeholder(name, rect) {
+const placeholder = (name, rect) => { let c = null; return { get img() { return c || (c = drawPlaceholder(name, rect)) } } };
+function drawPlaceholder(name, rect) {
   const c = mk(W, H), g = c.getContext('2d'), p = new Path2D(); p.rect(...rect);
   card(g, W, H, p, '#c9a27a', [10, 4, 6], .55);
   g.save(); g.font = '700 100px "Stardos Stencil","Courier New",monospace'; const t = (name || '').toUpperCase(), k = Math.min(64 * u, 100 * rect[2] * .8 / Math.max(1, g.measureText(t).width));
   g.font = `700 ${k}px "Stardos Stencil","Courier New",monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(44,61,36,.82)'; g.fillText(t, rect[0] + rect[2] / 2, rect[1] + rect[3] / 2); g.restore();
   tag(g, kit.labels.placeholder, rect[0] + 16 * u, rect[1] + 26 * u, -.02, 1, 12);
-  grain(g, W, H); return { img: c }
+  grain(g, W, H); return c;
 }
 // ---------- flat card maps for stops 5 to 7 (flatLayer from zoom-flow.html) ----------
 // The frame: the map's box fitted into `box` (default: the prototype's 92% x 90% of the scene frame).
@@ -236,14 +268,17 @@ function flatFrame(b, cos, box) {
 // Kraft land on blue card, inner borders scored (a light edge and a faint crease), raised pieces, pins with tags.
 // bleed: the sea fills the whole screen under the bar, whatever the map's own box; frame: the sea is this rectangle
 // o: { b: bounds, cos, box, bleed, frame, raise: [country names], pins: [{ ll: [lat, lon], t, side, dy }] }
-function flatLayer(o) {
+async function flatLayer(o) {
   const fr = flatFrame(o.b, o.cos, o.box), { X, Y } = fr, [x0, y0, mw, mh] = fr.rect, c = mk(W, H), g = c.getContext('2d');
-  const ringPath = (P, ring) => { let px = null; ring.forEach(([lo, la], j) => { const x = X(lo), y = Y(la); if (!j || Math.abs(lo - px) > 180) P.moveTo(x, y); else P.lineTo(x, y); px = lo }); P.closePath() };
+  const off = pts => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [lo, la] of pts) { if (lo < x0) x0 = lo; if (lo > x1) x1 = lo; if (la < y0) y0 = la; if (la > y1) y1 = la } return X(x1) < -40 || X(x0) > W + 40 || Y(y0) < -40 || Y(y1) > H + 40 };   // wholly off the screen
+  const ringPath = (P, ring) => { if (off(ring)) return; let px = null; ring.forEach(([lo, la], j) => { const x = X(lo), y = Y(la); if (!j || Math.abs(lo - px) > 180) P.moveTo(x, y); else P.lineTo(x, y); px = lo }); P.closePath() };
   const sea = new Path2D(); o.bleed ? sea.rect(-20, F.y - 20, W + 40, H) : sea.rect(...(o.frame || [x0, y0, mw, mh])); card(g, W, H, sea, '#4f7f96', [14, 5, 8], .45);
-  const land = new Path2D(), pieces = {}; COUNTRIES.forEach(cn => { if ((o.bleed || o.frame) && cn.name === 'Antarctica') return; const p = new Path2D(); cn.rings.forEach(r => ringPath(p, r)); land.addPath(p); pieces[cn.name] = p });
-  g.save(); g.clip(sea); g.save(); g.translate(-.9 * u, -.9 * u); g.fillStyle = '#e3c9a0'; g.fill(land); g.restore(); card(g, W, H, land, '#c9a27a', [4, 2, 3], .55);
-  const inner = new Path2D(); ARCLL.forEach((a, i) => { if (USE[i] < 2) return; a.forEach(([lo, la], j) => { j && Math.abs(lo - a[j - 1][0]) < 180 ? inner.lineTo(X(lo), Y(la)) : inner.moveTo(X(lo), Y(la)) }) });
-  g.save(); g.translate(.7 * u, .7 * u); g.strokeStyle = 'rgba(255,242,220,.45)'; g.lineWidth = .9 * u; g.stroke(inner); g.restore(); g.strokeStyle = 'rgba(42,26,10,.32)'; g.lineWidth = .8 * u; g.stroke(inner);
+  const land = new Path2D(), pieces = {}; await breathe();
+  for (const cn of [...COUNTRIES]) { if ((o.bleed || o.frame) && cn.name === 'Antarctica') continue; const p = new Path2D(); for (const r of cn.rings) { ringPath(p, r); await breathe() } land.addPath(p); pieces[cn.name] = p }
+  g.save(); g.clip(sea); g.save(); g.translate(-.9 * u, -.9 * u); g.fillStyle = '#e3c9a0'; g.fill(land); g.restore(); await breathe(); card(g, W, H, land, '#c9a27a', [4, 2, 3], .55); await breathe();
+  const inner = new Path2D(), arcs = ARCLL; for (let i = 0; i < arcs.length; i++) { const a = arcs[i]; if (USE[i] < 2 || off(a)) continue; await breathe(); a.forEach(([lo, la], j) => { j && Math.abs(lo - a[j - 1][0]) < 180 ? inner.lineTo(X(lo), Y(la)) : inner.moveTo(X(lo), Y(la)) }) }
+  await breathe();
+  g.save(); g.translate(.7 * u, .7 * u); g.strokeStyle = 'rgba(255,242,220,.45)'; g.lineWidth = .9 * u; g.stroke(inner); g.restore(); g.strokeStyle = 'rgba(42,26,10,.32)'; g.lineWidth = .8 * u; g.stroke(inner); await breathe();
   (o.raise || []).forEach(nm => { const p = pieces[nm]; if (!p) return; g.save(); sh(g, 4, 2, 3, .55); g.fillStyle = '#a9865c'; g.fill(p); g.restore(); g.save(); g.translate(-1.6 * u, -1.6 * u); g.fillStyle = '#d8b588'; g.fill(p); kraftOver(g, W, H, p, .4); g.strokeStyle = 'rgba(42,26,10,.45)'; g.lineWidth = .7 * u; g.stroke(p); g.restore() });
   g.restore();
   (o.pins || []).forEach(t => { const x = X(t.ll[1]), y = Y(t.ll[0]); pin(g, x, y); tag(g, t.t, x + t.side * 14 * u, y + (t.dy || 14) * u, t.side * .03, t.side, 14) });
@@ -288,7 +323,7 @@ function loadCoast() {                                 // 756 KB, 236 KB zipped;
   if (!detailed || coast) return null;
   const s = document.createElement('script'), got = new Promise(r => { s.onload = () => r(true); s.onerror = () => r(false) });
   s.src = 'assets/data/world-50m.js'; document.head.append(s);
-  return Promise.race([got, late(6000)]).then(ok => { if (ok) { readWorld(); coast = 1 } else console.warn('Detailed coastlines did not load in time: the simplified ones stay.') });
+  return Promise.race([got, late(6000)]).then(async ok => { if (ok) { await readWorldCalmly(); coast = 1 } else console.warn('Detailed coastlines did not load in time: the simplified ones stay.') });
 }
 function fetchLater() {
   return fetchP || (fetchP = Promise.all([import('./levels/plan.js'), import('./levels/team.js'), import('./levels/join.js'), import('./levels/sensor.js').then(async s => { await Promise.race([s.load(), late(5000)]); return s }), loadCoast()]).then(async ([p, t, j, s]) => {
@@ -301,7 +336,7 @@ function wantLater() {
   return laterP || (laterP = fetchLater().then(async fs => {
     while (!LATER) {
       await still(); const at = LAY, o = {};
-      for (const f of fs) { await still(); if (LAY !== at) break; Object.assign(o, f(kit)); await tick() }
+      for (const f of fs) { await still(); if (LAY !== at) break; Object.assign(o, await f(kit)); await tick() }
       await still(); if (LAY !== at) continue;           // the window changed size meanwhile: draw them again
       LATER = fs; Object.assign(at, o); edges(at); camD = CW[STOPK[stop]]; paint();
     }
@@ -309,10 +344,10 @@ function wantLater() {
 }
 async function redrawTeam() {
   while (!LATER) await late(200); await still();
-  Object.assign(LAY, LATER[1](kit)); edges(LAY); paint();
+  const at = LAY, t = await LATER[1](kit); await still(); if (LAY === at) { Object.assign(at, t); edges(at); paint() }     // a new size draws them anyway
 }
-function maps(L) {
-  if (LATER) { LATER.forEach(f => Object.assign(L, f(kit))); return }
+async function maps(L) {
+  if (LATER) { for (const f of LATER) Object.assign(L, await f(kit)); return }
   const S = n => (TEXT ? TEXT.stops[n].name : NAMES[n]);
   const plan = mapFrame('plan'), eu = mapFrame('team'), world = mapFrame('join');
   L.sen = Object.assign(placeholder(S(SENSOR), [F.x, F.y + F.h * .1, F.w, F.h * .8]), { A: { c: [F.cx, F.cy] }, unit: 1 });
@@ -345,7 +380,7 @@ function sharpness(cw, ch) {
   const budget = cw < 900 ? 5e6 : mem >= 8 ? 10e6 : 7e6;
   return Math.min(d, Math.max(Math.min(1.5, d), Math.sqrt(budget / (cw * ch))));
 }
-const SLOW_MS = 250;                                     // the first picture takes about 30 ms on a laptop
+const SLOW_MS = 150;                                     // the first globe takes about 10 to 15 ms on a laptop, 50 to 80 on a slow phone
 async function build() {
   const my = ++building, began = performance.now();
   hold = !!LAY;                                          // while pictures are redrawn the last frame stays up (sizes change under it)
@@ -360,22 +395,22 @@ async function build() {
   W = w; H = h; u = DPR * Math.min(1, Math.max(.72, cw / 1400)); F = f;
   const first = !LAY, L = first ? (LAY = {}) : {};
   if (first) { cv.width = W; cv.height = H; root.setProperty('--bar', bar + 'px'); if (ftop) root.setProperty('--ftop', ftop + 'px') }
-  const t0 = performance.now(); Object.assign(L, buildOrbit(kit));
+  globeMs = 0; Object.assign(L, await buildOrbit(kit)); if (my !== building) return;
   if (first) {
-    firstMs = performance.now() - t0;
+    firstMs = globeMs;
     // a busy moment is not a slow device: a slow first go is timed again, and the best of three counts
-    for (let i = 0; i < 2 && !light && !asked && firstMs > SLOW_MS; i++) { await late(120); const t1 = performance.now(); buildOrbit(kit); firstMs = Math.min(firstMs, performance.now() - t1) }
+    for (let i = 0; i < 2 && !light && !asked && firstMs > SLOW_MS; i++) { await late(120); globeMs = 0; await buildOrbit(kit); firstMs = Math.min(firstMs, globeMs) }
     if (my !== building) return;
     if (!light && !asked && firstMs > SLOW_MS) { light = true; detailed = false; LAY = null; return build() }     // a slow device: start again, light, still behind the loading label
     paint();
   }
   await tick(); if (my !== building) return;
   Object.assign(L, await buildEarth(kit)); if (first) paint(); await tick(); if (my !== building) return;
-  Object.assign(L, buildRwanda(kit)); await tick(); if (my !== building) return;   // terrain comes later: wantTerrain()
+  Object.assign(L, await buildRwanda(kit)); await tick(); if (my !== building) return;   // terrain comes later: wantTerrain()
   Object.assign(L, await buildCatchment(kit, L.rw)); await tick(); if (my !== building) return;
   if (terrainWanted || stop >= 1) { terrainWanted = true; await Promise.race([L.rw.load(), late(4000)]); if (my !== building) return }   // part of the picture, not a later swap
   if (first && stop >= SENSOR) { await fetchLater().then(fs => { LATER = fs; laterP = Promise.resolve() }).catch(err => console.warn('Stops 5 to 7 did not load: placeholders stay.', err)); if (my !== building) return }
-  maps(L); await tick(); if (my !== building) return;
+  await maps(L); await tick(); if (my !== building) return;
   edges(L);
   if (!first) { cv.width = W; cv.height = H; root.setProperty('--bar', bar + 'px'); if (ftop) root.setProperty('--ftop', ftop + 'px') }
   cv.style.width = W / DPR + 'px'; cv.style.height = H / DPR + 'px';
@@ -442,7 +477,7 @@ const TAPE = [0, .3, .62, 1];
 function heightAt(alt) {
   const km = TEXT?.ui.tapeKm || [25000, 25000, 600, 2]; let i = 0; while (i < 2 && alt > TAPE[i + 1]) i++;
   const t = Math.min(1, Math.max(0, (alt - TAPE[i]) / (TAPE[i + 1] - TAPE[i]))), v = km[i] * Math.pow(km[i + 1] / km[i], t);
-  return '~' + Number(v.toPrecision(2)).toLocaleString('en-GB') + ' km';
+  return '~' + String(Number(v.toPrecision(2))).replace(/\B(?=(\d{3})+$)/g, ',') + ' km';
 }
 function render(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); ctx.imageSmoothingQuality = 'high';
@@ -474,7 +509,7 @@ function frame(ms) {
     if (mv) { if (mv.last) mv.dts.push(ms - mv.last); mv.last = ms }
     if (p >= 1) { anim = null; arrive() }
   }
-  if (LAY && !hold) { render(reduce ? 7 : now); const cl = LAY[KEYS[STOPK[stop]]]; if (cl && cl.cardFrame) cl.cardFrame(now) }
+  if (LAY && !hold && (ready || pending == null)) { render(reduce ? 7 : now); const cl = LAY[KEYS[STOPK[stop]]]; if (cl && cl.cardFrame) cl.cardFrame(now) }
 }
 function paint() { if (reduce) frame(performance.now()) }
 // Stop 2's terrain image is fetched only once the visitor leaves the first screen (or arrives deeper in)
@@ -506,7 +541,7 @@ function go(n, { push = true, from = 'gesture' } = {}) {
   if (pulled) { const down = n > stop; if (from === 'gesture' && down) return; pull(false); if (from === 'gesture') return }   // with the bookmark up, a swipe back only lets it drop
   n = Math.max(0, Math.min(SHEET, n));
   closeMenu();
-  if (!ready) { if (from !== 'gesture' || hold) pending = n; return }
+  if (!ready) { if (from !== 'gesture' || hold) { pending = n; setTimeout(() => { if (!ready && pending != null) $('#loading').hidden = false }, 250) } return }   // asked for too early: the satellite shows it is on its way
   if (anim) { if (from === 'click' || from === 'history') queued = { n, push }; return }
   if (n === stop || waiting) return;
   const rwLate = (n === 2 || n === 3) && !LAY.rw.terrain && !rwTried;
@@ -654,6 +689,8 @@ $('.skip').addEventListener('click', e => { e.preventDefault(); const c = panel(
   catch (err) { console.warn('content/story.json did not load; using the text in index.html.', err) }
   if (TEXT) { renderText(); IDS = TEXT.stops.map(s => s.id).concat(TEXT.footer.id); NAMES = TEXT.stops.map(s => s.name).concat(TEXT.footer.name) }
   else { IDS = secs.map(s => s.id).concat(sheet.id); NAMES = secs.map(s => norm(s.querySelector('h1,h2')) || s.querySelector('h1 img').alt).concat(norm(sheet.querySelector('h2'))) }
+  await breathe();
+  if (window.WORLD) await readWorldCalmly(); else console.warn('World data did not load: the globe is drawn without land.');
   wireModes(kit);
   // the board texture: encoded off the main thread (toBlob), applied when ready; the board colour shows until then
   KRAFT.toBlob(b => { if (!b) return; const kurl = `url(${URL.createObjectURL(b)})`; document.body.style.backgroundImage = kurl; $('#sceneBox').style.backgroundImage = kurl }, 'image/jpeg', .8);

@@ -21,8 +21,8 @@ const SOFF = { // name: [lat, lon]
   'Trinidad and Tobago': [10.5, -61.3], Tuvalu: [-8.5, 179.2], Uganda: [1.3, 32.4], Tanzania: [-6.3, 34.8], Vanuatu: [-16, 167], Zambia: [-13.5, 27.8],
 };
 
-export default function buildJoin(kit) {
-  const { u, pin, tag } = kit, T = kit.labels, small = innerWidth < 900, join = kit.cardMap('join', { raise: ['Rwanda'] }), g = join.img.getContext('2d');
+export default async function buildJoin(kit) {
+  const { u, pin, tag } = kit, T = kit.labels, small = innerWidth < 900, join = await kit.cardMap('join', { raise: ['Rwanda'] }), g = join.img.getContext('2d');
   const k = small ? .5 : .68, at = ([lat, lon]) => [join.X(lon < -150 ? lon + 360 : lon), join.Y(lat)];   // the map runs from 150 W eastward to 150 W
   const names = Object.keys(SOFF).filter(n => n !== 'Rwanda'), boxes = {};
   names.forEach(n => {

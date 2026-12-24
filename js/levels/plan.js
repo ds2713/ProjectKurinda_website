@@ -11,8 +11,8 @@ const PLACES = [      // in the timeline's order. id: the step's "pin" in story.
   { id: 'rwanda', ll: [-1.94, 29.88], t: 'rwTrial', side: -1, dy: 22 },
 ];
 
-export default function buildPlan(kit) {
-  const { u, pin, tag } = kit, T = kit.labels, small = innerWidth < 900, plan = kit.cardMap('plan', { raise: ['United Kingdom', 'Rwanda'] }), g = plan.img.getContext('2d');
+export default async function buildPlan(kit) {
+  const { u, pin, tag } = kit, T = kit.labels, small = innerWidth < 900, plan = await kit.cardMap('plan', { raise: ['United Kingdom', 'Rwanda'] }), g = plan.img.getContext('2d');
   const at = PLACES.map(p => [plan.X(p.ll[1]), plan.Y(p.ll[0])]);
   g.save(); g.setLineDash([7 * u, 6 * u]); g.lineCap = 'round'; g.strokeStyle = 'rgba(42,33,24,.7)'; g.lineWidth = 1.6 * u; g.beginPath();
   at.forEach(([x, y], i) => {

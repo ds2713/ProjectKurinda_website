@@ -50,8 +50,8 @@ function cloud(g, x, y, r, a, u, sh) {
 }
 const fmt = (s, o) => (s || '').replace(/\{(\w+)\}/g, (_, k) => o[k]);
 
-export default function buildRwanda(kit) {
-  const { F, W, H, u, mk, rng, tick, sm, sh, card, grain, tag, pin, drawSat, COUNTRIES, ARCLL, USE, KRAFT, RWC, NWP, reduce } = kit;
+export default async function buildRwanda(kit) {
+  const { F, W, H, u, mk, rng, breathe, sm, sh, card, grain, tag, pin, drawSat, COUNTRIES, ARCLL, USE, KRAFT, RWC, NWP, reduce } = kit;
   const T = kit.labels;
   const k = Math.min(F.w * .74 / CROP.w, F.h * .74 / CROP.h);
   const ox = F.cx - mx(RWC[0]) * k, oy = F.cy - my(RWC[1]) * k;
@@ -63,36 +63,37 @@ export default function buildRwanda(kit) {
   const keep = [[sx, sy, 340 * u, 76 * u]]; // clock tags
 
   // neighbours' names, pencilled where each country has most room on the sheet
-  function neighbours(g) {
+  async function neighbours(g) {
     const names = T.neighbours || {}, list = COUNTRIES.filter(c => names[c.name]).map(c => ({ t: names[c.name], p: ringsPath(c.rings) }));
     const n = 30, cw = sw / n, ch = shh / n, own = new Int8Array(n * n).fill(-1);
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) { await breathe(); for (let i = 0; i < n; i++) {
       const x = sx + (i + .5) * cw, y = sy + (j + .5) * ch;
       if (keep.some(([a, b, c, d]) => x > a && x < a + c && y > b && y < b + d)) continue;
       list.forEach((c, q) => { if (g.isPointInPath(c.p, x, y)) own[j * n + i] = q });
-    }
+    } }
     g.save(); g.font = `700 ${13 * u}px "Courier Prime","Courier New",monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    list.forEach((c, q) => {
+    for (const [q, c] of list.entries()) {
       let best = 0, bi = -1;
       for (let a = 0; a < n * n; a++) {
+        if (a % n === 0) await breathe();
         if (own[a] !== q) continue; const i = a % n, j = (a - i) / n;
         let d = Math.min(i + .5, n - i - .5, (j + .5) * ch / cw, (n - j - .5) * ch / cw);
         for (let b = 0; b < n * n && d > best; b++) if (own[b] !== q) { const i2 = b % n, j2 = (b - i2) / n; d = Math.min(d, Math.hypot(i - i2, (j - j2) * ch / cw)) }
         if (d > best) { best = d; bi = a }
       }
-      const tw = g.measureText(c.t).width; if (bi < 0 || best * cw < tw / 2 + 8 * u) return;
+      const tw = g.measureText(c.t).width; if (bi < 0 || best * cw < tw / 2 + 8 * u) continue;
       const x = sx + (bi % n + .5) * cw, y = sy + (Math.floor(bi / n) + .5) * ch;
       g.fillStyle = 'rgba(255,242,220,.5)'; g.fillText(c.t, x + .8 * u, y + .8 * u); g.fillStyle = 'rgba(42,26,10,.55)'; g.fillText(c.t, x, y);
-    });
+    }
     g.restore();
   }
-  function base(g) {
-    card(g, W, H, sheetP, '#c9a27a', [10, 4, 6], .55);
+  async function base(g) {
+    card(g, W, H, sheetP, '#c9a27a', [10, 4, 6], .55); await breathe();
     g.save(); g.clip(sheetP);
     const inner = new Path2D(); ARCLL.forEach((a, i) => { if (USE[i] < 2) return; let pen = false; a.forEach(([lo, la]) => { if (lo < REGION.w || lo > REGION.e || la < REGION.s || la > REGION.n) { pen = false; return } const [x, y] = geo(lo, la); pen ? inner.lineTo(x, y) : inner.moveTo(x, y); pen = true }) });
     g.save(); g.translate(.7 * u, .7 * u); g.strokeStyle = 'rgba(255,242,220,.5)'; g.lineWidth = 1 * u; g.stroke(inner); g.restore();
     g.strokeStyle = 'rgba(42,26,10,.35)'; g.lineWidth = .9 * u; g.stroke(inner);
-    neighbours(g);
+    await neighbours(g);
     g.restore();
   }
   // before the terrain arrives: Rwanda as one flat piece of card
@@ -106,6 +107,7 @@ export default function buildRwanda(kit) {
   async function stack(g) {
     const { E, wat: WT, w: ew, h: eh } = ELEV, idx = new Int8Array(RWp * RHp).fill(-1), wat = new Uint8Array(RWp * RHp); let top = 0;
     for (let Yy = 0; Yy < RHp; Yy++) {
+      if (Yy % 8 === 0) await breathe();
       const gy = (Yy + ry0 - oy) / k / CROP.half; if (gy < 0 || gy >= eh - 1) continue; const y0 = gy | 0, fy = gy - y0;
       for (let Xx = 0; Xx < RWp; Xx++) {
         const gx = (Xx + rx0 - ox) / k / CROP.half; if (gx < 0 || gx >= ew - 1) continue; const x0 = gx | 0, fx = gx - x0, i = y0 * ew + x0;
@@ -113,20 +115,20 @@ export default function buildRwanda(kit) {
         idx[Yy * RWp + Xx] = v; if (v > top) top = v; wat[Yy * RWp + Xx] = WT[Math.round(gy) * ew + Math.round(gx)];
       }
     }
-    const mask = (test, col) => {
+    const mask = async (test, col) => {
       const m = mk(RWp, RHp), mg = m.getContext('2d'), d = mg.createImageData(RWp, RHp), p = d.data;
-      for (let i = 0; i < RWp * RHp; i++) if (test(i)) { p[i * 4] = col[0]; p[i * 4 + 1] = col[1]; p[i * 4 + 2] = col[2]; p[i * 4 + 3] = 255 }
+      for (let i = 0; i < RWp * RHp; i++) { if (i % 16384 === 0) await breathe(); if (test(i)) { p[i * 4] = col[0]; p[i * 4 + 1] = col[1]; p[i * 4 + 2] = col[2]; p[i * 4 + 3] = 255 } }
       mg.putImageData(d, 0, 0); if (rwP) { mg.globalCompositeOperation = 'destination-in'; mg.translate(-rx0, -ry0); mg.fill(rwP) } return m;
     };
     const sheet = (m, lv) => { const s = mk(RWp, RHp), sg = s.getContext('2d'); sg.fillStyle = sg.createPattern(KRAFT, 'repeat'); sg.fillRect(0, 0, RWp, RHp); sg.fillStyle = lv % 2 ? 'rgba(255,236,200,.10)' : 'rgba(70,40,15,.06)'; sg.fillRect(0, 0, RWp, RHp); sg.globalCompositeOperation = 'destination-in'; sg.drawImage(m, 0, 0); return s };
     const tint = (m, col) => { const t = mk(RWp, RHp), tg = t.getContext('2d'); tg.drawImage(m, 0, 0); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = col; tg.fillRect(0, 0, RWp, RHp); return t };
     for (let lv = 0; lv <= top; lv++) {
-      const m = mask(i => idx[i] >= lv, [227, 201, 160]), side = tint(m, lv % 2 ? '#8d6844' : '#7d5a3a'), dy = ry0 - lv * lift;
+      const m = await mask(i => idx[i] >= lv, [227, 201, 160]); await breathe(); const side = tint(m, lv % 2 ? '#8d6844' : '#7d5a3a'), dy = ry0 - lv * lift;
       g.save(); g.shadowColor = 'rgba(40,22,8,.5)'; g.shadowBlur = (lv ? 6 : 12) * u; g.shadowOffsetX = (lv ? 3 : 5) * u; g.shadowOffsetY = (lv ? 4 : 8) * u; g.drawImage(side, rx0, dy + lift); g.restore();
       for (let s = lift - 1; s > 0; s -= 1) g.drawImage(side, rx0, dy + s);
-      g.drawImage(m, rx0 - .8 * u, dy - .8 * u); g.drawImage(sheet(m, lv), rx0, dy);
-      if (lv === 1) { const lm = mask(i => wat[i] && idx[i] === 1, [79, 127, 150]); g.save(); g.globalAlpha = .9; g.drawImage(lm, rx0, dy); g.restore() }
-      await tick();
+      await breathe(); g.drawImage(m, rx0 - .8 * u, dy - .8 * u); g.drawImage(sheet(m, lv), rx0, dy);
+      if (lv === 1) { const lm = await mask(i => wat[i] && idx[i] === 1, [79, 127, 150]); g.save(); g.globalAlpha = .9; g.drawImage(lm, rx0, dy); g.restore() }
+      await breathe();
     }
     const at = (x, y) => { const i = Math.round(y - ry0) * RWp + Math.round(x - rx0); return i >= 0 && i < idx.length ? Math.max(0, idx[i]) : 0 };
     const onTop = (lon, lat) => { const [x, y] = geo(lon, lat); return [x, y - at(x, y) * lift] };
@@ -145,10 +147,10 @@ export default function buildRwanda(kit) {
 
   const a = geo(RWC[0] - .5, RWC[1]), b = geo(RWC[0] + .5, RWC[1]);
   const L = { img: null, geo, sheet: [sx, sy, sw, shh], dots: [], ev: geo(...NWP), unit: b[0] - a[0], A: { rw: geo(...RWC), nw: geo(...NWP), c: [F.cx, F.cy] } };
-  { const c = mk(W, H), g = c.getContext('2d'); base(g); flat(g); labels(g, geo); grain(g, W, H); L.img = c }
+  { const c = mk(W, H), g = c.getContext('2d'); await base(g); await breathe(); flat(g); labels(g, geo); grain(g, W, H); L.img = c }
   let loading = null;
   L.load = () => loading || (loading = fetchElev().then(async () => {
-    const c = mk(W, H), g = c.getContext('2d'); base(g); const { onTop, dots } = await stack(g); labels(g, onTop); grain(g, W, H);
+    const c = mk(W, H), g = c.getContext('2d'); await base(g); const { onTop, dots } = await stack(g); labels(g, onTop); grain(g, W, H);
     L.img = c; L.dots = dots; L.ev = onTop(...NWP); L.terrain = true; kit.paint();
   }).catch(err => { loading = null; console.warn('Rwanda terrain did not load: Rwanda stays one flat piece of card.', err) }));
 

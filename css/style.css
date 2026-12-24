@@ -177,11 +177,12 @@ html.js body{position:fixed;inset:0;background-blend-mode:multiply}
 html.js .bar{position:fixed;left:0;right:0}
 .scene{position:fixed;inset:0;z-index:0;overflow:hidden;background-color:#9a7550;background-blend-mode:multiply;touch-action:none}
 .scene canvas{display:block;width:100%;height:100%}
-/* loading: a small satellite going round a card globe. Only transforms move, so it keeps turning while the pictures are drawn */
-.loading{position:absolute;left:50%;top:40%;width:150px;height:150px;margin:-75px 0 0 -75px;border:1.5px dashed rgba(243,234,215,.6);border-radius:50%}
-.loading .globe{position:absolute;inset:37px;border-radius:50%;background:radial-gradient(circle at 32% 38%,#c9a27a 0 24%,transparent 25%),radial-gradient(circle at 68% 66%,#c9a27a 0 17%,transparent 18%),#4f86a6;border:3px solid #efe2c4;box-shadow:2px 4px 8px rgba(20,14,6,.45)}
-.loading .orbit{position:absolute;inset:0;animation:orbit 2.6s linear infinite;will-change:transform}
-.loading svg{position:absolute;left:50%;top:-9px;margin-left:-23px;filter:drop-shadow(1px 2px 2px rgba(20,14,6,.45))}
+/* loading: a satellite going round a globe, scored into the card like the borders on the maps: a dark crease with a light edge, no colours
+   (Devin, Dec 2026). Only a transform moves, so it keeps turning while the pictures are drawn */
+.loading{position:absolute;left:50%;top:40%;width:170px;height:170px;margin:-85px 0 0 -85px}
+.loading svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:rgba(32,18,6,.62);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(1px 1px 0 rgba(255,238,210,.3))}
+.loading .shade{fill:rgba(32,18,6,.16)}
+.loading .orbit{position:absolute;inset:0;animation:orbit 2.8s linear infinite;will-change:transform}
 @keyframes orbit{to{transform:rotate(360deg)}}
 @media(min-width:900px){.loading{left:calc(150px + (64vw - 150px)/2);top:52%}}
 @media(max-width:899px){.loading{top:28%}}
