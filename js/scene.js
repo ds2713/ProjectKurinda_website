@@ -325,10 +325,10 @@ let LAY = null, EDGES = null, EW = [], CW = [], ready = false, building = 0;
 // so very big screens stay under a pixel budget.
 // Light or full is chosen once, before anything is shown, and kept for the whole visit: pictures are never drawn again in front of the
 // visitor. Light: small or slow devices (memory, cores, and how long the first picture takes: see build()), and the rest of a browsing
-// session after two slow camera moves in a row (from the next page load: see arrive()). Full also gets the detailed coastlines, unless the
+// session after three slow camera moves in a row (under about 22 frames a second) (from the next page load: see arrive()). Full also gets the detailed coastlines, unless the
 // connection is slow or metered. Add ?quality=light or ?quality=full to the address to compare them.
 const asked = new URLSearchParams(location.search).get('quality'), mem = navigator.deviceMemory || 4, net = navigator.connection;
-const wasSlow = () => { try { return sessionStorage.getItem('kurinda-light') } catch { return null } };
+const wasSlow = () => { try { return sessionStorage.getItem('kurinda-slow') } catch { return null } };
 let light = asked ? asked === 'light' : mem < 4 || (navigator.hardwareConcurrency || 4) < 4 || !!wasSlow(), slow = 0, hold = false, buildMs = 0, firstMs = 0;
 let detailed = !light && (!net || !net.saveData && (!net.effectiveType || net.effectiveType === '4g'));
 function sharpness(cw, ch) {
@@ -336,7 +336,7 @@ function sharpness(cw, ch) {
   const budget = cw < 900 ? 5e6 : mem >= 8 ? 10e6 : 7e6;
   return Math.min(d, Math.max(Math.min(1.5, d), Math.sqrt(budget / (cw * ch))));
 }
-const SLOW_MS = 200;                                     // the first picture takes about 30 ms on a laptop
+const SLOW_MS = 250;                                     // the first picture takes about 30 ms on a laptop
 async function build() {
   const my = ++building, began = performance.now();
   hold = !!LAY;                                          // while pictures are redrawn the last frame stays up (sizes change under it)
@@ -354,6 +354,9 @@ async function build() {
   const t0 = performance.now(); Object.assign(L, buildOrbit(kit));
   if (first) {
     firstMs = performance.now() - t0;
+    // a busy moment is not a slow device: a slow first go is timed again, and the best of three counts
+    for (let i = 0; i < 2 && !light && !asked && firstMs > SLOW_MS; i++) { await late(120); const t1 = performance.now(); buildOrbit(kit); firstMs = Math.min(firstMs, performance.now() - t1) }
+    if (my !== building) return;
     if (!light && !asked && firstMs > SLOW_MS) { light = true; detailed = false; LAY = null; return build() }     // a slow device: start again, light, still behind the loading label
     paint();
   }
@@ -515,7 +518,7 @@ function go(n, { push = true, from = 'gesture' } = {}) {
 }
 function arrive() {
   if (mv) { const d = mv.dts.slice(1), avg = d.reduce((x, y) => x + y, 0) / Math.max(1, d.length); lastMoveStats = { from: mv.from, to: mv.to, frames: d.length + 1, avgMs: +avg.toFixed(2), fps: +(1000 / avg).toFixed(1), worstMs: +Math.max(0, ...d).toFixed(1), over20ms: d.filter(x => x > 20).length }; mv = null;
-    slow = avg > 34 ? slow + 1 : 0; if (slow >= 2 && !light && !asked) try { sessionStorage.setItem('kurinda-light', 1) } catch { /* private mode */ } }
+    slow = avg > 45 ? slow + 1 : 0; if (slow >= 3 && !light && !asked) try { sessionStorage.setItem('kurinda-slow', 1) } catch { /* private mode */ } }
   live.textContent = NAMES[stop];
   if (stop >= 1) { wantTerrain(); wantLater() }       // the visitor has left the first screen
   paint(); updateMore();
