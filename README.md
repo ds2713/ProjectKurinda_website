@@ -15,7 +15,7 @@ GitHub Pages serves the `main` branch at kurinda.space (`CNAME`; don't edit it).
 | `js/levels/` | One file per stop: `orbit.js` (0), `earth.js` (1), `rwanda.js` (2), `catchment.js` (3), `plan.js` (4), `team.js` (5), `join.js` (6). Stops 4 to 6 load only once the visitor leaves the first screen. |
 | `content/story.json` | All site text: cards, nav, buttons, canvas labels, footer, the 404 page. |
 | `assets/data/` | Map data: `world-simple.js` (Natural Earth countries) and `rwanda-elev.png` (Rwanda elevation for stop 2), plus their sources. |
-| `assets/img/` | Logo, favicons, the share image (`share.jpg`) and the team photo sources. |
+| `assets/img/` | Logo (`kurinda-logo.svg`), favicons, the share image (`share.jpg`), `team/` (photos, 280 px square WebP) and `logos/` (team members' employers). |
 | `assets/papers/` | The three PDFs linked from the site. |
 | `.claude/` | Local tools: `serve.ps1` (preview server), `check-links.ps1` (link check), `simplify-world.ps1` (makes `world-simple.js`). |
 
@@ -26,6 +26,7 @@ All text lives in `content/story.json`. Change it there, then make the same chan
 
 - `{TODO}` in a string marks an unknown. It shows as a yellow TODO tag. Don't remove it until the fact is known and sourced.
 - `{EMAIL}` becomes the contact link (`site.email`, info@kurinda.space).
+- Each person in `team` can have a `photo` (a square WebP in `assets/img/team/`; without one the slip and polaroid stay striped) and a `logo` (`src`, and `w` and `h` in CSS pixels, chosen so wide and square logos take up about the same area).
 - `labels` holds the words drawn on the card pictures (Rwanda, pass, event, scale labels and so on). Keys starting with `_` are notes for editors and are not shown.
 - `site.title` and `site.description` must match the `<title>`, `meta description`, `og:title` and `og:description` in `index.html`.
 
@@ -62,7 +63,7 @@ Lighthouse won't audit a page served with status 404: test `/404.html` directly 
 
 ## Loading order
 
-The first card is shown by a small inline script in `index.html` before `js/scene.js` loads, and scene.js leaves a card's HTML alone when it already matches story.json, so the first text paints at once. The Google Fonts stylesheet loads without blocking the page (`#fontcss`); scene.js waits for it, at most 3 s, before drawing canvas labels. The logo is `kurinda-logo.webp` (309 x 112, cut from `kurinda-logo.jpg`).
+The first card is shown by a small inline script in `index.html` before `js/scene.js` loads, and scene.js leaves a card's HTML alone when it already matches story.json, so the first text paints at once. The Google Fonts stylesheet loads without blocking the page (`#fontcss`); scene.js waits for it, at most 3 s, before drawing canvas labels. The logo is `kurinda-logo.svg`. Team photos and employer logos load only when the visitor moves past the first screen.
 
 ## Reduced motion
 

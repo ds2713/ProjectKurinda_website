@@ -33,6 +33,10 @@ function modesHTML(m) {
   return `<div class="dock"><div class="modes" role="group" aria-label="${esc(m.label)}">${m.items.map((x, i) => `<button type="button" data-mode="${esc(x.id)}" aria-pressed="${i ? 'false' : 'true'}">${esc(x.button)}</button>`).join('')}</div>` +
     `<ul class="mnotes" aria-live="polite">${m.items.map((x, i) => `<li data-mode-note="${esc(x.id)}"${i ? '' : ' class="on"'}>${inline(x.note)}</li>`).join('')}</ul></div>`;
 }
+// a team slip's pictures: the photo (or a striped placeholder) with the employer's logo under it. Both are decorative
+// (the name and the employer are in the text), and lazy, so nothing loads before the team card is on screen.
+const slipPics = m => `<span class="pics" aria-hidden="true"><span class="ph">${m.photo ? `<img src="${esc(m.photo)}" alt="" width="280" height="280" loading="lazy">` : ''}</span>` +
+  `${m.logo ? `<img class="org" src="${esc(m.logo.src)}" alt="" width="${m.logo.w}" height="${m.logo.h}" loading="lazy">` : ''}</span>`;
 function stopHTML(s, i) {
   const H = i ? 'h2' : 'h1';
   let h = `<article class="card"><p class="no">${esc(s.kicker)}</p><${H} id="${esc(s.id)}-h">${esc(s.title)}</${H}>`;
@@ -44,7 +48,7 @@ function stopHTML(s, i) {
     h += `<p class="tlhead">${esc(b.head)}</p><ol class="timeline">` + b.items.map(it =>
       `<li${b.past ? ' class="past"' : ''}><b>${esc(it.when)}</b> ${inline(it.text)}${it.link ? ` <a href="${esc(it.link.href)}">${esc(it.link.text)}</a>` : ''}</li>`).join('') + '</ol>';
   });
-  if (s.team) h += `<ul class="team">${s.team.map(m => `<li${m.former ? ' class="former"' : ''}><span class="ph" aria-hidden="true"></span><b>${esc(m.name)}</b> <span class="place">${inline(m.place)}</span> ${inline(m.line)}</li>`).join('')}</ul>`;
+  if (s.team) h += `<ul class="team">${s.team.map(m => `<li${m.former ? ' class="former"' : ''}>${slipPics(m)}<b>${esc(m.name)}</b> <span class="place">${inline(m.place)}</span> ${inline(m.line)}</li>`).join('')}</ul>`;
   if (s.note) h += `<p class="note">${inline(s.note)}</p>`;
   h += linkList(s.links);
   if (s.email) h += `<p class="dock"><a class="mail" href="mailto:${esc(TEXT.site.email)}">${esc(TEXT.site.email)}</a></p>`;
@@ -73,7 +77,7 @@ function renderText() {
   $$('[data-t]').forEach(el => { const [a, b] = el.dataset.t.split('.'); el.textContent = TEXT[a][b] });
   $('#workMenu').innerHTML = TEXT.stops.slice(0, WORK).map(s => `<a href="#${esc(s.id)}">${esc(s.name)}</a>`).join('') +
     `<hr><a href="#${esc(TEXT.footer.id)}">${esc(TEXT.footer.name)}</a>`;
-  $('#workMenu').setAttribute('aria-label', TEXT.nav.menuLabel);
+  $('#workMenu').setAttribute('aria-label', TEXT.nav.menuLabel); $('#navBtn').setAttribute('aria-label', TEXT.nav.button);
   const ui = TEXT.ui;
   $('#loading').textContent = ui.loading;
   $('#alt .lbl').textContent = ui.altitude;
@@ -245,8 +249,13 @@ const ALT = [0, .3, .42, .52, .62, 1, .62, .5, .42, .3];   // 0 = top of the tap
 let LATER = null, laterP = null, waiting = false;
 function wantLater() {
   return laterP || (laterP = Promise.all([import('./levels/plan.js'), import('./levels/team.js'), import('./levels/join.js')])
-    .then(([p, t, j]) => { LATER = [p.default, t.default, j.default]; if (ready && LAY && EDGES) { maps(LAY); edges(LAY); if (!anim) camD = CW[STOPK[stop]]; paint() } })
+    .then(([p, t, j]) => { LATER = [p.default, t.default, j.default]; if (ready && LAY && EDGES) { maps(LAY); edges(LAY); if (!anim) camD = CW[STOPK[stop]]; paint() } t.loadPhotos(kit).then(redrawTeam) })
     .catch(err => { laterP = null; console.warn('Stops 4 to 6 did not load: placeholders stay.', err) }));
+}
+// the polaroids start as placeholders; once the photos are in, the board is drawn again with them
+function redrawTeam() {
+  if (!ready) { setTimeout(redrawTeam, 200); return }
+  Object.assign(LAY, LATER[1](kit)); edges(LAY); paint();
 }
 function maps(L) {
   if (LATER) { LATER.forEach(f => Object.assign(L, f(kit))); return }
@@ -397,7 +406,7 @@ const GAP = 220, TH = 40;
 let wLast = 0, wArmed = true, wSum = 0, wHist = [];
 addEventListener('wheel', e => {
   if (e.ctrlKey) return;                               // pinch zoom
-  if (e.target instanceof Element && e.target.closest('#workMenu')) return;
+  if (e.target instanceof Element && e.target.closest('#workMenu,.bar.open nav')) return;
   const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1, dy = e.deltaY * unit, dx = e.deltaX * unit;
   e.preventDefault();
   const now = performance.now(), gap = now - wLast; wLast = now;
@@ -414,6 +423,7 @@ addEventListener('wheel', e => {
 let tY = null, tX = 0, tScroll = 0, tIn = false;
 addEventListener('touchstart', e => {
   if (e.touches.length !== 1) { tY = null; return }
+  if (e.target.closest('.bar.open')) { tY = null; tIn = true; return }   // a swipe inside the open phone menu scrolls the menu
   const p = panel(); tY = e.touches[0].clientY; tX = e.touches[0].clientX; tScroll = p.scrollTop; tIn = p.contains(e.target) || !!e.target.closest('.bar');
 }, { passive: true });
 addEventListener('touchmove', e => { if (!tIn && e.cancelable) e.preventDefault() }, { passive: false });
@@ -429,7 +439,7 @@ addEventListener('touchcancel', () => tY = null, { passive: true });
 // Keys
 addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey) return;
-  if (e.key === 'Escape') { if (menuOpen()) { closeMenu(); $('#workBtn').focus() } return }
+  if (e.key === 'Escape') { if (navOpen()) { setNav(false); $('#navBtn').focus() } else if (menuOpen()) { closeMenu(); $('#workBtn').focus() } return }
   const tg = e.target instanceof Element ? e.target : document.body;
   if (tg.closest('input,textarea,select')) return;
   let dir = 0, big = false, to = null;
@@ -443,7 +453,7 @@ addEventListener('keydown', e => {
     case 'End': to = SHEET; break;
     default: return;
   }
-  if (menuOpen() && tg.closest('#workMenu,#workBtn')) return;
+  if (menuOpen() && tg.closest('#workMenu,#workBtn') || navOpen() && tg.closest('.bar')) return;
   e.preventDefault();
   if (e.repeat || busy()) return;
   if (to !== null) return go(to);
@@ -458,20 +468,28 @@ const idxOf = hash => { const i = IDS.indexOf(decodeURIComponent(hash.replace(/^
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#"]'); if (!a || a.id === 'workBtn' || a.classList.contains('skip')) return;
   const i = idxOf(a.getAttribute('href')); if (i === null) return;
-  e.preventDefault(); go(i, { from: 'click' });
+  e.preventDefault(); setNav(false); go(i, { from: 'click' });
 });
 addEventListener('popstate', () => go(idxOf(location.hash) ?? 0, { push: false, from: 'history' }));
 addEventListener('hashchange', () => go(idxOf(location.hash) ?? 0, { push: false, from: 'history' }));
+// Phones: the three-bar button opens the whole nav as one list, with the "Our work" stops listed under it (css: .bar.open)
+const PHONE = matchMedia('(max-width:600px)'), navOpen = () => $('#bar').classList.contains('open');
+function setNav(on) { $('#bar').classList.toggle('open', on); $('#navBtn').setAttribute('aria-expanded', String(on)) }
+$('#navBtn').addEventListener('click', () => setNav(!navOpen()));
+document.addEventListener('pointerdown', e => { if (navOpen() && !e.target.closest('.bar')) setNav(false) });
+const navMode = () => { setNav(false); closeMenu(); if (PHONE.matches) $('#workBtn').removeAttribute('aria-expanded') };
 // "Our work" jumps to stop 0 and opens its small menu
 const menuOpen = () => $('.drop').classList.contains('open');
 function closeMenu() { $('.drop').classList.remove('open'); $('#workBtn').setAttribute('aria-expanded', 'false') }
 $('#workBtn').addEventListener('click', e => {
   e.preventDefault();
+  if (PHONE.matches) { setNav(false); go(0, { from: 'click' }); return }   // its stops are already listed under it
   if (menuOpen()) { closeMenu(); return }
   go(0, { from: 'click' });
   $('.drop').classList.add('open'); $('#workBtn').setAttribute('aria-expanded', 'true');
 });
 document.addEventListener('pointerdown', e => { if (menuOpen() && !e.target.closest('.drop')) closeMenu() });
+PHONE.addEventListener('change', navMode); navMode();
 $('.skip').addEventListener('click', e => { e.preventDefault(); const c = panel(); c.setAttribute('tabindex', '-1'); c.focus() });
 
 // ---------- start ----------

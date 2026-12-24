@@ -1,5 +1,5 @@
 // Stop 5, "Our team" (zoom out): the map board. The card map of Europe is pinned to a corkboard, with a
-// pin at each city, a small polaroid beside it (photo placeholder until the WebP photos exist) and a
+// pin at each city, a small polaroid beside it (striped until its photo has loaded, or if there is none) and a
 // typed name tag. The UK pins (London, Oxford, Harwell, Glasgow) sit close together, so their polaroids
 // fan out to the west onto the cork, each tied to its pin by a thread. Sandhra George, the former member,
 // is greyed like her slip on the card. Names come from the team card (story.json, or index.html).
@@ -10,13 +10,22 @@ const CITY = { // [lat, lon]
   Geneva: [46.204, 6.143], Tallinn: [59.437, 24.754], Rome: [41.903, 12.496],
 };
 // where each polaroid starts, in polaroid widths from its pin (the UK ones go to a column on the cork)
-const NEAR = { Geneva: [1.05, -1.5], Rome: [1.15, -.25], Tallinn: [-.25, .65] };
+const NEAR = { Geneva: [-.2, -2.1], Rome: [1.15, -.25], Tallinn: [-.25, 1.3] };
 
 function people(kit) {
   const s = kit.story && kit.story.stops[5] && kit.story.stops[5].team;
-  if (s) return s.map(m => ({ name: m.name, city: m.place.split(',')[0].trim(), former: !!m.former }));
+  if (s) return s.map(m => ({ name: m.name, city: m.place.split(',')[0].trim(), photo: m.photo, former: !!m.former }));
   return [...document.querySelectorAll('#our-team ul.team li')].map(li => ({
-    name: li.querySelector('b').textContent.trim(), city: li.querySelector('.place').textContent.split(',')[0].trim(), former: li.classList.contains('former'),
+    name: li.querySelector('b').textContent.trim(), city: li.querySelector('.place').textContent.split(',')[0].trim(), photo: li.querySelector('.ph img')?.getAttribute('src'), former: li.classList.contains('former'),
+  }));
+}
+
+// photos for the polaroids, the same files as the card's; js/scene.js draws the board again when they are in
+const PHOTOS = {};
+export function loadPhotos(kit) {
+  return Promise.all(people(kit).filter(p => p.photo).map(async p => {
+    const im = new Image(); im.src = p.photo;
+    try { await im.decode(); PHOTOS[p.photo] = im } catch { console.warn('Team photo did not load:', p.photo) }
   }));
 }
 
@@ -30,20 +39,21 @@ function makeCork(kit) {
   return c;
 }
 
-function polaroid(kit, g, x, top, P, PH, rot, grey) {
+function polaroid(kit, g, x, top, P, PH, rot, grey, photo) {
   const { u, sh } = kit, m = P * .08;
   g.save(); g.translate(x, top + PH / 2); g.rotate(rot); if (grey) g.globalAlpha *= .55;
   g.save(); sh(g, 6, 2, 4, .5); g.fillStyle = '#fbf8f0'; g.fillRect(-P / 2, -PH / 2, P, PH); g.restore();
   const px = -P / 2 + m, py = -PH / 2 + m, pw = P - 2 * m;
   g.save(); g.beginPath(); g.rect(px, py, pw, pw); g.clip(); g.fillStyle = grey ? '#d6d2ca' : '#d9ccb0'; g.fillRect(px, py, pw, pw);
   g.strokeStyle = grey ? '#c6c1b8' : '#cbbd9e'; g.lineWidth = 3 * u; g.beginPath();
-  for (let k = -pw; k < pw; k += 6 * u) { g.moveTo(px + k, py + pw); g.lineTo(px + k + pw, py) } g.stroke(); g.restore();
+  for (let k = -pw; k < pw; k += 6 * u) { g.moveTo(px + k, py + pw); g.lineTo(px + k + pw, py) } g.stroke();
+  if (photo) { g.imageSmoothingQuality = 'high'; g.drawImage(photo, px, py, pw, pw) } g.restore();
   g.fillStyle = 'rgba(236,226,196,.85)'; g.save(); g.rotate(.05); g.fillRect(-P * .22, -PH / 2 - P * .06, P * .44, P * .13); g.restore();
   g.restore();
 }
 
 export default function buildTeam(kit) {
-  const { F, W, H, u, mk, sh, grain, tag, pin, MAPS, LONDON } = kit, T = kit.labels;
+  const { F, W, H, u, mk, sh, grain, tag, pin, MAPS, LONDON } = kit;
   const c = mk(W, H), g = c.getContext('2d'), r = kit.rng(9);
   // the corkboard
   const bx = F.x + F.w * .03, by = F.y + F.h * .04, bw = F.w * .94, bh = F.h * .92, board = new Path2D(); board.rect(bx, by, bw, bh);
@@ -86,11 +96,10 @@ export default function buildTeam(kit) {
     g.quadraticCurveTo((p.px + tx) / 2, Math.max(p.py, ty) + 12 * u, tx, ty); g.stroke(); g.restore();
   });
   items.forEach(p => {
-    const top = p.y - p.h / 2; polaroid(kit, g, p.x, top, P, PH, p.rot, p.former);
+    const top = p.y - p.h / 2; polaroid(kit, g, p.x, top, P, PH, p.rot, p.former, PHOTOS[p.photo]);
     g.save(); if (p.former) g.globalAlpha = .55; tag(g, p.name, p.x - p.tw / 2, top + PH + gap + th / 2, -p.rot * .5, 1, fs); g.restore();
   });
   items.forEach(p => pin(g, p.px, p.py, p.former ? '#9c9284' : '#e3b62c'));
-  tag(g, T.photosTodo, bx + bw - 14 * u, by + bh - 20 * u, -.02, -1, 11);
   grain(g, W, H);
   return { team: { img: c, unit: eu.unit, ratioIn: .7, A: { uk: [eu.X(LONDON[0]), eu.Y(LONDON[1])], c: [F.cx, F.cy] }, items } };
 }

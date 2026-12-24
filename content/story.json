@@ -13,7 +13,8 @@
     "plan": "Our plan",
     "team": "Our team",
     "join": "Work with us",
-    "menuLabel": "Our work: stops"
+    "menuLabel": "Our work: stops",
+    "button": "Menu"
   },
   "ui": {
     "next": "Next",
@@ -60,7 +61,6 @@
     "harwell": "HARWELL · TESTING AT MAGDRIVE",
     "rwTrial": "RWANDA · FIELD-TRIAL PLANNING",
     "_stop5": "Stop 5 board. Name tags use the names on the team card; Sandhra's pin, polaroid and tag are greyed.",
-    "photosTodo": "PHOTOS · TODO",
     "_stop6": "Stop 6 world map. No shading until a cited dataset is approved. Never word it as expansion plans.",
     "rwCase": "RWANDA · FIRST CASE STUDY",
     "gapTodo": "TODO · PLACES WITH THE SAME GAP, FROM A CITED DATASET"
@@ -168,15 +168,14 @@
         "We met at the International Space University's Space Studies Program in 2025 and have worked on the project since."
       ],
       "team": [
-        { "name": "Elizabeth Hyatt", "place": "Geneva, Switzerland", "line": "Superconducting systems designer at CERN" },
-        { "name": "David Salmon", "place": "Harwell, UK", "line": "Senior electrical engineer at Magdrive" },
-        { "name": "Nick Parak", "place": "Oxford, UK", "line": "DPhil researcher in chemistry at the University of Oxford" },
-        { "name": "Dr Chalisa Gier", "place": "Glasgow, UK", "line": "Research associate in optical coatings at the University of Strathclyde" },
-        { "name": "Rebecca Carragher", "place": "Tallinn, Estonia", "line": "Communications manager at SALTO Participation & Information" },
-        { "name": "Devin Karia", "place": "London, UK", "line": "Mechatronics engineer at Lodestar Space" },
-        { "name": "Sandhra George", "place": "Rome, Italy", "line": "With thanks: former team member and co-author of our 2026 IAC paper", "former": true }
-      ],
-      "note": "{TODO} Photos (WebP), shown here and pinned to the map board."
+        { "name": "Elizabeth Hyatt", "place": "Geneva, Switzerland", "line": "Superconducting systems designer at CERN", "photo": "assets/img/team/elizabeth.webp", "logo": { "src": "assets/img/logos/cern.webp", "w": 46, "h": 46 } },
+        { "name": "David Salmon", "place": "Harwell, UK", "line": "Senior electrical engineer at Magdrive", "photo": "assets/img/team/david.webp", "logo": { "src": "assets/img/logos/magdrive.svg", "w": 84, "h": 39 } },
+        { "name": "Nick Parak", "place": "Oxford, UK", "line": "DPhil researcher in chemistry at the University of Oxford", "photo": "assets/img/team/nick.webp", "logo": { "src": "assets/img/logos/oxford.svg", "w": 92, "h": 28 } },
+        { "name": "Dr Chalisa Gier", "place": "Glasgow, UK", "line": "Research associate in optical coatings at the University of Strathclyde", "photo": "assets/img/team/chalisa.webp", "logo": { "src": "assets/img/logos/strathclyde.webp", "w": 94, "h": 28 } },
+        { "name": "Rebecca Carragher", "place": "Tallinn, Estonia", "line": "Communications manager at SALTO Participation & Information", "photo": "assets/img/team/rebecca.webp", "logo": { "src": "assets/img/logos/salto.webp", "w": 62, "h": 45 } },
+        { "name": "Devin Karia", "place": "London, UK", "line": "Mechatronics engineer at Lodestar Space", "logo": { "src": "assets/img/logos/lodestar.svg", "w": 94, "h": 11 } },
+        { "name": "Sandhra George", "place": "Rome, Italy", "line": "With thanks: former team member and co-author of our 2026 IAC paper", "former": true, "photo": "assets/img/team/sandhra.webp" }
+      ]
     },
     {
       "id": "work-with-us",
