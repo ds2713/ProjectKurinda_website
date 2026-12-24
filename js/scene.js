@@ -197,6 +197,7 @@ const kit = {
   D2R, xyz, RWC, NWP, COUNTRIES, ViewC, landPath, split, orbitPts, front, globeLayer, KRAFT,
   noise, flatFrame: (...a) => flatFrame(...a), flatLayer: o => flatLayer(o), get MAPS() { return MAPS }, LONDON: [-0.128, 51.507],
   get story() { return TEXT },
+  get restingAt() { return anim ? -1 : stop },          // the stop the camera rests on, or -1 during a move
   get ARCLL() { return ARCLL }, get USE() { return USE }, paint: () => paint(),
   get W() { return W }, get H() { return H }, get u() { return u }, get F() { return F },
   get labels() { return (TEXT && TEXT.labels) || {} },
@@ -386,6 +387,7 @@ function arrive() {
 }
 const navMap = n => n < WORK || n === SHEET ? 'work' : ['plan', 'team', 'join'][n - WORK];
 function updateUI() {
+  $('#alt').classList.toggle('off', stop >= WORK);     // the altimeter belongs to the "Our work" stops
   $('#back').disabled = stop === 0; $('#next').disabled = stop === SHEET;
   whereEl.textContent = stop === SHEET ? NAMES[stop] : `${stop} · ${NAMES[stop]}`;
   $$('.bar a[href^="#"]').forEach(a => a.removeAttribute('aria-current'));

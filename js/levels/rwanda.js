@@ -157,8 +157,14 @@ export default function buildRwanda(kit) {
   const drops = (() => { const r = rng(3); return Array.from({ length: 34 }, () => [(r() - .55) * .3, -.05 + r() * .09]) })();
   const hh = d => String(Math.floor((d % 1) * 24)).padStart(2, '0');
   const clock = (t, d) => t < 3.5 ? fmt(T.clockPass, { d: 0 }) : d >= 4.9 ? fmt(T.clockNext, { d: 5 }) : Math.floor(d) === 2 ? fmt(T.clockHour, { d: 2, h: hh(d) }) : fmt(T.clockDay, { d: Math.floor(d) });
+  // the example hillside: pinned all the time, because stop 3 zooms in here (anchor 'nw'). Same size on screen at any zoom.
+  // During the event its label gives way to the event's; it never names a real place, as no trial site is chosen.
+  const hill = (g, base, label, s = 1) => {
+    g.save(); g.translate(...L.ev); g.scale(1 / s, 1 / s); g.globalAlpha = base; pin(g, 0, 0);
+    if (label > .003) { g.globalAlpha = base * label; tag(g, T.hillside, 14 * u, -16 * u, -.02, 1) } g.restore();
+  };
   L.over = (g, now, s) => {
-    if (Math.abs(Math.log(s)) > .3) return;
+    if (Math.abs(Math.log(s)) > .3) { hill(g, g.globalAlpha, 0, s); return }
     const t = reduce ? STILL : now % LOOP, d = dayAt(t), base = g.globalAlpha, [ex, ey] = L.ev;
     // the two passes: the satellite sweeps north to south and leaves its imaged strip, which fades
     if (!reduce) PASSES.forEach(([p0, p1, key]) => {
@@ -179,6 +185,7 @@ export default function buildRwanda(kit) {
     }
     // the event: hours long, between the passes; over before the next one
     const ea = reduce ? 1 : sm(STRIP.ev[0], STRIP.ev[0] + .045, d) * (1 - sm(13, 14, t));
+    hill(g, base, 1 - ea);
     if (ea > .003) { const over = d > STRIP.ev[1]; g.save(); g.globalAlpha = base * ea; pin(g, ex, ey, over ? '#8c7b66' : '#a33b2b'); tag(g, over ? T.eventOver : T.event, ex + 14 * u, ey + 18 * u, .03, 1); g.restore() }
     tag(g, `${T.time || ''} · ${clock(t, d)}`, sx + 16 * u, sy + 26 * u, -.02, 1, 15);
     tag(g, T.illustration, sx + 16 * u, sy + 58 * u, .01, 1, 12);
@@ -191,6 +198,6 @@ export default function buildRwanda(kit) {
     cur.style.left = (STRIP.x0 + dayAt(t) / STRIP.days * STRIP.w).toFixed(2) + '%';
     cur.style.opacity = reduce ? '1' : Math.min(sm(0, .5, t), 1 - sm(17.3, LOOP, t)).toFixed(2);
   };
-  const rw2 = { get img() { return L.img }, unit: L.unit, A: L.A };  // the way back out from stop 3: the same map, still
+  const rw2 = { get img() { return L.img }, unit: L.unit, A: L.A, over: (g, now, s) => hill(g, g.globalAlpha, 0, s) };  // the way back out from stop 3: the same map, still
   return { rw: L, rw2 };
 }

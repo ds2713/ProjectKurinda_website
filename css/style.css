@@ -188,6 +188,8 @@ html.js .sheet.on{transform:none;visibility:visible;transition:transform .7s cub
 
 /* altimeter: follows the camera */
 .alt{position:fixed;left:14px;top:50%;z-index:4;transform:translateY(-40%) rotate(-1deg);background:var(--paper);padding:10px 10px 8px;box-shadow:1px 3px 8px rgba(20,14,6,.4);font:700 11px/1.2 var(--label);letter-spacing:.1em;text-transform:uppercase;width:132px;pointer-events:none}
+.alt{transition:opacity .4s,visibility 0s}
+.alt.off{opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
 .alt .tape{position:relative;height:170px;margin:8px 0 8px 10px;border-left:2px solid var(--ink)}
 .alt .tape span{position:absolute;left:8px;transform:translateY(-50%);font-weight:400;opacity:.8}
 .alt .tape span::before{content:"";position:absolute;left:-12px;top:50%;width:6px;border-top:2px solid var(--ink)}
@@ -220,9 +222,9 @@ html.js .sheet.on{transform:none;visibility:visible;transition:transform .7s cub
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   html.js .stop.peel,html.js .stop.tape,html.js .stop.tape::before{animation:none}
-  html.js .sheet,html.js .sheet.on{transition:none}
+  html.js .sheet,html.js .sheet.on,.alt,.alt.off{transition:none}
 }
 /* test switch: ?motion=reduce puts .reduce-motion on <html>; keep these rules the same as the @media block above */
 html.reduce-motion{scroll-behavior:auto}
 html.reduce-motion.js .stop.peel,html.reduce-motion.js .stop.tape,html.reduce-motion.js .stop.tape::before{animation:none}
-html.reduce-motion.js .sheet,html.reduce-motion.js .sheet.on{transition:none}
+html.reduce-motion.js .sheet,html.reduce-motion.js .sheet.on,html.reduce-motion .alt,html.reduce-motion .alt.off{transition:none}
