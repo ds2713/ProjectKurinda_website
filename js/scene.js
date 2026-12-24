@@ -245,14 +245,14 @@ function flatLayer(o) {
 // Stops 4 to 6: one card map at three framings. The region named here always fits the free space; land and sea carry on round it.
 // Wide screens: the map fills the screen and runs on behind the panel, a strip along the bottom (css: "stops 4 to 6").
 // Phones and narrow tablets: a framed card map above the card.
-const PANEL = 290, MAPS = {
+const PANEL = 320, MAPS = {
   plan: { w: -30, e: 160, s: -39, n: 63 },              // Harwell to Sydney
   team: { w: -8, e: 27, s: 37, n: 63, cos: true },      // Europe, where the team works
   join: { w: -150.12, e: 209.88, s: -57, n: 50 },       // Rwanda in the middle, the far north cropped, cut in the empty Pacific
 };
 const wideMap = () => innerWidth >= 900;
 // the space the photos and labels can use: above the panel, or the whole framed card
-function mapArea() { return wideMap() ? [0, F.y, W, Math.max(H * .4, H - F.y - PANEL * DPR)] : [F.x + F.w * .03, F.y + F.h * .04, F.w * .94, F.h * .92] }
+function mapArea() { return wideMap() ? [0, F.y, W, Math.max(H * .3, H - F.y - PANEL * DPR)] : [F.x + F.w * .03, F.y + F.h * .04, F.w * .94, F.h * .92] }
 function mapFit(name) {
   const area = mapArea(), [x, y, w, h] = area; let b = MAPS[name], box = area;
   if (name === 'join') {                                // always the full width. cos stretches it north to south to fill tall screens
@@ -396,7 +396,7 @@ function pick(id, scroll = true) {
   paint();
 }
 function hitAt(e) {
-  if (!(e.target instanceof Element) || e.target.closest('.card,.bar,.ctl,.sheet.on')) return null;
+  if (!(e.target instanceof Element) || e.target.closest('.card,.bar,.ctl,.sheet.on,.papers-tab')) return null;
   const x = e.clientX * W / innerWidth, y = e.clientY * H / innerHeight, m = 7 * DPR;
   // the closest one wins: on phones the red pins' tap areas overlap
   const far = ([a, b, w, k]) => Math.hypot(Math.max(a - x, 0, x - a - w), Math.max(b - y, 0, y - b - k)) * 1e4 + Math.hypot(a + w / 2 - x, b + k / 2 - y);
@@ -482,8 +482,15 @@ function swapCards(a, b, dur) {
   A.classList.remove('on'); A.classList.add('peel'); timers.push(setTimeout(() => A.classList.remove('peel'), 420));
   timers.push(setTimeout(() => { B.classList.add('on', 'tape'); top(); updateMore(); timers.push(setTimeout(() => B.classList.remove('tape'), 600)) }, Math.max(0, dur - 560)));
 }
-function setSheet(open) { sheet.classList.toggle('on', open); sheet.inert = !open; if (open) sheet.scrollTop = 0 }
+// Papers and hardware is one step past stop 6, and a bookmark at the bottom left pulls it up over any stop and lets it drop again (pulled)
+const tab = $('#papersTab'); let pulled = false;
+function setSheet(open) {
+  sheet.classList.toggle('on', open); sheet.inert = !open; if (open) sheet.scrollTop = 0;
+  document.documentElement.style.setProperty('--pull', open ? -sheet.offsetHeight + 'px' : '0px'); tab.setAttribute('aria-expanded', String(open)); tab.classList.toggle('up', open);
+}
+function pull(on) { if (stop === SHEET) { if (!on) go(SHEET - 1, { from: 'click' }); return } if (on === pulled || on && anim) return; pulled = on; setSheet(on); document.documentElement.classList.toggle('pulled', on); if (!on && sheet.contains(document.activeElement)) tab.focus() }
 function go(n, { push = true, from = 'gesture' } = {}) {
+  if (pulled) { const down = n > stop; if (from === 'gesture' && down) return; pull(false); if (from === 'gesture') return }   // with the bookmark up, a swipe back only lets it drop
   n = Math.max(0, Math.min(SHEET, n));
   closeMenu();
   if (!ready) { if (from !== 'gesture' || hold) pending = n; return }
@@ -524,7 +531,7 @@ function updateUI() {
   const top = navMap(stop) === 'work' ? $('#workBtn') : $(`.bar a[href="#${IDS[stop]}"]:not(#workMenu a)`); if (top) top.setAttribute('aria-current', 'true');
 }
 // a card taller than its space scrolls inside itself first
-const panel = () => stop === SHEET ? sheet : secs[visCard(stop)].querySelector('.card');
+const panel = () => stop === SHEET || pulled ? sheet : secs[visCard(stop)].querySelector('.card');
 const canScroll = (el, dir) => dir > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 2 : el.scrollTop > 1;
 function updateMore() { secs.forEach(s => { const c = s.querySelector('.card'); s.classList.toggle('more', s.classList.contains('on') && canScroll(c, 1)) }) }
 document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('card')) updateMore() }, { capture: true, passive: true });
@@ -554,7 +561,7 @@ addEventListener('wheel', e => {
 let tY = null, tX = 0, tScroll = 0, tIn = false;
 addEventListener('touchstart', e => {
   if (e.touches.length !== 1) { tY = null; return }
-  if (e.target.closest('.bar.open')) { tY = null; tIn = true; return }   // a swipe inside the open phone menu scrolls the menu
+  if (e.target.closest('.bar.open,.papers-tab')) { tY = null; tIn = true; return }   // a swipe inside the open phone menu scrolls the menu
   const p = panel(); tY = e.touches[0].clientY; tX = e.touches[0].clientX; tScroll = p.scrollTop; tIn = p.contains(e.target) || !!e.target.closest('.bar');
 }, { passive: true });
 addEventListener('touchmove', e => { if (!tIn && e.cancelable) e.preventDefault() }, { passive: false });
@@ -570,7 +577,7 @@ addEventListener('touchcancel', () => tY = null, { passive: true });
 // Keys
 addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey) return;
-  if (e.key === 'Escape') { if (navOpen()) { setNav(false); $('#navBtn').focus() } else if (menuOpen()) { closeMenu(); $('#workBtn').focus() } return }
+  if (e.key === 'Escape') { if (pulled || stop === SHEET) pull(false); else if (navOpen()) { setNav(false); $('#navBtn').focus() } else if (menuOpen()) { closeMenu(); $('#workBtn').focus() } return }
   const tg = e.target instanceof Element ? e.target : document.body;
   if (tg.closest('input,textarea,select')) return;
   let dir = 0, big = false, to = null;
@@ -599,8 +606,14 @@ const idxOf = hash => { const i = IDS.indexOf(decodeURIComponent(hash.replace(/^
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#"]'); if (!a || a.id === 'workBtn' || a.classList.contains('skip')) return;
   const i = idxOf(a.getAttribute('href')); if (i === null) return;
-  e.preventDefault(); setNav(false); go(i, { from: 'click' });
+  e.preventDefault(); setNav(false); if (i === SHEET && stop < SHEET) { closeMenu(); pull(true) } else go(i, { from: 'click' });
 });
+// the bookmark: a click, or a drag up or down
+let tabY = null, dragged = false;
+tab.addEventListener('pointerdown', e => { tabY = e.clientY; dragged = false; tab.setPointerCapture(e.pointerId) });
+tab.addEventListener('pointerup', e => { if (tabY === null) return; const dy = e.clientY - tabY; tabY = null; if (Math.abs(dy) > 16) { dragged = true; pull(dy < 0) } });
+tab.addEventListener('click', () => { if (dragged) { dragged = false; return } pull(!(pulled || stop === SHEET)) });
+document.addEventListener('pointerdown', e => { if (pulled && !e.target.closest('.sheet,.papers-tab,.bar')) pull(false) });
 addEventListener('popstate', () => go(idxOf(location.hash) ?? 0, { push: false, from: 'history' }));
 addEventListener('hashchange', () => go(idxOf(location.hash) ?? 0, { push: false, from: 'history' }));
 // Phones: the three-bar button opens the whole nav as one list, with the "Our work" stops listed under it (css: .bar.open)
@@ -632,7 +645,7 @@ $('.skip').addEventListener('click', e => { e.preventDefault(); const c = panel(
   wireModes(kit);
   // the board texture: encoded off the main thread (toBlob), applied when ready; the board colour shows until then
   KRAFT.toBlob(b => { if (!b) return; const kurl = `url(${URL.createObjectURL(b)})`; document.body.style.backgroundImage = kurl; $('#sceneBox').style.backgroundImage = kurl }, 'image/jpeg', .8);
-  $('#sceneBox').hidden = false; $('#alt').hidden = false; $('#ctl').hidden = false;
+  $('#sceneBox').hidden = false; $('#alt').hidden = false; $('#ctl').hidden = false; tab.hidden = false; tab.firstElementChild.textContent = NAMES[SHEET];
   stop = idxOf(location.hash) ?? 0;
   secs[visCard(stop)].classList.add('on'); setSheet(stop === SHEET); updateUI();
   scrollTo(0, 0);

@@ -6,11 +6,20 @@
 // Drawing code from prototypes/zoom-flow.html (caLayer, caLive, node, station).
 
 let MODE = 'trial', PREV = 'trial', T0 = -9;
-const FADE = .45;
+const FADE = .45, NODE = { trial: 1.25, catch: 1.05 };          // sensors are drawn a little larger than the station, so their shape reads
 
+// a sensor, cut in card with V1.1's real outline: a bamboo tube, the green board on its front, the black soil probe going into the ground, an antenna
 function node(g, x, y, s, sh) {
-  g.save(); g.fillStyle = 'rgba(30,18,8,.25)'; g.beginPath(); g.ellipse(x + 3 * s, y + 1 * s, 9 * s, 3 * s, 0, 0, 7); g.fill(); sh(g, 3, 2, 3, .5); g.fillStyle = '#3a2c1e'; g.fillRect(x - 1.3 * s, y - 26 * s, 2.6 * s, 26 * s); g.fillStyle = '#e3b62c'; g.fillRect(x - 9 * s, y - 36 * s, 18 * s, 14 * s); g.restore();
-  g.fillStyle = '#2f6d9c'; g.fillRect(x - 8 * s, y - 41 * s, 16 * s, 4 * s); g.strokeStyle = '#2a2118'; g.lineWidth = 1.4 * s; g.beginPath(); g.moveTo(x + 7 * s, y - 36 * s); g.lineTo(x + 7 * s, y - 54 * s); g.stroke(); return [x + 7 * s, y - 54 * s];
+  const piece = (col, pts) => { g.fillStyle = col; g.beginPath(); pts.forEach(([a, b], i) => i ? g.lineTo(x + a * s, y + b * s) : g.moveTo(x + a * s, y + b * s)); g.closePath(); g.fill() };
+  const box = (col, a, b, w, h) => { g.fillStyle = col; g.fillRect(x + a * s, y + b * s, w * s, h * s) };
+  g.save(); g.fillStyle = 'rgba(30,18,8,.28)'; g.beginPath(); g.ellipse(x + 4 * s, y + 1 * s, 13 * s, 3.6 * s, 0, 0, 7); g.fill();
+  sh(g, 3, 2, 3, .5); box('#26221f', 7, -47, 5, 2.6); piece('#26221f', [[10, -44], [10.6, -78], [13.4, -78], [14, -44]]);      // antenna
+  piece('#dcbf74', [[-8.5, 0], [-8, -57], [8, -57], [8.5, 0]]); g.restore();                                                       // bamboo
+  box('rgba(255,244,205,.5)', -6.6, -55, 2.2, 54); box('rgba(110,74,24,.28)', 5.2, -56, 3, 55); box('#a98543', -8.4, -51.6, 16.8, 1.3);
+  g.fillStyle = '#efdca6'; g.beginPath(); g.ellipse(x, y - 57 * s, 8 * s, 2.3 * s, 0, 0, 7); g.fill(); g.fillStyle = '#8a6a33'; g.beginPath(); g.ellipse(x, y - 57 * s, 5.4 * s, 1.35 * s, 0, 0, 7); g.fill();
+  g.save(); sh(g, 1.5, 1, 1.5, .45); piece('#1a1b1f', [[-4, -20], [4, -20], [4, 0], [0, 5], [-4, 0]]); box('#14543a', -5.4, -47, 10.8, 28); g.restore();   // probe, board
+  box('#22252a', -3.4, -44.5, 6.8, 7); box('#d5d1c4', -1.6, -46.4, 3.2, 3); box('#c9c4b4', -1, -35.8, 5, 4.8); box('#22252a', -3.6, -29.4, 6.6, 4.4); box('#22252a', -4, -23.8, 5.6, 3);
+  return [x + 12 * s, y - 78 * s];
 }
 function station(g, x, y, s, sh) {
   g.save(); g.fillStyle = 'rgba(30,18,8,.25)'; g.beginPath(); g.ellipse(x + 4 * s, y + 2 * s, 40 * s, 8 * s, 0, 0, 7); g.fill(); sh(g, 4, 3, 4, .5); g.fillStyle = '#efe2c4'; g.fillRect(x - 30 * s, y - 38 * s, 60 * s, 38 * s); g.fillStyle = '#3b5230'; g.beginPath(); g.moveTo(x - 37 * s, y - 36 * s); g.lineTo(x, y - 62 * s); g.lineTo(x + 37 * s, y - 36 * s); g.closePath(); g.fill(); g.restore();
@@ -76,7 +85,8 @@ export default async function buildCatchment(kit, rw) {
     trial: { nodes: [[.42, -.12], [.5, -.2], [.58, -.28]].map(([v, o]) => pos(cl(xr(v) + o), v)), st: pos(cl(xr(.78) + .08), .78), s: 1.1 },   // 3 nodes on one slope
     catch: { nodes: [.18, .42, .66].flatMap(v => [-.28, -.14, .14, .28].map(o => pos(cl(xr(v) + o), v))), st: pos(cl(xr(.78) + .08), .78), s: .8 },
   };
-  const L = { img: c, A: { c: [F.cx, F.cy] }, unit: 1 };
+  // where the sensors stand, for picking one
+  const L = { img: c, A: { c: [F.cx, F.cy] }, unit: 1, get hits() { return MODE === 'rw' ? [] : sets[MODE].nodes.map(([x, y], i) => { const s = nu * sets[MODE].s * NODE[MODE]; return { id: 'node' + i, boxes: [[x - 9 * s, y - 60 * s, 18 * s, 64 * s]] } }) } };
 
   // ---------- caLive ----------
   // the map key: the two marks in T.legend are drawn in the colours they have on the map
@@ -100,11 +110,11 @@ export default async function buildCatchment(kit, rw) {
       const [sx, sy] = rw.sheet; tag(g, T.acrossRw, sx + 16 * u, sy + 26 * u, -.015, 1, 14); legend(g, sx + 16 * u, sy + 58 * u);
     } else {
       g.drawImage(c, 0, 0); const S = sets[m], s = nu * S.s, items = S.nodes.map(p => [p, 0]).concat([[S.st, 1]]).sort((a, b) => a[0][1] - b[0][1]), ants = []; let mast;
-      items.forEach(([p, isSt]) => { if (isSt) mast = station(g, p[0], p[1], s, sh); else ants.push(node(g, p[0], p[1], s, sh)) });
+      items.forEach(([p, isSt]) => { if (isSt) mast = station(g, p[0], p[1], s, sh); else ants.push(node(g, p[0], p[1], s * NODE[m], sh)) });
       g.save(); g.setLineDash([5 * s, 6 * s]); g.lineDashOffset = reduce ? 0 : -now * 14 * s; g.strokeStyle = m === 'trial' ? 'rgba(42,33,24,.7)' : 'rgba(42,33,24,.45)'; g.lineWidth = 1.4 * s;
       ants.forEach(([x, y]) => { g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo((x + mast[0]) / 2, Math.min(y, mast[1]) - 50 * s, mast[0], mast[1]); g.stroke() }); g.restore();
       const sx = F.x + F.w * .04, sy = F.y + F.h * .07;
-      if (m === 'trial') { tag(g, T.trial, sx, sy, -.015, 1, 15); const n0 = S.nodes[0], n2 = S.nodes[2]; tag(g, T.measures1, n0[0] + 18 * u, n0[1] - 64 * s, -.02, 1, 13); tag(g, T.measures2, n2[0] - 16 * u, n2[1] + 16 * u, .02, -1, 13) }
+      if (m === 'trial') { tag(g, T.trial, sx, sy, -.015, 1, 15); const n0 = S.nodes[0], n2 = S.nodes[2]; tag(g, T.measures1, n0[0] + 18 * u, n0[1] - 112 * s, -.02, 1, 13); tag(g, T.measures2, n2[0] - 16 * u, n2[1] + 16 * u, .02, -1, 13) }
       else tag(g, T.catch, sx, sy, -.015, 1, 15);
       tag(g, T.illustration, sx, sy + 32 * u, .01, 1, 12);
       tag(g, T.station, S.st[0] + 34 * s, S.st[1] + 14 * u, .02, 1, 13); tag(g, T.radio, mast[0] + 12 * u, mast[1] - 10 * u, -.02, 1, 13);

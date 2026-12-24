@@ -193,13 +193,13 @@ html.js .stop.more:has(.dock)::after{display:none}
 /* a fade at the bottom edge says there is more to read inside the card */
 html.js .stop.more::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(rgba(243,234,215,0),var(--paper));pointer-events:none}
 
-html.js .sheet{position:fixed;z-index:8;left:0;right:0;bottom:0;max-height:calc(100% - var(--bar) - 18px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:84px;transform:translateY(calc(100% + 40px));visibility:hidden;transition:transform .7s cubic-bezier(.2,.75,.25,1),visibility 0s .7s}
+html.js .sheet{position:fixed;z-index:8;left:0;right:0;bottom:0;max-height:calc(100% - var(--bar) - 56px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:84px;transform:translateY(calc(100% + 40px));visibility:hidden;transition:transform .7s cubic-bezier(.2,.75,.25,1),visibility 0s .7s}
 html.js .sheet.on{transform:none;visibility:visible;transition:transform .7s cubic-bezier(.2,.75,.25,1),visibility 0s}
 
 /* stops 4 to 6: the world map fills the screen, so on wide screens their card is a strip along the bottom
-   (js/scene.js keeps 290px free for it: PANEL). The title and intro stay in a column on the left. */
+   (js/scene.js keeps 320px free for it and the bookmark under it: PANEL). The title and intro stay in a column on the left. */
 @media(min-width:900px){
-  html.js .stop:is(#our-plan,#our-team,#work-with-us){--r:0deg;position:fixed;top:auto;bottom:14px;left:20px;right:206px;max-height:276px}
+  html.js .stop:is(#our-plan,#our-team,#work-with-us){--r:0deg;position:fixed;top:auto;bottom:44px;left:20px;right:206px;max-height:276px}
   html.js :is(#our-plan,#our-team,#work-with-us) .card{position:relative;min-height:236px;padding:16px 18px 14px 250px}
   html.js :is(#our-plan,#our-team,#work-with-us) h2{position:absolute;left:22px;top:18px;width:212px;margin:0;font-size:30px}
   html.js :is(#our-plan,#our-team) .card>p:not(.tlhead,.note){position:absolute;left:22px;top:62px;width:204px;margin:0;font-size:14.5px;line-height:1.45}
@@ -253,6 +253,13 @@ ul.team li.hl{background:#f6dc8a;box-shadow:0 0 0 3px var(--pin)}
 .ctl button:hover{background:#fff}
 .ctl button:disabled{opacity:.45;cursor:default;background:var(--paper)}
 
+/* the bookmark: pulls Papers and hardware up over any stop; it rides on the sheet's top edge */
+.papers-tab{position:fixed;left:26px;bottom:0;z-index:8;display:flex;align-items:center;gap:9px;min-height:36px;padding:6px 14px 5px;background:var(--green);color:var(--paper);border:0;border-radius:5px 5px 0 0;box-shadow:0 -2px 8px rgba(20,14,6,.45);font:700 12.5px/1.15 var(--label);letter-spacing:.05em;text-transform:uppercase;text-align:left;cursor:pointer;touch-action:none;transform:translateY(var(--pull,0px));transition:transform .7s cubic-bezier(.2,.75,.25,1),padding .2s}
+.papers-tab::before{content:"";width:8px;height:8px;border:solid var(--pin);border-width:2.5px 0 0 2.5px;transform:translateY(2px) rotate(45deg);flex:none}
+.papers-tab.up::before{transform:translateY(-2px) rotate(225deg)}
+.papers-tab:hover{background:var(--green-dk);padding-bottom:11px}
+html.pulled .ctl{display:none}
+
 /* phones and narrow tablets: scene on top, card below it */
 @media(max-width:899px){
   html.js .stops{top:var(--ftop);bottom:64px;left:12px;right:12px;width:auto}
@@ -269,15 +276,18 @@ ul.team li.hl{background:#f6dc8a;box-shadow:0 0 0 3px var(--pin)}
   .alt .tape,.alt .lbl{display:none}
   .alt .where{border:0;padding:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100vw - 306px)}
   @media(max-width:360px){.alt .where{display:none}} /* no room beside the buttons: the height alone */
+  .papers-tab{left:10px;min-height:48px;width:104px;padding:6px 8px;gap:7px;font-size:11px;letter-spacing:.02em}
+  .alt{left:122px;bottom:16px}.alt .where{display:none!important}
+  @media(max-width:360px){.alt{display:none}}
   .ctl{bottom:8px;right:10px}.ctl button{padding:9px 10px;font-size:12px}
 }
 
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   html.js .stop.peel,html.js .stop.tape,html.js .stop.tape::before{animation:none}
-  html.js .sheet,html.js .sheet.on,.alt,.alt.off{transition:none}
+  html.js .sheet,html.js .sheet.on,.alt,.alt.off,.papers-tab{transition:none}
 }
 /* test switch: ?motion=reduce puts .reduce-motion on <html>; keep these rules the same as the @media block above */
 html.reduce-motion{scroll-behavior:auto}
 html.reduce-motion.js .stop.peel,html.reduce-motion.js .stop.tape,html.reduce-motion.js .stop.tape::before{animation:none}
-html.reduce-motion.js .sheet,html.reduce-motion.js .sheet.on,html.reduce-motion .alt,html.reduce-motion .alt.off{transition:none}
+html.reduce-motion.js .sheet,html.reduce-motion.js .sheet.on,html.reduce-motion .alt,html.reduce-motion .alt.off,html.reduce-motion .papers-tab{transition:none}
