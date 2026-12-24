@@ -1,7 +1,7 @@
 // Stop 5, "Our plan" (zoom out): a flat card map from Harwell to Sydney (cardMap in js/scene.js; stops 6 and 7 are the same
 // map, closer in and further out). Pinned: where we have been (green, like "So far" on the card: Seoul, Sydney, Antalya)
 // and what comes next (yellow: Harwell, Rwanda). A pencilled line joins them in the timeline's order, with an arrowhead on each leg. The UK and Rwanda are
-// raised. The timeline itself is on the card (story.json); clicking a pin lights up its step there (hits). Nothing here moves.
+// raised. The timeline itself is on the card (story.json); pointing at or clicking a pin makes it pop up and lights up its label and its step there (hits).
 
 const PLACES = [      // in the timeline's order. id: the step's "pin" in story.json; ll: [lat, lon]; side and dy place the tag beside its pin (small: on phones)
   { id: 'seoul', ll: [37.57, 126.98], t: 'seoul', side: -1, dy: -17, past: true },
@@ -22,7 +22,7 @@ export default async function buildPlan(kit) {
     legs.push([a, b, cx, cy, x, y]); g.quadraticCurveTo(cx, cy, x, y);
   });
   g.stroke(); g.restore();
-  const tags = PLACES.map((p, i) => { const { side, dy } = small && p.small || p; return tag(g, T[p.t], at[i][0] + side * 13 * u, at[i][1] + dy * u, side * .02, side, small ? 13 : 14) });
+  const tags = PLACES.map((p, i) => { const { side, dy } = small && p.small || p; p.label = [T[p.t], at[i][0] + side * 13 * u, at[i][1] + dy * u, side * .02, side, small ? 13 : 14]; return tag(g, ...p.label) });
   // the arrowheads, which way we are heading: each as near the middle of its leg as it can be without touching a tag, a pin or another arrow
   const s = (small ? 11 : 13) * u, taken = [...tags.filter(Boolean), ...at.map(([x, y]) => [x - 9 * u, y - 16 * u, 18 * u, 25 * u])];
   legs.forEach(([a, b, cx, cy, x, y]) => {
@@ -33,6 +33,6 @@ export default async function buildPlan(kit) {
     g.lineJoin = 'round'; g.lineWidth = 2.5 * u; g.strokeStyle = '#f3ead7'; g.stroke(); g.fillStyle = '#2a2118'; g.fill(); g.restore(); taken.push([X - s / 2, Y - s / 2, s, s]);
   });
   PLACES.forEach((p, i) => pin(g, ...at[i], p.past ? '#5d7d4c' : '#e3b62c'));
-  plan.hits = PLACES.map((p, i) => ({ id: p.id, boxes: [tags[i], [at[i][0] - 8 * u, at[i][1] - 8 * u, 16 * u, 16 * u]].filter(Boolean) }));
+  plan.hits = PLACES.map((p, i) => ({ id: p.id, boxes: [tags[i], [at[i][0] - 8 * u, at[i][1] - 8 * u, 16 * u, 16 * u]].filter(Boolean), pop: { pin: at[i], col: p.past ? '#5d7d4c' : '#e3b62c', label: p.label } }));
   return { plan };
 }

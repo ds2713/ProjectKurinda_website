@@ -126,9 +126,9 @@ let W = 0, H = 0, DPR = 1, u = 1, F = null;
 const sh = (g, b, ox, oy, a = .5) => { g.shadowColor = `rgba(30,18,8,${a})`; g.shadowBlur = b * u; g.shadowOffsetX = ox * u; g.shadowOffsetY = oy * u };
 const kraftOver = (g, W, H, path, a) => { g.save(); g.clip(path); g.globalCompositeOperation = 'multiply'; g.globalAlpha = a; g.fillStyle = g.createPattern(KRAFT, 'repeat'); g.fillRect(0, 0, W, H); g.restore() };
 const card = (g, W, H, path, col, s, a = .5) => { g.save(); sh(g, ...s); g.fillStyle = col; g.fill(path); g.restore(); kraftOver(g, W, H, path, a) };
-function tag(g, t, x, y, rot = 0, side = 1, size = 14) {
+function tag(g, t, x, y, rot = 0, side = 1, size = 14, paper = '#f3ead7') {
   if (!t) return; g.save(); g.font = `700 ${size * u}px "Courier Prime","Courier New",monospace`; const tw = g.measureText(t).width + 16 * u, x0 = side > 0 ? 0 : -tw; if (x + x0 < 4 * u) x = 4 * u - x0; else if (x + x0 + tw > W - 4 * u) x = W - 4 * u - tw - x0; g.translate(x, y); g.rotate(rot);
-  g.shadowColor = 'rgba(40,22,8,.4)'; g.shadowBlur = 4 * u; g.shadowOffsetY = 2 * u; g.fillStyle = '#f3ead7'; g.fillRect(x0, -12 * u * size / 14, tw, 24 * u * size / 14); g.shadowColor = 'transparent'; g.fillStyle = '#2a2118'; g.textBaseline = 'middle'; g.fillText(t, x0 + 8 * u, 0); g.restore();
+  g.shadowColor = 'rgba(40,22,8,.4)'; g.shadowBlur = 4 * u; g.shadowOffsetY = 2 * u; g.fillStyle = paper; g.fillRect(x0, -12 * u * size / 14, tw, 24 * u * size / 14); g.shadowColor = 'transparent'; g.fillStyle = '#2a2118'; g.textBaseline = 'middle'; g.fillText(t, x0 + 8 * u, 0); g.restore();
   return [x + x0, y - 12 * u * size / 14, tw, 24 * u * size / 14];   // where it ended up (unrotated), for hit areas
 }
 function pin(g, x, y, col = '#e3b62c') { g.save(); sh(g, 4, 3, 4); g.fillStyle = col; g.beginPath(); g.arc(x, y, 7 * u, 0, 7); g.fill(); g.restore(); g.save(); g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(x - 2.2 * u, y - 2.2 * u, 2.3 * u, 0, 7); g.fill(); g.restore() }
@@ -464,13 +464,16 @@ function drawSel() {
   if (!sel) popped = null;
   const h = sel && hitsNow().find(k => k.id === sel); if (!h) return;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.strokeStyle = '#f2c230'; ctx.lineWidth = 3.5 * u; ctx.lineJoin = 'round'; ctx.shadowColor = 'rgba(30,18,8,.55)'; ctx.shadowBlur = 5 * u;
-  if (h.pop) {
-    const { pin: [px, py], thread, grey } = h.pop, all = new Path2D(); all.rect(0, 0, W, H); hitsNow().forEach(o => o.boxes.forEach(b => all.rect(...b)));
+  const { pin: [px, py], col, k = 1, thread, label } = h.pop;
+  if (thread) {                                          // a person: their thread, behind the other photos, and a frame round theirs
+    const all = new Path2D(); all.rect(0, 0, W, H); hitsNow().forEach(o => o.boxes.forEach(b => all.rect(...b)));
     ctx.save(); ctx.clip(all, 'evenodd'); ctx.lineWidth = 3 * u; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(px, py); ctx.quadraticCurveTo(...thread); ctx.stroke(); ctx.restore();
-    ctx.save(); ctx.shadowColor = 'transparent'; ctx.translate(px, py); const big = 1.55 * popIn(h.id); ctx.scale(big, big); pin(ctx, 0, 0, grey ? '#9c9284' : '#e3b62c'); ctx.restore();
+    h.boxes.forEach(([x, y, w, k]) => ctx.strokeRect(x - 5 * u, y - 5 * u, w + 10 * u, k + 10 * u));
   }
-  h.boxes.forEach(([x, y, w, k]) => ctx.strokeRect(x - 5 * u, y - 5 * u, w + 10 * u, k + 10 * u)); ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
-  if (h.name) { const [x, y, w, k] = h.boxes[0], left = x > W * .6; tag(ctx, h.name.toUpperCase(), left ? x - 9 * u : x + w + 9 * u, y + k / 2, 0, left ? -1 : 1, innerWidth < 900 ? 13 : 14) }
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+  if (label) tag(ctx, ...label, '#f6dc8a');              // a place on the plan: its label lights up like its step on the card
+  const big = 1.6 * k * popIn(h.id); ctx.save(); ctx.translate(px, py); ctx.scale(big, big); pin(ctx, 0, 0, col); ctx.restore();
+  if (h.name) { const left = px > W * .6, gap = 11 * u * k + 9 * u; tag(ctx, h.name.toUpperCase(), left ? px - gap : px + gap, py, 0, left ? -1 : 1, innerWidth < 900 ? 13 : 14) }
 }
 document.addEventListener('click', e => {
   if (stop === SENSOR - 1 && !anim && !pulled && hitAt(e)) return go(SENSOR, { from: 'click' });      // a sensor on the ground: see it up close

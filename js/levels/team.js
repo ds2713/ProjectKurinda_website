@@ -87,5 +87,5 @@ export default async function buildTeam(kit) {
   });
   // small pins: Oxford, Harwell and London almost touch
   items.forEach(p => { g.save(); g.translate(p.px, p.py); g.scale(.62, .62); pin(g, 0, 0, p.former ? '#9c9284' : '#e3b62c'); g.restore() });
-  return { team: { img: c, unit: map.unit, A: { uk: [map.X(LONDON[0]), map.Y(LONDON[1])], c: [F.cx, F.cy] }, hits: items.map(p => ({ id: p.name, boxes: p.boxes, pop: { pin: [p.px, p.py], thread: p.thread, grey: p.former } })) } };
+  return { team: { img: c, unit: map.unit, A: { uk: [map.X(LONDON[0]), map.Y(LONDON[1])], c: [F.cx, F.cy] }, hits: items.map(p => ({ id: p.name, boxes: p.boxes, pop: { pin: [p.px, p.py], thread: p.thread, col: p.former ? '#9c9284' : '#e3b62c' } })) } };
 }

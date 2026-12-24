@@ -2,7 +2,7 @@
 // the Systematic Observations Financing Facility (SOFF, a UN fund for missing basic weather stations) has support programmed:
 // https://un-soff.org/operations/countries/, "Readiness support programmed", 66 countries, read 24 Dec 2026. Rwanda, our first case
 // study, is on the list too and keeps its yellow pin. The list is about weather stations, not soil or slope sensors, and a pin is
-// not a partnership or a plan: the card says so. Nothing here pings. On phones the map is wider than the screen and a sideways drag slides it. Clicking a pin shows the country's name (hits).
+// not a partnership or a plan: the card says so. Nothing here pings. On phones the map is wider than the screen and a sideways drag slides it. Pointing at or clicking a pin makes it pop up with the country's name (hits).
 // Positions are rough middles of each country, for a pin on a world map only.
 
 const SOFF = { // name: [lat, lon]
@@ -21,15 +21,16 @@ const SOFF = { // name: [lat, lon]
   'Trinidad and Tobago': [10.5, -61.3], Tuvalu: [-8.5, 179.2], Uganda: [1.3, 32.4], Tanzania: [-6.3, 34.8], Vanuatu: [-16, 167], Zambia: [-13.5, 27.8],
 };
 
+const RED = '#c23a2b';
 export default async function buildJoin(kit) {
   const { u, pin, tag } = kit, T = kit.labels, small = innerWidth < 900, join = await kit.cardMap('join', { raise: ['Rwanda'] }), g = join.img.getContext('2d');
   const k = small ? .6 : .68, at = ([lat, lon]) => [join.X(lon < -150 ? lon + 360 : lon), join.Y(lat)];   // the map runs from 150 W eastward to 150 W
   const names = Object.keys(SOFF).filter(n => n !== 'Rwanda'), boxes = {};
   names.forEach(n => {
-    const [x, y] = at(SOFF[n]); g.save(); g.translate(x, y); g.scale(k, k); pin(g, 0, 0, '#c23a2b'); g.restore(); boxes[n] = [[x - 7 * k * u, y - 7 * k * u, 14 * k * u, 14 * k * u]];
+    const [x, y] = at(SOFF[n]); g.save(); g.translate(x, y); g.scale(k, k); pin(g, 0, 0, RED); g.restore(); boxes[n] = [[x - 7 * k * u, y - 7 * k * u, 14 * k * u, 14 * k * u]];
   });
   const [rx, ry] = at(SOFF.Rwanda); if (!small) tag(g, T.rwCase, rx - 14 * u, ry + 22 * u, -.03, -1, 14); pin(g, rx, ry);
-  if (!small) { join.hits = names.map(n => ({ id: n, name: n, boxes: boxes[n] })); return { join } }
+  if (!small) { join.hits = names.map(n => ({ id: n, name: n, boxes: boxes[n], pop: { pin: at(SOFF[n]), col: RED, k } })); return { join } }
   // phones: the picture is wider than the screen. x is how far it has been dragged; it glides on a little after a drag and
   // slides back to Rwanda when the visitor leaves, so the camera always meets it in the middle
   const { W, F, reduce } = kit, off = join.off, lo = Math.min(0, W + off - join.img.width), hi = Math.max(0, off), d = W / innerWidth;
@@ -42,7 +43,7 @@ export default async function buildJoin(kit) {
     const x = rx - off + S.x; if (x > 0 && x < W + 150 * d) tag(ctx, T.rwCase, x - 12 * u, ry + 24 * u, -.03, -1, 12);      // Rwanda's label goes with its pin
     if (kit.at === STOP && !S.used) tag(ctx, T.drag, W - 12 * d, F.y + 24 * d, .015, -1, 13);
   };
-  join.hits = names.map(n => ({ id: n, name: n, get boxes() { return boxes[n].map(([x, y, w, h]) => [x - off + S.x, y, w, h]) } }));
+  join.hits = names.map(n => ({ id: n, name: n, get boxes() { return boxes[n].map(([x, y, w, h]) => [x - off + S.x, y, w, h]) }, get pop() { const [x, y] = at(SOFF[n]); return { pin: [x - off + S.x, y], col: RED, k } } }));
   return { join };
 }
 
