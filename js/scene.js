@@ -33,13 +33,13 @@ function modesHTML(m) {
   return `<div class="dock"><div class="modes" role="group" aria-label="${esc(m.label)}">${m.items.map((x, i) => `<button type="button" data-mode="${esc(x.id)}" aria-pressed="${i ? 'false' : 'true'}">${esc(x.button)}</button>`).join('')}</div>` +
     `<ul class="mnotes" aria-live="polite">${m.items.map((x, i) => `<li data-mode-note="${esc(x.id)}"${i ? '' : ' class="on"'}>${inline(x.note)}</li>`).join('')}</ul></div>`;
 }
-// a team slip's pictures: the photo (or a striped placeholder) with the employer's logo under it. Both are decorative
+// a team slip's pictures: the photo (or a striped placeholder) on the left, the employer's logo top right. Both are decorative
 // (the name and the employer are in the text), and lazy, so nothing loads before the team card is on screen.
-const slipPics = m => `<span class="pics" aria-hidden="true"><span class="ph">${m.photo ? `<img src="${esc(m.photo)}" alt="" width="280" height="280" loading="lazy">` : ''}</span>` +
-  `${m.logo ? `<img class="org" src="${esc(m.logo.src)}" alt="" width="${m.logo.w}" height="${m.logo.h}" loading="lazy">` : ''}</span>`;
+const slipPics = m => `<span class="ph" aria-hidden="true">${m.photo ? `<img src="${esc(m.photo)}" alt="" width="280" height="280" loading="lazy">` : ''}</span>` +
+  (m.logo ? `<img class="org" src="${esc(m.logo.src)}" alt="" width="${m.logo.w}" height="${m.logo.h}" loading="lazy">` : '');
 function stopHTML(s, i) {
   const H = i ? 'h2' : 'h1';
-  let h = `<article class="card"><p class="no">${esc(s.kicker)}</p><${H} id="${esc(s.id)}-h">${esc(s.title)}</${H}>`;
+  let h = `<article class="card"><p class="no">${esc(s.kicker)}</p><${H} id="${esc(s.id)}-h">${s.titleLogo ? `<img src="${esc(s.titleLogo)}" alt="${esc(s.title)}" width="1191" height="439">` : esc(s.title)}</${H}>`;
   if (s.mission) h += `<p class="mission">${inline(s.mission)}</p>`;
   (s.body || []).forEach(p => h += `<p>${inline(p)}</p>`);
   if (s.strip) h += stripHTML(s.strip);
@@ -497,7 +497,7 @@ $('.skip').addEventListener('click', e => { e.preventDefault(); const c = panel(
   try { const r = await fetch('content/story.json'); if (!r.ok) throw new Error(r.status); TEXT = await r.json() }
   catch (err) { console.warn('content/story.json did not load; using the text in index.html.', err) }
   if (TEXT) { renderText(); IDS = TEXT.stops.map(s => s.id).concat(TEXT.footer.id); NAMES = TEXT.stops.map(s => s.name).concat(TEXT.footer.name) }
-  else { IDS = secs.map(s => s.id).concat(sheet.id); NAMES = secs.map(s => norm(s.querySelector('h1,h2'))).concat(norm(sheet.querySelector('h2'))) }
+  else { IDS = secs.map(s => s.id).concat(sheet.id); NAMES = secs.map(s => norm(s.querySelector('h1,h2')) || s.querySelector('h1 img').alt).concat(norm(sheet.querySelector('h2'))) }
   wireModes(kit);
   // the board texture: encoded off the main thread (toBlob), applied when ready; the board colour shows until then
   KRAFT.toBlob(b => { if (!b) return; const kurl = `url(${URL.createObjectURL(b)})`; document.body.style.backgroundImage = kurl; $('#sceneBox').style.backgroundImage = kurl }, 'image/jpeg', .8);

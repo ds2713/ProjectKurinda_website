@@ -72,6 +72,7 @@ nav .menu hr{border:0;border-top:1px dashed rgba(42,33,24,.35);margin:4px 8px}
 .stop{--r:-.4deg}.stop:nth-child(even){--r:.35deg}
 .no{margin:0;font:700 13px/1.2 var(--label);letter-spacing:.14em;text-transform:uppercase;color:var(--green)}
 h1,h2{font:700 clamp(30px,4vw,44px)/1 var(--title);text-transform:uppercase;margin:.25em 0 .35em;color:var(--green-dk)}
+h1 img{display:block;width:min(250px,72%);height:auto}
 .card p{margin:.45em 0}
 .mission{font-size:1.08em;font-weight:500}
 .todo{background:rgba(227,182,44,.38);padding:0 3px;font:700 .86em var(--label)}
@@ -91,19 +92,20 @@ ol.timeline li::before{content:"";position:absolute;left:-25px;top:.3em;width:12
 ol.timeline li.past::before{background:var(--green)}
 ol.timeline b{font:700 13px var(--label);letter-spacing:.06em;display:block;color:var(--green-dk)}
 ul.team{list-style:none;margin:10px 0 4px;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));font-size:14px;line-height:1.35}
-ul.team li{display:flow-root;background:#fbf6ea;padding:12px 12px 12px 126px;box-shadow:1px 2px 5px rgba(40,25,10,.25)}
+ul.team li{display:flow-root;background:#fbf6ea;padding:10px 10px 10px 86px;box-shadow:1px 2px 5px rgba(40,25,10,.25)}
 ul.team li.former{background:transparent;box-shadow:none;border:1.5px dashed rgba(42,33,24,.3);color:rgba(42,33,24,.68);font-style:italic}
 ul.team li.former b{color:rgba(44,61,36,.8);font-style:normal}
-ul.team b{display:block;font:700 15px/1.25 var(--label);color:var(--green-dk);margin-bottom:1px}
-/* the photo as a small polaroid, the employer's logo under it. Logo sizes (story.json) give wide and square marks about the same area */
-ul.team .pics{float:left;margin-left:-114px;width:100px;display:flex;flex-direction:column;align-items:center;gap:9px}
-ul.team .ph{width:84px;height:94px;background:#fff;padding:5px 5px 15px;box-shadow:0 1px 4px rgba(40,25,10,.35);transform:rotate(-1.5deg)}
+ul.team b{display:block;font:700 14px/1.25 var(--label);color:var(--green-dk);margin-bottom:1px}
+/* one row: the photo as a small polaroid on the left, the text, the employer's logo top right.
+   Logo sizes (story.json) give wide and square marks about the same area; on narrow slips the wide ones shrink */
+ul.team .ph{float:left;margin-left:-76px;width:64px;height:73px;background:#fff;padding:4px 4px 13px;box-shadow:0 1px 4px rgba(40,25,10,.35);transform:rotate(-1.5deg)}
 ul.team .ph img{display:block;width:100%;height:100%;object-fit:cover}
 ul.team .ph:empty::before{content:"";display:block;height:100%;background:repeating-linear-gradient(45deg,#d9ccb0 0 3px,#cbbd9e 3px 6px)}
 ul.team li:nth-child(even) .ph{transform:rotate(1.5deg)}
-ul.team .org{display:block;mix-blend-mode:multiply}
+ul.team .org{float:right;margin:1px 0 6px 8px;max-width:66px;height:auto;mix-blend-mode:multiply}
+@media(min-width:900px){ul.team .org{max-width:88px}}
 ul.team li.former .ph{opacity:.6;filter:grayscale(1)}
-ul.team .place{display:block;font:400 12.5px/1.3 var(--label);color:rgba(42,33,24,.75);margin-bottom:5px;font-style:normal}
+ul.team .place{display:block;font:400 12px/1.3 var(--label);color:rgba(42,33,24,.75);margin-bottom:3px;font-style:normal}
 .mail{display:inline-block;margin-top:6px;background:var(--green);color:var(--paper);text-decoration:none;font:700 clamp(17px,2.2vw,22px)/1.1 var(--label);padding:13px 16px;box-shadow:2px 4px 10px rgba(20,14,6,.45);transform:rotate(-.6deg)}
 .mail:hover{background:var(--green-dk);color:#fff}
 
@@ -207,6 +209,8 @@ html.js .sheet.on{transform:none;visibility:visible;transition:transform .7s cub
   html.js .card .dock .mnotes{font-size:12px;line-height:1.35}
   html.js h1,html.js h2{font-size:clamp(26px,7vw,36px)}
   html.js body{font-size:16px}
+  h1 img{width:160px}
+  html.js h1:has(img){margin:.2em 0 .25em}
   .alt{top:auto;bottom:10px;left:10px;transform:rotate(-1deg);width:auto;padding:7px 9px;display:flex;gap:10px;align-items:center}
   .alt .tape,.alt .lbl{display:none}
   .alt .where{border:0;padding:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100vw - 260px)}

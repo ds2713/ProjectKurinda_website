@@ -26,6 +26,7 @@ All text lives in `content/story.json`. Change it there, then make the same chan
 
 - `{TODO}` in a string marks an unknown. It shows as a yellow TODO tag. Don't remove it until the fact is known and sourced.
 - `{EMAIL}` becomes the contact link (`site.email`, info@kurinda.space).
+- `titleLogo` on a stop shows that picture as its title; `title` is then the alt text.
 - Each person in `team` can have a `photo` (a square WebP in `assets/img/team/`; without one the slip and polaroid stay striped) and a `logo` (`src`, and `w` and `h` in CSS pixels, chosen so wide and square logos take up about the same area).
 - `labels` holds the words drawn on the card pictures (Rwanda, pass, event, scale labels and so on). Keys starting with `_` are notes for editors and are not shown.
 - `site.title` and `site.description` must match the `<title>`, `meta description`, `og:title` and `og:description` in `index.html`.
