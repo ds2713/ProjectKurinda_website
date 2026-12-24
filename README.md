@@ -12,10 +12,10 @@ GitHub Pages serves the `main` branch at kurinda.space (`CNAME`; don't edit it).
 | `404.html` | GitHub Pages serves this for any missing URL, such as the old pages. Same CSS, no scene, all paths absolute (`/css/style.css`). |
 | `css/style.css` | All styling: paper cards, the nav bar, the no-JavaScript long page (`html.no-js`) and the scene layout (`html.js`). |
 | `js/scene.js` | The engine and drawing kit. It renders the cards from `story.json`, draws the card pictures, moves the camera stop by stop and handles wheel, swipe, keys and the nav. |
-| `js/levels/` | One file per stop: `orbit.js` (0), `earth.js` (1), `rwanda.js` (2), `catchment.js` (3), `plan.js` (4), `team.js` (5), `join.js` (6). Stops 4 to 6 load only once the visitor leaves the first screen. |
+| `js/levels/` | One file per stop: `orbit.js` (0), `earth.js` (1), `rwanda.js` (2), `catchment.js` (3), `sensor.js` (4), `plan.js` (5), `team.js` (6), `join.js` (7). Stops 4 to 7 load only once the visitor leaves the first screen. |
 | `content/story.json` | All site text: cards, nav, buttons, canvas labels, footer, the 404 page. |
 | `assets/data/` | Map data: `world-simple.js` (Natural Earth countries) and `rwanda-elev.png` (Rwanda elevation for stop 2), plus their sources. |
-| `assets/img/` | Logo (`kurinda-logo.svg`), favicons, the share image (`share.jpg`), `team/` (photos, 420 px square WebP) and `logos/` (team members' employers). |
+| `assets/img/` | Logo (`kurinda-logo.svg`), favicons, the share image (`share.jpg`), `sensor/` (V1.1: pictures for the model, and photos), `team/` (photos, 420 px square WebP) and `logos/` (team members' employers). |
 | `assets/papers/` | The three PDFs linked from the site. |
 | `.claude/` | Local tools: `serve.ps1` (preview server), `check-links.ps1` (link check), `simplify-world.ps1` (makes `world-simple.js`). |
 

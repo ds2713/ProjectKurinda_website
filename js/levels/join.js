@@ -1,4 +1,4 @@
-// Stop 6, "Work with us": the card map pulled back to the whole width of the world, Rwanda in the middle and the far north cropped (cardMap in js/scene.js). Red pins: the countries where
+// Stop 7, "Work with us": the card map pulled back to the whole width of the world, Rwanda in the middle and the far north cropped (cardMap in js/scene.js). Red pins: the countries where
 // the Systematic Observations Financing Facility (SOFF, a UN fund for missing basic weather stations) has support programmed:
 // https://un-soff.org/operations/countries/, "Readiness support programmed", 66 countries, read 24 Dec 2026. Rwanda, our first case
 // study, is on the list too and keeps its yellow pin. The list is about weather stations, not soil or slope sensors, and a pin is

@@ -13,8 +13,9 @@ const motionParam = new URLSearchParams(location.search).get('motion') === 'redu
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || motionParam;
 if (motionParam) document.documentElement.classList.add('reduce-motion');
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const WORK = 4;              // stops 0..3 are "Our work"; 4 plan, 5 team, 6 work with us
-const SHEET = 7;             // one step past stop 6: the footer sheet
+const WORK = 5;              // stops 0..4 are "Our work"; 5 plan, 6 team, 7 work with us
+const SENSOR = 4;            // "Our sensor", the last of them: from here on the pictures are fetched later
+const SHEET = 8;             // one step past stop 7: the footer sheet
 
 // ---------- text: content/story.json, rendered as real HTML ----------
 let TEXT = null;
@@ -38,6 +39,11 @@ function modesHTML(m) {
 // (the name and the employer are in the text), and lazy, so nothing loads before the team card is on screen.
 const slipPics = m => `<span class="ph" aria-hidden="true">${m.photo ? `<img src="${esc(m.photo)}" alt="" width="420" height="420" loading="lazy">` : ''}</span>` +
   (m.logo ? `<img class="org" src="${esc(m.logo.src)}" alt="" width="${m.logo.w}" height="${m.logo.h}" loading="lazy">` : '');
+// stop 4: the parts of the sensor (a click turns the model to it) and the photos (a click opens one whole on the table); js/levels/sensor.js
+function partsHTML(s) {
+  return `<ul class="parts">${s.parts.map((p, i) => `<li><button type="button" data-part="${esc(p.id)}" data-short="${esc(p.short)}" aria-pressed="false"><i>${i + 1}</i><span>${esc(p.name)}</span> <small>${esc(p.part)}</small> <span class="more">${esc(p.more)}</span></button></li>`).join('')}</ul>` +
+    `<p class="tlhead">${esc(s.photos.head)}</p><div class="shots">${s.photos.items.map(p => `<button type="button" data-shot="${esc(p.id)}"${p.lie ? ' data-lie' : ''}${p.tags ? ` data-tags="${esc(p.tags.join('|'))}"` : ''} aria-pressed="false"><img src="${esc(p.src)}" alt="${esc(p.alt)}" width="${p.w}" height="${p.h}" loading="lazy"><span>${esc(p.caption)}</span></button>`).join('')}</div>`;
+}
 function stopHTML(s, i) {
   const H = i ? 'h2' : 'h1';
   let h = `<article class="card"><${H} id="${esc(s.id)}-h">${s.titleLogo ? `<img src="${esc(s.titleLogo)}" alt="${esc(s.title)}" width="1191" height="439">` : esc(s.title)}</${H}>`;
@@ -50,9 +56,11 @@ function stopHTML(s, i) {
       `<li${b.past ? ' class="past"' : ''}${it.pin ? ` data-pin="${esc(it.pin)}"` : ''}><b>${esc(it.when)}</b> ${inline(it.text)}${it.link ? ` <a href="${esc(it.link.href)}" target="_blank" rel="noopener">${esc(it.link.text)}</a>` : ''}</li>`).join('') + '</ol>';
   });
   if (s.team) h += `<ul class="team">${s.team.map(m => `<li${m.former ? ' class="former"' : ''} data-pin="${esc(m.name)}">${slipPics(m)}<b>${esc(m.name)}</b> <span class="place">${inline(m.place)}</span> ${inline(m.line)}${m.linkedin ? ` <a class="in" href="${esc(m.linkedin)}" target="_blank" rel="noopener" aria-label="LinkedIn: ${esc(m.name)}">LinkedIn</a>` : ''}</li>`).join('')}</ul>`;
+  if (s.parts) h += partsHTML(s);
   if (s.note) h += `<p class="note">${inline(s.note)}</p>`;
   h += linkList(s.links);
   if (s.email) h += `<p class="dock">${s.emailLead ? `<span class="lead">${esc(s.emailLead)}</span>` : ''}<a class="mail" href="mailto:${esc(TEXT.site.email)}">${esc(TEXT.site.email)}</a></p>`;
+  if (s.parts) h += `<div class="dock"><p id="partNow" aria-live="polite" data-rest="${esc(s.hint)}" data-shot="${esc(s.photos.hint)}">${esc(s.hint)}</p></div>`;
   return h + '</article>';
 }
 function footerHTML(f) {
@@ -80,7 +88,7 @@ function renderText() {
     `<hr><a href="#${esc(TEXT.footer.id)}">${esc(TEXT.footer.name)}</a>`;
   $('#workMenu').setAttribute('aria-label', TEXT.nav.menuLabel); $('#navBtn').setAttribute('aria-label', TEXT.nav.button);
   const ui = TEXT.ui;
-  $('#loading').textContent = ui.loading;
+  $('#loading span').textContent = ui.loading;
   $('#alt .lbl').textContent = ui.altitude;
   $$('#alt .tape span').forEach((s, i) => s.textContent = ui.tape[i]);
   $('#next span').textContent = ui.next; $('#next').setAttribute('aria-label', ui.nextLabel);
@@ -200,7 +208,7 @@ const kit = {
   reduce, mk, rng, tick, sm, sh, grain, card, kraftOver, tag, pin, drawSat, satOnGlobe, wire,
   D2R, xyz, RWC, NWP, COUNTRIES, ViewC, landPath, split, orbitPts, front, globeLayer, KRAFT,
   noise, flatFrame: (...a) => flatFrame(...a), flatLayer: o => flatLayer(o), cardMap: (name, o) => flatLayer({ ...mapFit(name), ...o }), mapArea: () => mapArea(), LONDON: [-0.128, 51.507],
-  get story() { return TEXT },
+  get story() { return TEXT }, get at() { return anim || !ready || hold ? -1 : stop },
   get ARCLL() { return ARCLL }, get USE() { return USE }, paint: () => paint(),
   get W() { return W }, get H() { return H }, get u() { return u }, get F() { return F },
   get labels() { return (TEXT && TEXT.labels) || {} },
@@ -215,7 +223,7 @@ function placeholder(name, rect) {
   tag(g, kit.labels.placeholder, rect[0] + 16 * u, rect[1] + 26 * u, -.02, 1, 12);
   grain(g, W, H); return { img: c }
 }
-// ---------- flat card maps for stops 4 to 6 (flatLayer from zoom-flow.html) ----------
+// ---------- flat card maps for stops 5 to 7 (flatLayer from zoom-flow.html) ----------
 // The frame: the map's box fitted into `box` (default: the prototype's 92% x 90% of the scene frame).
 const LONDON = [-0.128, 51.507];
 function flatFrame(b, cos, box) {
@@ -242,8 +250,8 @@ function flatLayer(o) {
   grain(g, W, H);
   return Object.assign(fr, { img: c, note: [x0 + mw * .03, y0 + mh * .08] });
 }
-// Stops 4 to 6: one card map at three framings. The region named here always fits the free space; land and sea carry on round it.
-// Wide screens: the map fills the screen and runs on behind the panel, a strip along the bottom (css: "stops 4 to 6").
+// Stops 5 to 7: one card map at three framings. The region named here always fits the free space; land and sea carry on round it.
+// Wide screens: the map fills the screen and runs on behind the panel, a strip along the bottom (css: "stops 5 to 7").
 // Phones and narrow tablets: a framed card map above the card.
 const PANEL = 320, MAPS = {
   plan: { w: -30, e: 160, s: -39, n: 63 },              // Harwell to Sydney
@@ -268,10 +276,10 @@ const mapFrame = name => { const o = mapFit(name); return flatFrame(o.b, o.cos, 
 
 // ---------- stage ----------
 const cv = $('#scene'), ctx = cv.getContext('2d');
-const KEYS = ['g0', 'g1', 'ga', 'gb', 'rw', 'ca', 'rw2', 'plan', 'team', 'join'];
-const STOPK = [0, 1, 4, 5, 7, 8, 9, 9];                    // stop -> picture; stop 7 is the sheet over the last map
-const ALT = [0, .3, .42, .52, .62, 1, .62, .5, .42, .3];   // 0 = top of the tape (orbit), 1 = ground
-// Stops 4 to 6 (js/levels/plan.js, team.js, join.js), the team photos and, on full-quality devices, the detailed coastlines are fetched
+const KEYS = ['g0', 'g1', 'ga', 'gb', 'rw', 'ca', 'sen', 'rw2', 'plan', 'team', 'join'];
+const STOPK = [0, 1, 4, 5, 6, 8, 9, 10, 10];               // stop -> picture; stop 8 is the sheet over the last map
+const ALT = [0, .3, .42, .52, .62, 1, 1, .62, .5, .42, .3];   // 0 = top of the tape (orbit), 1 = ground
+// Stops 5 to 7 (js/levels/plan.js, team.js, join.js), the team photos and, on full-quality devices, the detailed coastlines are fetched
 // after the first screen. Each picture is drawn once, complete and out of sight; a move to a stop that is not drawn yet waits for it.
 let LATER = null, fetchP = null, laterP = null, waiting = false, coast = 0;    // coast: 0 simplified, 1 detailed
 const late = ms => new Promise(r => setTimeout(r, ms));
@@ -283,10 +291,10 @@ function loadCoast() {                                 // 756 KB, 236 KB zipped;
   return Promise.race([got, late(6000)]).then(ok => { if (ok) { readWorld(); coast = 1 } else console.warn('Detailed coastlines did not load in time: the simplified ones stay.') });
 }
 function fetchLater() {
-  return fetchP || (fetchP = Promise.all([import('./levels/plan.js'), import('./levels/team.js'), import('./levels/join.js'), loadCoast()]).then(async ([p, t, j]) => {
+  return fetchP || (fetchP = Promise.all([import('./levels/plan.js'), import('./levels/team.js'), import('./levels/join.js'), import('./levels/sensor.js').then(async s => { await Promise.race([s.load(), late(5000)]); return s }), loadCoast()]).then(async ([p, t, j, s]) => {
     const photos = t.loadPhotos(kit).then(() => true);
     if (!await Promise.race([photos, late(5000)])) photos.then(redrawTeam);     // photos this late are the one thing drawn in afterwards
-    return [p.default, t.default, j.default];
+    return [p.default, t.default, j.default, s.default];
   }).catch(err => { fetchP = null; throw err }));
 }
 function wantLater() {
@@ -297,7 +305,7 @@ function wantLater() {
       await still(); if (LAY !== at) continue;           // the window changed size meanwhile: draw them again
       LATER = fs; Object.assign(at, o); edges(at); camD = CW[STOPK[stop]]; paint();
     }
-  }).catch(err => { laterP = null; console.warn('Stops 4 to 6 did not load: placeholders stay.', err) }));
+  }).catch(err => { laterP = null; console.warn('Stops 5 to 7 did not load: placeholders stay.', err) }));
 }
 async function redrawTeam() {
   while (!LATER) await late(200); await still();
@@ -307,15 +315,17 @@ function maps(L) {
   if (LATER) { LATER.forEach(f => Object.assign(L, f(kit))); return }
   const S = n => (TEXT ? TEXT.stops[n].name : NAMES[n]);
   const plan = mapFrame('plan'), eu = mapFrame('team'), world = mapFrame('join');
-  L.plan = Object.assign(placeholder(S(4), plan.rect), plan);
-  L.team = Object.assign(placeholder(S(5), eu.rect), eu);
-  L.join = Object.assign(placeholder(S(6), world.rect), world);
+  L.sen = Object.assign(placeholder(S(SENSOR), [F.x, F.y + F.h * .1, F.w, F.h * .8]), { A: { c: [F.cx, F.cy] }, unit: 1 });
+  L.plan = Object.assign(placeholder(S(5), plan.rect), plan);
+  L.team = Object.assign(placeholder(S(6), eu.rect), eu);
+  L.join = Object.assign(placeholder(S(7), world.rect), world);
 }
 function edges(L) {
   const e = (a, b, fa, fb, ratio) => ({ a, b, fa: L[KEYS[a]].A[fa], fb: L[KEYS[b]].A[fb], ratio: ratio || L[KEYS[b]].unit / L[KEYS[a]].unit });
   // plan, team and join are one map at three framings: the camera goes in to Europe for the team and back out (nest: see render)
-  EDGES = [e(0, 1, 'c', 'c', L.g1.R / L.g0.R), e(1, 2, 'rw', 'rw'), e(2, 3, 'rw', 'rw'), e(3, 4, 'rw', 'rw'), e(4, 5, 'nw', 'c', 8), e(5, 6, 'c', 'nw', 1 / 8), e(6, 7, 'rw', 'rw'), e(7, 8, 'uk', 'uk'), e(8, 9, 'uk', 'uk')];
-  EDGES[7].nest = EDGES[8].nest = true;
+  EDGES = [e(0, 1, 'c', 'c', L.g1.R / L.g0.R), e(1, 2, 'rw', 'rw'), e(2, 3, 'rw', 'rw'), e(3, 4, 'rw', 'rw'), e(4, 5, 'nw', 'c', 8), e(5, 6, 'n', 'c', 6), e(6, 7, 'c', 'nw', 1 / 8), e(7, 8, 'rw', 'rw'), e(8, 9, 'uk', 'uk'), e(9, 10, 'uk', 'uk')];
+  Object.defineProperty(EDGES[5], 'fa', { get: () => L.ca.A.n });      // the camera goes in to a sensor on the ground, wherever the toggle put it
+  EDGES[8].nest = EDGES[9].nest = true;
   EW = EDGES.map(E => Math.max(.6, Math.abs(Math.log(E.ratio)))); CW = [0]; EW.forEach((x, i) => CW.push(CW[i] + x));
 }
 let LAY = null, EDGES = null, EW = [], CW = [], ready = false, building = 0;
@@ -324,12 +334,11 @@ let LAY = null, EDGES = null, EW = [], CW = [], ready = false, building = 0;
 // (any other number, even a higher one, is resampled by the browser and looks soft). Every picture is a canvas of this size,
 // so very big screens stay under a pixel budget.
 // Light or full is chosen once, before anything is shown, and kept for the whole visit: pictures are never drawn again in front of the
-// visitor. Light: small or slow devices (memory, cores, and how long the first picture takes: see build()), and the rest of a browsing
-// session after three slow camera moves in a row (under about 22 frames a second) (from the next page load: see arrive()). Full also gets the detailed coastlines, unless the
+// visitor. Every device starts on full and gets light only if the first picture takes too long to draw (Devin, Dec 2026: see SLOW_MS and
+// build()). Full also gets the detailed coastlines, unless the
 // connection is slow or metered. Add ?quality=light or ?quality=full to the address to compare them.
 const asked = new URLSearchParams(location.search).get('quality'), mem = navigator.deviceMemory || 4, net = navigator.connection;
-const wasSlow = () => { try { return sessionStorage.getItem('kurinda-slow') } catch { return null } };
-let light = asked ? asked === 'light' : mem < 4 || (navigator.hardwareConcurrency || 4) < 4 || !!wasSlow(), slow = 0, hold = false, buildMs = 0, firstMs = 0;
+let light = asked === 'light', hold = false, buildMs = 0, firstMs = 0;
 let detailed = !light && (!net || !net.saveData && (!net.effectiveType || net.effectiveType === '4g'));
 function sharpness(cw, ch) {
   const d = devicePixelRatio || 1; if (light) return Math.min(1.5, d);
@@ -365,7 +374,7 @@ async function build() {
   Object.assign(L, buildRwanda(kit)); await tick(); if (my !== building) return;   // terrain comes later: wantTerrain()
   Object.assign(L, await buildCatchment(kit, L.rw)); await tick(); if (my !== building) return;
   if (terrainWanted || stop >= 1) { terrainWanted = true; await Promise.race([L.rw.load(), late(4000)]); if (my !== building) return }   // part of the picture, not a later swap
-  if (first && stop >= WORK) { await fetchLater().then(fs => { LATER = fs; laterP = Promise.resolve() }).catch(err => console.warn('Stops 4 to 6 did not load: placeholders stay.', err)); if (my !== building) return }
+  if (first && stop >= SENSOR) { await fetchLater().then(fs => { LATER = fs; laterP = Promise.resolve() }).catch(err => console.warn('Stops 5 to 7 did not load: placeholders stay.', err)); if (my !== building) return }
   maps(L); await tick(); if (my !== building) return;
   edges(L);
   if (!first) { cv.width = W; cv.height = H; root.setProperty('--bar', bar + 'px'); if (ftop) root.setProperty('--ftop', ftop + 'px') }
@@ -385,8 +394,8 @@ function drawLayer(key, Tr, alpha, now) {
   const L = LAY && LAY[key]; if (!L || alpha <= .003) return; ctx.setTransform(Tr.s, 0, 0, Tr.s, Tr.ox, Tr.oy); ctx.globalAlpha = alpha;
   if (L.draw) L.draw(ctx, now, Tr.s); else { if (L.under) L.under(ctx, now, Tr.s); ctx.drawImage(L.img, 0, 0); if (L.over) L.over(ctx, now, Tr.s) } ctx.globalAlpha = 1
 }
-// Stops 4 and 5: pointing at a pin or a photo lights up its part of the card (li[data-pin]), and pointing at the card lights up the map.
-// Stop 6: pointing at a red pin shows the country's name (hits with a name). A click or a tap keeps it lit until the next one.
+// Stops 5 and 6: pointing at a pin or a photo lights up its part of the card (li[data-pin]), and pointing at the card lights up the map.
+// Stop 7: pointing at a red pin shows the country's name (hits with a name). A click or a tap keeps it lit until the next one.
 // The pictures list what can be picked: hits: [{ id, boxes: [[x, y, w, h], ...] }], in canvas pixels. Pointer only: the card says it all in text.
 let sel = null, held = null;       // sel: lit now; held: kept by a click or a tap
 const hitsNow = () => (!anim && LAY && LAY[KEYS[STOPK[stop]]] && LAY[KEYS[STOPK[stop]]].hits) || [];
@@ -413,13 +422,14 @@ function drawSel() {
   if (h.name) { const [x, y, w, k] = h.boxes[0], left = x > W * .6; tag(ctx, h.name.toUpperCase(), left ? x - 9 * u : x + w + 9 * u, y + k / 2, 0, left ? -1 : 1, innerWidth < 900 ? 13 : 14) }
 }
 document.addEventListener('click', e => {
+  if (stop === SENSOR - 1 && !anim && !pulled && hitAt(e)) return go(SENSOR, { from: 'click' });      // a sensor on the ground: see it up close
   if (stop < WORK || stop > WORK + 2 || anim || e.target.closest('a,button')) return;
   const li = e.target.closest('.stop.on li[data-pin]'), id = li ? li.dataset.pin : hitAt(e)?.id;
   if (!li && e.target.closest('.card,.bar,.ctl')) return;
   held = !id || id === held ? null : id; pick(held);
 });
 document.addEventListener('pointermove', e => {
-  if (e.pointerType !== 'mouse' || stop < WORK || stop > WORK + 2 || anim) return;
+  if (e.pointerType !== 'mouse' || stop < SENSOR - 1 || stop === SENSOR || stop > WORK + 2 || anim) return;
   const li = e.target instanceof Element && e.target.closest('.stop.on li[data-pin]'), h = li ? null : hitAt(e);
   document.documentElement.classList.toggle('canpick', !!h); pick(li ? li.dataset.pin : h ? h.id : held, !li);
 }, { passive: true });
@@ -474,7 +484,7 @@ function wantTerrain() { terrainWanted = true; if (EDGES && LAY.rw && LAY.rw.loa
 // ---------- stops, cards and the sheet ----------
 const secs = $$('.stop'), sheet = $('#papers'), live = $('#live');
 let timers = [];
-const visCard = n => Math.min(n, 6);
+const visCard = n => Math.min(n, SHEET - 1);
 function swapCards(a, b, dur) {
   timers.forEach(clearTimeout); timers = [];
   secs.forEach(s => s.classList.remove('peel', 'tape'));
@@ -485,7 +495,7 @@ function swapCards(a, b, dur) {
   A.classList.remove('on'); A.classList.add('peel'); timers.push(setTimeout(() => A.classList.remove('peel'), 420));
   timers.push(setTimeout(() => { B.classList.add('on', 'tape'); top(); updateMore(); timers.push(setTimeout(() => B.classList.remove('tape'), 600)) }, Math.max(0, dur - 560)));
 }
-// Papers and hardware is one step past stop 6, and a bookmark at the bottom left pulls it up over any stop and lets it drop again (pulled)
+// Papers and hardware is one step past stop 7, and a bookmark at the bottom left pulls it up over any stop and lets it drop again (pulled)
 const tab = $('#papersTab'); let pulled = false;
 function setSheet(open) {
   sheet.classList.toggle('on', open); sheet.inert = !open; if (open) sheet.scrollTop = 0;
@@ -500,10 +510,10 @@ function go(n, { push = true, from = 'gesture' } = {}) {
   if (anim) { if (from === 'click' || from === 'history') queued = { n, push }; return }
   if (n === stop || waiting) return;
   const rwLate = (n === 2 || n === 3) && !LAY.rw.terrain && !rwTried;
-  if (rwLate || n >= WORK && !LATER) {                 // that picture is not ready yet: wait for it, then go
+  if (rwLate || n >= SENSOR && !LATER) {                 // that picture is not ready yet: wait for it, then go
     waiting = true; const say = setTimeout(() => $('#loading').hidden = false, 250);
     (rwLate ? Promise.race([(terrainWanted = true, LAY.rw.load()), late(4000)]).then(() => { rwTried = true }) : wantLater())
-      .finally(() => { clearTimeout(say); $('#loading').hidden = true; waiting = false; if (n < WORK || LATER) go(n, { push, from: 'click' }) });
+      .finally(() => { clearTimeout(say); $('#loading').hidden = true; waiting = false; if (n < SENSOR || LATER) go(n, { push, from: 'click' }) });
     return;
   }
   held = null; pick(null); document.documentElement.classList.remove('canpick');
@@ -517,8 +527,7 @@ function go(n, { push = true, from = 'gesture' } = {}) {
   if (!dur) arrive();
 }
 function arrive() {
-  if (mv) { const d = mv.dts.slice(1), avg = d.reduce((x, y) => x + y, 0) / Math.max(1, d.length); lastMoveStats = { from: mv.from, to: mv.to, frames: d.length + 1, avgMs: +avg.toFixed(2), fps: +(1000 / avg).toFixed(1), worstMs: +Math.max(0, ...d).toFixed(1), over20ms: d.filter(x => x > 20).length }; mv = null;
-    slow = avg > 45 ? slow + 1 : 0; if (slow >= 3 && !light && !asked) try { sessionStorage.setItem('kurinda-slow', 1) } catch { /* private mode */ } }
+  if (mv) { const d = mv.dts.slice(1), avg = d.reduce((x, y) => x + y, 0) / Math.max(1, d.length); lastMoveStats = { from: mv.from, to: mv.to, frames: d.length + 1, avgMs: +avg.toFixed(2), fps: +(1000 / avg).toFixed(1), worstMs: +Math.max(0, ...d).toFixed(1), over20ms: d.filter(x => x > 20).length }; mv = null; }
   live.textContent = NAMES[stop];
   if (stop >= 1) { wantTerrain(); wantLater() }       // the visitor has left the first screen
   paint(); updateMore();
@@ -526,7 +535,7 @@ function arrive() {
 }
 const navMap = n => n < WORK || n === SHEET ? 'work' : ['plan', 'team', 'join'][n - WORK];
 function updateUI() {
-  $('#alt').classList.toggle('off', stop >= WORK);     // the altimeter belongs to the "Our work" stops
+  $('#alt').classList.toggle('off', stop >= SENSOR);   // the altimeter belongs to the views in "Our work"; the sensor needs the room
   $('#back').disabled = stop === 0; $('#next').disabled = stop === SHEET;
   whereEl.textContent = stop === SHEET ? NAMES[stop] : `${stop} · ${NAMES[stop]}`;
   $$('.bar a[href^="#"]').forEach(a => a.removeAttribute('aria-current'));
@@ -667,4 +676,4 @@ $('.skip').addEventListener('click', e => { e.preventDefault(); const c = panel(
 })();
 
 // for checking in the browser console
-window.KURINDA = { go: n => go(n, { from: 'click' }), get stop() { return stop }, lastMove: () => lastMoveStats, busy: () => hold, sel: () => sel, quality: () => ({ drawn: DPR, screen: devicePixelRatio, coast, light, detailed, buildMs: Math.round(buildMs), firstMs: Math.round(firstMs) }), hits: () => hitsNow().map(h => ({ id: h.id, boxes: h.boxes.map(b => b.map(v => v * innerWidth / W)) })) };
+window.KURINDA = { go: n => go(n, { from: 'click' }), get stop() { return stop }, lastMove: () => lastMoveStats, busy: () => hold, sel: () => sel, quality: () => ({ drawn: DPR, screen: devicePixelRatio, coast, light, detailed, buildMs: Math.round(buildMs), firstMs: Math.round(firstMs) }), sensor: () => LAY.sen, hits: () => hitsNow().map(h => ({ id: h.id, boxes: h.boxes.map(b => b.map(v => v * innerWidth / W)) })) };

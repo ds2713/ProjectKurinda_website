@@ -21,7 +21,7 @@
     "back": "Back",
     "nextLabel": "Next stop",
     "backLabel": "Back to the previous stop",
-    "loading": "CUTTING CARD…",
+    "loading": "Loading",
     "altitude": "Altitude above sea level",
     "tape": ["Orbit", "Earth", "Rwanda", "Ground"],
     "tapeKm": [25000, 25000, 600, 2],
@@ -50,18 +50,19 @@
     "catch": "ONE CATCHMENT",
     "acrossRw": "ACROSS RWANDA · ILLUSTRATION OF SCALE, NOT A PLAN",
     "legend": "■ SENSOR NODE   ▲ GROUND STATION",
+    "seeSensor": "SEE OUR SENSOR",
     "station": "GROUND STATION",
     "radio": "LoRa RADIO (PLANNED)",
     "measures1": "SOIL MOISTURE · GROUND MOVEMENT",
     "measures2": "TEMPERATURE · HUMIDITY",
-    "_stop4": "Stop 4 map pins: next (RSA overview timeline), then the conferences so far.",
+    "_stop4": "Stop 5 map pins: next (RSA overview timeline), then the conferences so far.",
     "harwell": "HARWELL · TESTING AT MAGDRIVE",
     "rwTrial": "RWANDA · FIELD-TRIAL PLANNING",
     "seoul": "SEOUL · ISU 2025",
     "sydney": "SYDNEY · IAC 2025",
     "antalya": "ANTALYA · IAC 2026",
-    "_stop5": "Stop 5 board. Name tags use the names on the team card; Sandhra's pin, polaroid and tag are greyed.",
-    "_stop6": "Stop 6 world map. No shading until a cited dataset is approved. Never word it as expansion plans.",
+    "_stop5": "Stop 6 board. Name tags use the names on the team card; Sandhra's pin, polaroid and tag are greyed.",
+    "_stop6": "Stop 7 world map. No shading until a cited dataset is approved. Never word it as expansion plans.",
     "rwCase": "RWANDA · FIRST CASE STUDY"
   },
   "stops": [
@@ -121,6 +122,38 @@
         ]
       },
       "note": "The picture is an illustration. V1.1 is not yet tested for reliability or calibrated against real events.",
+      "links": [
+        { "text": "The hardware, open on GitHub", "href": "https://github.com/ds2713/ProjectKurinda_PCB" }
+      ]
+    },
+    {
+      "id": "our-sensor",
+      "name": "Our sensor",
+      "title": "Our sensor",
+      "body": [
+        "This is V1.1, our second prototype: a small circuit board with a probe that goes into the soil."
+      ],
+      "_parts": "Order and ids match js/levels/sensor.js. Part numbers come from the V1.1 KiCad board file; there is no LoRa radio on it (the controller has WiFi, used for development: repo README).",
+      "hint": "Pick a part to see it up close, or drag the sensor to turn it.",
+      "parts": [
+        { "id": "esp", "short": "Controller", "name": "Main controller", "part": "ESP32-C3 SuperMini", "more": "Runs the sensors and sleeps between readings to save power." },
+        { "id": "sd", "short": "Storage", "name": "microSD card reader", "part": "DFRobot DFR0229", "more": "Stores the readings on the sensor itself." },
+        { "id": "rtc", "short": "Clock", "name": "Clock", "part": "RV3028", "more": "Puts the time on every reading and draws very little power." },
+        { "id": "sht", "short": "Temp + humidity", "name": "Temperature and humidity", "part": "Sensirion SHT40", "more": "Typical accuracy of 0.2 °C and 1.8% relative humidity." },
+        { "id": "bat", "short": "Battery", "name": "Battery input", "part": "JST PH connector, on the back", "more": "Where the battery plugs in. Solar power is planned." },
+        { "id": "pow", "short": "Power switch", "name": "Sensor power switch", "part": "P-channel MOSFET, on the back", "more": "Turns the sensors off between readings, so the battery lasts longer." },
+        { "id": "acc", "short": "Movement", "name": "Ground movement", "part": "LIS2DW12 accelerometer, on the back", "more": "Measures ground movement." },
+        { "id": "soil", "short": "Soil probe", "name": "Soil moisture probe", "part": "Capacitive probe", "more": "Goes into the ground and measures how wet the soil is." }
+      ],
+      "photos": {
+        "head": "Our progress so far",
+        "hint": "Pick the photo again to go back to the model.",
+        "items": [
+          { "id": "boards", "lie": true, "tags": ["V1.1", "V1.0"], "src": "assets/img/sensor/boards.webp", "w": 957, "h": 2000, "alt": "Two sensor boards side by side: V1.0 on the left, V1.1 on the right", "caption": "V1.0 (left) and V1.1 (right)" },
+          { "id": "housing", "src": "assets/img/sensor/housing.webp", "w": 543, "h": 1236, "alt": "V1.1 in front of a bamboo tube with an antenna", "caption": "V1.1 with its bamboo housing. It has no LoRa radio yet: that link is planned" }
+        ]
+      },
+      "note": "V1.1 is not yet tested for reliability or calibrated against real events. The model is built from our open board design; small parts are simplified.",
       "links": [
         { "text": "The hardware, open on GitHub", "href": "https://github.com/ds2713/ProjectKurinda_PCB" }
       ]

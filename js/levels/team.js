@@ -1,4 +1,4 @@
-// Stop 5, "Our team" (zoom in): the card map again, closer in on Europe, where everyone works (cardMap in js/scene.js). A pin
+// Stop 6, "Our team" (zoom in): the card map again, closer in on Europe, where everyone works (cardMap in js/scene.js). A pin
 // at each city; each person's polaroid (striped until its photo has loaded, or if there is none) and typed name tag hang
 // clear of each other out over the Atlantic and to the east and south, tied to the pin by a thread. Sandhra George, the
 // former member, is greyed like her slip on the card. Names come from the team card (story.json, or index.html).

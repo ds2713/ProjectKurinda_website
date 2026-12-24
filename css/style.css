@@ -109,7 +109,7 @@ ul.team li.former .ph{opacity:.6;filter:grayscale(1)}
 ul.team .place{display:block;font:400 12px/1.3 var(--label);color:rgba(42,33,24,.75);margin-bottom:3px;font-style:normal}
 .mail{display:inline-block;margin-top:6px;background:var(--green);color:var(--paper);text-decoration:none;font:700 clamp(17px,2.2vw,22px)/1.1 var(--label);padding:13px 16px;box-shadow:2px 4px 10px rgba(20,14,6,.45);transform:rotate(-.6deg)}
 .mail:hover{background:var(--green-dk);color:#fff}
-/* the page's one goal: on stop 6 the email is the biggest, brightest thing on the card */
+/* the page's one goal: on stop 7 the email is the biggest, brightest thing on the card */
 #work-with-us .dock .lead{display:block;margin:0 0 8px;font-weight:500;font-size:17px;line-height:1.3}
 @media(max-width:360px){#work-with-us .dock .lead{display:none}} /* leaves room for the text */
 #work-with-us .mail{background:var(--pin);color:var(--ink);font-size:clamp(19px,5.6vw,26px);padding:18px 14px;white-space:nowrap}
@@ -154,13 +154,37 @@ html.no-js .stop{margin:0 0 56px;scroll-margin-top:100px}
 html.no-js .sheet{scroll-margin-top:80px}
 html.no-js .card{transform:rotate(var(--r))}
 
+/* stop 4: the sensor's parts and photos */
+.parts{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
+.parts button{display:grid;grid-template-columns:26px 1fr;column-gap:8px;width:100%;text-align:left;background:#fbf6ea;border:0;border-left:4px solid transparent;box-shadow:1px 1px 4px rgba(40,25,10,.22);padding:6px 10px 6px 6px;min-height:48px;color:var(--ink);font:500 15px/1.25 var(--body);cursor:pointer;align-items:center}
+.parts i{grid-row:1/3;font:700 14px var(--label);background:var(--green);color:var(--paper);width:24px;height:24px;display:grid;place-items:center}
+.parts small{grid-column:2;font:400 12px/1.3 var(--label);color:rgba(42,33,24,.8)}
+.parts .more{grid-column:2;font-weight:400}
+html.js .parts .more{display:none}
+.parts button:hover,.parts button[aria-pressed="true"]{border-left-color:var(--pin);background:#fff}
+.parts button[aria-pressed="true"] i{background:var(--pin);color:var(--ink)}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:290px;align-items:start}
+.shots button{background:#fff;border:0;padding:6px 6px 8px;text-align:left;color:var(--ink);font:400 12px/1.35 var(--label);box-shadow:0 1px 5px rgba(40,25,10,.4);cursor:pointer}
+.shots button:hover,.shots button[aria-pressed="true"]{outline:3px solid var(--pin)}
+.shots img{display:block;width:100%;height:auto;aspect-ratio:1/2.09;object-fit:contain;margin-bottom:6px}
+#partNow{margin:0;font-size:15px;line-height:1.4;min-height:2.8em}
+html.no-js #our-sensor .dock{display:none}
+html.no-js :is(.parts,.shots) button{cursor:default}
+
 /* ---------- with JavaScript: one fixed scene, one card at a time ---------- */
 html.js,html.js body{height:100%;overflow:hidden;overscroll-behavior:none}
 html.js body{position:fixed;inset:0;background-blend-mode:multiply}
 html.js .bar{position:fixed;left:0;right:0}
 .scene{position:fixed;inset:0;z-index:0;overflow:hidden;background-color:#9a7550;background-blend-mode:multiply;touch-action:none}
 .scene canvas{display:block;width:100%;height:100%}
-.loading{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) rotate(-1deg);background:var(--paper);font:700 13px var(--label);letter-spacing:.12em;padding:8px 12px;box-shadow:1px 3px 8px rgba(20,14,6,.4)}
+/* loading: a small satellite going round a card globe. Only transforms move, so it keeps turning while the pictures are drawn */
+.loading{position:absolute;left:50%;top:40%;width:150px;height:150px;margin:-75px 0 0 -75px;border:1.5px dashed rgba(243,234,215,.6);border-radius:50%}
+.loading .globe{position:absolute;inset:37px;border-radius:50%;background:radial-gradient(circle at 32% 38%,#c9a27a 0 24%,transparent 25%),radial-gradient(circle at 68% 66%,#c9a27a 0 17%,transparent 18%),#4f86a6;border:3px solid #efe2c4;box-shadow:2px 4px 8px rgba(20,14,6,.45)}
+.loading .orbit{position:absolute;inset:0;animation:orbit 2.6s linear infinite;will-change:transform}
+.loading svg{position:absolute;left:50%;top:-9px;margin-left:-23px;filter:drop-shadow(1px 2px 2px rgba(20,14,6,.45))}
+@keyframes orbit{to{transform:rotate(360deg)}}
+@media(min-width:900px){.loading{left:calc(150px + (64vw - 150px)/2);top:52%}}
+@media(max-width:899px){.loading{top:28%}}
 
 html.js .stops{position:fixed;z-index:3;top:calc(var(--bar) + 9vh);bottom:84px;right:4vw;width:min(410px,34vw);pointer-events:none}
 html.js .stop{position:absolute;left:0;right:0;top:14px;max-height:calc(100% - 14px);display:none;flex-direction:column;pointer-events:auto;transform:rotate(var(--r))}
@@ -180,10 +204,10 @@ html.js .stop.tape::before{animation:strip .22s .34s cubic-bezier(.2,.8,.3,1) bo
   80%{transform:translateY(-1px) rotate(-.7deg)}
   100%{transform:rotate(var(--r))}}
 @keyframes strip{0%{transform:rotate(3deg) scaleX(.2);opacity:0}100%{transform:rotate(3deg) scaleX(1);opacity:1}}
-/* a dock (stop 3's scale toggle, stop 6's email) stays at the bottom of its card while the text above it scrolls */
+/* a dock (stop 3's scale toggle, stop 7's email) stays at the bottom of its card while the text above it scrolls */
 html.js .card .dock{position:sticky;bottom:-20px;z-index:1;margin:10px -22px -20px;padding:8px 22px 12px;background:var(--paper)}
 html.js .card .dock::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:26px;background:linear-gradient(rgba(243,234,215,0),var(--paper));pointer-events:none}
-/* the negative bottom margin is for a dock that ends the card (stop 6); stop 3's dock has a note and a link below it */
+/* the negative bottom margin is for a dock that ends the card (stop 7); stop 3's dock has a note and a link below it */
 html.js .card .dock:not(:last-child){margin-bottom:8px}
 html.js .card .dock .modes{margin-top:0}
 html.js .card .dock .mnotes{margin-bottom:0}
@@ -196,7 +220,7 @@ html.js .stop.more::after{content:"";position:absolute;left:0;right:0;bottom:0;h
 html.js .sheet{position:fixed;z-index:8;left:0;right:0;bottom:0;max-height:calc(100% - var(--bar) - 56px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:84px;transform:translateY(calc(100% + 40px));visibility:hidden;transition:transform .7s cubic-bezier(.2,.75,.25,1),visibility 0s .7s}
 html.js .sheet.on{transform:none;visibility:visible;transition:transform .7s cubic-bezier(.2,.75,.25,1),visibility 0s}
 
-/* stops 4 to 6: the world map fills the screen, so on wide screens their card is a strip along the bottom
+/* stops 5 to 7: the world map fills the screen, so on wide screens their card is a strip along the bottom
    (js/scene.js keeps 320px free for it and the bookmark under it: PANEL). The title and intro stay in a column on the left. */
 @media(min-width:900px){
   html.js .stop:is(#our-plan,#our-team,#work-with-us){--r:0deg;position:fixed;top:auto;bottom:44px;left:20px;right:206px;max-height:276px}
@@ -286,8 +310,10 @@ html.pulled .ctl{display:none}
   html{scroll-behavior:auto}
   html.js .stop.peel,html.js .stop.tape,html.js .stop.tape::before{animation:none}
   html.js .sheet,html.js .sheet.on,.alt,.alt.off,.papers-tab{transition:none}
+  .loading .orbit{animation:none}
 }
 /* test switch: ?motion=reduce puts .reduce-motion on <html>; keep these rules the same as the @media block above */
 html.reduce-motion{scroll-behavior:auto}
 html.reduce-motion.js .stop.peel,html.reduce-motion.js .stop.tape,html.reduce-motion.js .stop.tape::before{animation:none}
 html.reduce-motion.js .sheet,html.reduce-motion.js .sheet.on,html.reduce-motion .alt,html.reduce-motion .alt.off,html.reduce-motion .papers-tab{transition:none}
+html.reduce-motion .loading .orbit{animation:none}

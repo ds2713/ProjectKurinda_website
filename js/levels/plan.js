@@ -1,4 +1,4 @@
-// Stop 4, "Our plan" (zoom out): a flat card map from Harwell to Sydney (cardMap in js/scene.js; stops 5 and 6 are the same
+// Stop 5, "Our plan" (zoom out): a flat card map from Harwell to Sydney (cardMap in js/scene.js; stops 6 and 7 are the same
 // map, closer in and further out). Pinned: where we have been (green, like "So far" on the card: Seoul, Sydney, Antalya)
 // and what comes next (yellow: Harwell, Rwanda). A pencilled line joins them in the timeline's order. The UK and Rwanda are
 // raised. The timeline itself is on the card (story.json); clicking a pin lights up its step there (hits). Nothing here moves.

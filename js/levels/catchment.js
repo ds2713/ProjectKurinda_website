@@ -86,7 +86,7 @@ export default async function buildCatchment(kit, rw) {
     catch: { nodes: [.18, .42, .66].flatMap(v => [-.28, -.14, .14, .28].map(o => pos(cl(xr(v) + o), v))), st: pos(cl(xr(.78) + .08), .78), s: .8 },
   };
   // where the sensors stand, for picking one
-  const L = { img: c, A: { c: [F.cx, F.cy] }, unit: 1, get hits() { return MODE === 'rw' ? [] : sets[MODE].nodes.map(([x, y], i) => { const s = nu * sets[MODE].s * NODE[MODE]; return { id: 'node' + i, boxes: [[x - 9 * s, y - 60 * s, 18 * s, 64 * s]] } }) } };
+  const L = { img: c, A: { c: [F.cx, F.cy], get n() { if (MODE === 'rw') return this.c; const S = sets[MODE], [x, y] = S.nodes[1]; return [x, y - 28 * nu * S.s * NODE[MODE]] } }, unit: 1, get hits() { return MODE === 'rw' ? [] : sets[MODE].nodes.map(([x, y], i) => { const s = nu * sets[MODE].s * NODE[MODE]; return { id: 'node' + i, name: T.seeSensor, boxes: [[x - 9 * s, y - 60 * s, 18 * s, 64 * s]] } }) } };
 
   // ---------- caLive ----------
   // the map key: the two marks in T.legend are drawn in the colours they have on the map
