@@ -48,9 +48,11 @@ export default function buildTeam(kit) {
   const [bx, by, bw, bh] = kit.mapArea(), P = wide ? Math.min(bw * .08, bh * .24) : Math.min(bw * .17, bh * .17), PH = P * 1.2;
   const fs = wide ? 13 : 11, th = 24 * u * fs / 14, gap = 5 * u;
   g.font = `700 ${fs * u}px "Courier Prime","Courier New",monospace`;
+  // the lowest a photo can hang and still keep its name tag clear of the card below and the tape on it
+  const low = by + bh - (wide ? 26 * W / innerWidth : 4 * u) - PH - gap - th;
   const items = people(kit).filter(p => CITY[p.city]).map(p => {
     const [lat, lon] = CITY[p.city], [fx, fy] = (wide ? WIDE : TALL)[p.city], tw = g.measureText(p.name).width + 16 * u;
-    return Object.assign(p, { px: map.X(lon), py: map.Y(lat), x: bx + fx * bw, y: by + fy * bh, tw, rot: (r() - .5) * .09 });
+    return Object.assign(p, { px: map.X(lon), py: map.Y(lat), x: bx + fx * bw, y: Math.min(by + fy * bh, low), tw, rot: (r() - .5) * .09 });
   });
   // threads first: from the pin to the nearest side of the polaroid, or to its tag when it hangs above the pin
   items.forEach(p => {

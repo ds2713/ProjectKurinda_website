@@ -127,7 +127,8 @@ const wire = (g, p, w = 1.5) => { g.save(); sh(g, 2, 3, 4, .45); g.strokeStyle =
 const D2R = Math.PI / 180, xyz = (lon, lat) => { const l = lon * D2R, p = lat * D2R; return [Math.cos(p) * Math.cos(l), Math.cos(p) * Math.sin(l), Math.sin(p)] };
 const COUNTRIES = [];
 let ARCLL = [], USE = new Uint8Array(0);   // shared arcs, and how many countries use each (2 = an inner border, to score)
-if (window.WORLD) {
+function readWorld() {
+  COUNTRIES.length = 0;
   const WT = window.WORLD, [qsx, qsy] = WT.transform.scale, [qtx, qty] = WT.transform.translate;
   ARCLL = WT.arcs.map(a => { let x = 0, y = 0; return a.map(([s, t]) => { x += s; y += t; return [x * qsx + qtx, y * qsy + qty] }) });
   USE = new Uint8Array(ARCLL.length);
@@ -135,7 +136,8 @@ if (window.WORLD) {
     const ps = g.type === 'Polygon' ? [g.arcs] : g.type === 'MultiPolygon' ? g.arcs : [], rings = []; ps.forEach(p => p.forEach(r => { r.forEach(i => USE[i < 0 ? ~i : i]++); rings.push(r) }));
     COUNTRIES.push({ name: (g.properties || {}).name || '', rings: rings.map(r => { const out = []; for (const i of r) { const a = i < 0 ? ARCLL[~i].slice().reverse() : ARCLL[i]; out.push(...(out.length ? a.slice(1) : a)) } return out }) })
   });
-} else console.warn('World data did not load: the globe is drawn without land.');
+}
+if (window.WORLD) readWorld(); else console.warn('World data did not load: the globe is drawn without land.');
 const RWC = [29.88, -1.94], NWP = [29.55, -1.80]; // [lon,lat]: Rwanda's middle; a point in the western hills
 
 // A satellite at phase t (0..1) along sampled orbit points, placed smoothly between samples.
@@ -216,7 +218,7 @@ function placeholder(name, rect) {
 // The frame: the map's box fitted into `box` (default: the prototype's 92% x 90% of the scene frame).
 const LONDON = [-0.128, 51.507];
 function flatFrame(b, cos, box) {
-  const k = cos ? Math.cos((b.s + b.n) / 2 * D2R) : 1, asp = (b.e - b.w) * k / (b.n - b.s);
+  const k = typeof cos === 'number' ? cos : cos ? Math.cos((b.s + b.n) / 2 * D2R) : 1, asp = (b.e - b.w) * k / (b.n - b.s);
   const [bx, by, bw, bh] = box || [F.cx - F.w * .46, F.cy - F.h * .45, F.w * .92, F.h * .9];
   let mw = bw, mh = mw / asp; if (mh > bh) { mh = bh; mw = mh * asp }
   const x0 = bx + (bw - mw) / 2, y0 = by + (bh - mh) / 2, X = lon => x0 + (lon - b.w) / (b.e - b.w) * mw, Y = lat => y0 + (b.n - lat) / (b.n - b.s) * mh;
@@ -245,16 +247,20 @@ function flatLayer(o) {
 const PANEL = 290, MAPS = {
   plan: { w: -30, e: 160, s: -39, n: 63 },              // Harwell to Sydney
   team: { w: -8, e: 27, s: 37, n: 63, cos: true },      // Europe, where the team works
-  join: { w: -165, e: 195, s: -56, n: 80 },             // the whole world, cut in the empty Pacific so no island pin is lost
+  join: { w: -150.12, e: 209.88, s: -57, n: 50 },       // Rwanda in the middle, the far north cropped, cut in the empty Pacific
 };
 const wideMap = () => innerWidth >= 900;
 // the space the photos and labels can use: above the panel, or the whole framed card
 function mapArea() { return wideMap() ? [0, F.y, W, Math.max(H * .4, H - F.y - PANEL * DPR)] : [F.x + F.w * .03, F.y + F.h * .04, F.w * .94, F.h * .92] }
 function mapFit(name) {
   const area = mapArea(), [x, y, w, h] = area; let b = MAPS[name], box = area;
-  if (name === 'join' && wideMap()) {                   // always the full width; on short screens the far south goes behind the panel
-    const k = w / (b.e - b.w), d = h / k, n = d >= b.n - b.s ? (b.n + b.s + d) / 2 : 68; b = { ...b, n, s: n - d };
-  } else if (!wideMap()) box = name === 'team' ? [x, y + h * .36, w, h * .27] : [x + w * .02, y + h * .04, w * .96, h * .92];
+  if (name === 'join') {                                // always the full width. cos stretches it north to south to fill tall screens
+    const px = w / (b.e - b.w), span = b.n - b.s;
+    if (!wideMap()) { const mh = px * span / .62, f = [x, y + (h - mh) / 2, w, mh]; return { b, cos: .62, box: f, frame: f } }   // phones: a wide strip
+    const cos = Math.min(1, Math.max(.75, px * span / h)), d = h * cos / px, n = d >= span ? b.n + (d - span) / 2 : 47;    // short screens: the far south goes behind the panel
+    return { b: { ...b, n, s: n - d }, cos, box: area, bleed: true };
+  }
+  if (!wideMap()) box = name === 'team' ? [x, y + h * .36, w, h * .27] : [x + w * .02, y + h * .04, w * .96, h * .92];
   return { b, cos: b.cos, box, ...(wideMap() ? { bleed: true } : { frame: area }) };
 }
 const mapFrame = name => { const o = mapFit(name); return flatFrame(o.b, o.cos, o.box) };
@@ -269,7 +275,7 @@ const ALT = [0, .3, .42, .52, .62, 1, .62, .5, .42, .3];   // 0 = top of the tap
 let LATER = null, laterP = null, waiting = false;
 function wantLater() {
   return laterP || (laterP = Promise.all([import('./levels/plan.js'), import('./levels/team.js'), import('./levels/join.js')])
-    .then(([p, t, j]) => { LATER = [p.default, t.default, j.default]; if (ready && LAY && EDGES) { maps(LAY); edges(LAY); if (!anim) camD = CW[STOPK[stop]]; paint() } t.loadPhotos(kit).then(redrawTeam) })
+    .then(([p, t, j]) => { LATER = [p.default, t.default, j.default]; if (ready && LAY && EDGES) { maps(LAY); edges(LAY); if (!anim) camD = CW[STOPK[stop]]; paint() } t.loadPhotos(kit).then(redrawTeam).then(() => sharpen()) })
     .catch(err => { laterP = null; console.warn('Stops 4 to 6 did not load: placeholders stay.', err) }));
 }
 // the polaroids start as placeholders; once the photos are in, the board is drawn again with them
@@ -294,16 +300,46 @@ function edges(L) {
 }
 let LAY = null, EDGES = null, EW = [], CW = [], ready = false, building = 0;
 
-// How many canvas pixels per CSS pixel. At least 2, so labels stay readable when the visitor zooms the page in, but
-// never more than PIXELS in all: every picture is a canvas of this size, and phones run out of canvas memory.
-// Two slow camera moves in a row and the pictures are drawn again at the old, lighter 1.5 (see arrive()).
-const PIXELS = 5.5e6; let light = false, slow = 0;
+// How many canvas pixels per CSS pixel: exactly the screen's own number, so every edge and letter lands on whole pixels
+// (any other number, even a higher one, is resampled by the browser and looks soft). Every picture is a canvas of this size,
+// so big screens start under a pixel budget and are drawn again in full once the page is at rest: see sharpen().
+// Two slow camera moves in a row and the pictures drop to 1.5 at most, for good (see arrive()).
+let light = false, slow = 0, full = false, zoomK = 1, hold = false, buildMs = 0;
 function sharpness(cw, ch) {
-  const d = devicePixelRatio || 1;
-  return light ? Math.min(1.5, d) : Math.min(cw < 900 ? 2.5 : 3, Math.max(2, d), Math.max(1.5, Math.sqrt(PIXELS / (cw * ch))));
+  const d = devicePixelRatio || 1, mem = navigator.deviceMemory || 4;
+  if (light) return Math.min(1.5, d);
+  const budget = !full ? 4.5e6 : cw < 900 ? 5e6 : mem >= 8 ? 10e6 : 7e6;
+  return Math.min(d * zoomK, Math.max(Math.min(1.5, d), Math.sqrt(budget / (cw * ch))));
 }
+// The second pass, on devices that can take it: the pictures at the screen's full resolution, or finer while the visitor has
+// pinched in, and once they have left the first screen the full 1:50m coastlines (756 KB, 236 KB zipped; not on slow or metered connections).
+const able = () => !light && (navigator.deviceMemory || 4) >= 4 && (navigator.hardwareConcurrency || 4) >= 4 && buildMs < 4000;
+const goodNet = () => { const c = navigator.connection; return !c || !c.saveData && (!c.effectiveType || c.effectiveType === '4g') };
+let sharpT = 0, coast = 0, lastInput = 0;               // coast: 0 simplified, 1 loading, 2 loaded but not drawn yet, 3 drawn
+['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(t => addEventListener(t, () => lastInput = performance.now(), { passive: true, capture: true }));
+function sharpen(ms = 900) { clearTimeout(sharpT); sharpT = setTimeout(sharpenNow, ms) }
+async function sharpenNow() {
+  if (!able()) return;
+  if (!ready || anim || waiting || document.hidden || performance.now() - lastInput < 2500) return sharpen();
+  if (!coast && LATER && goodNet()) {
+    coast = 1; const s = document.createElement('script'); s.src = 'assets/data/world-50m.js';
+    s.onload = () => { coast = 2; sharpen(100) }; s.onerror = () => console.warn('Detailed coastlines did not load: the simplified ones stay.'); document.head.append(s);
+  }
+  full = true;
+  const finer = Math.abs(sharpness(innerWidth, innerHeight) / DPR - 1) > .02, detail = coast === 2 && LATER;
+  if (detail) { readWorld(); coast = 3 }
+  if (finer) { ready = false; build() }
+  else if (detail) for (const [i, k] of ['plan', 'team', 'join'].entries()) {        // one map at a time, only while nothing moves
+    while (anim || !ready || performance.now() - lastInput < 2500) await new Promise(r => setTimeout(r, 250));
+    const now = LAY; Object.assign(now, LATER[i](kit)); edges(now); if (!anim) camD = CW[STOPK[stop]]; paint(); await new Promise(r => setTimeout(r, 60));
+  }
+}
+if (window.visualViewport) visualViewport.addEventListener('resize', () => {
+  const k = Math.max(1, Math.min(3, Math.ceil(visualViewport.scale - .15))); if (k > zoomK) { zoomK = k; sharpen(500) }
+});
 async function build() {
-  const my = ++building;
+  const my = ++building, began = performance.now();
+  hold = !!LAY;                                          // while pictures are redrawn the last frame stays up (sizes change under it)
   const cw = innerWidth, ch = innerHeight;
   DPR = sharpness(cw, ch);
   const bar = $('#bar').offsetHeight, root = document.documentElement.style;
@@ -322,10 +358,12 @@ async function build() {
   maps(L); await tick(); if (my !== building) return;
   edges(L);
   if (!first) { cv.width = W; cv.height = H; root.setProperty('--bar', bar + 'px'); if (ftop) root.setProperty('--ftop', ftop + 'px') }
-  LAY = L; anim = null; camD = CW[STOPK[stop]];
+  cv.style.width = W / DPR + 'px'; cv.style.height = H / DPR + 'px';
+  LAY = L; hold = false; anim = null; camD = CW[STOPK[stop]]; buildMs = performance.now() - began;
   $('#loading').hidden = true; ready = true; paint(); updateMore();
   if (terrainWanted || stop >= 1) { wantTerrain(); wantLater() }
   if (pending != null) { const n = pending; pending = null; go(n, { from: 'click' }) }
+  sharpen();
 }
 
 // ---------- camera: a timed, eased move along the zoom path, then it catches and holds ----------
@@ -416,7 +454,7 @@ function frame(ms) {
     if (mv) { if (mv.last) mv.dts.push(ms - mv.last); mv.last = ms }
     if (p >= 1) { anim = null; arrive() }
   }
-  if (LAY) { render(reduce ? 7 : now); const cl = LAY[KEYS[STOPK[stop]]]; if (cl && cl.cardFrame) cl.cardFrame(now) }
+  if (LAY && !hold) { render(reduce ? 7 : now); const cl = LAY[KEYS[STOPK[stop]]]; if (cl && cl.cardFrame) cl.cardFrame(now) }
 }
 function paint() { if (reduce) frame(performance.now()) }
 // Stop 2's terrain image is fetched only once the visitor leaves the first screen (or arrives deeper in)
@@ -441,13 +479,13 @@ function setSheet(open) { sheet.classList.toggle('on', open); sheet.inert = !ope
 function go(n, { push = true, from = 'gesture' } = {}) {
   n = Math.max(0, Math.min(SHEET, n));
   closeMenu();
-  if (!ready) { if (from !== 'gesture') pending = n; return }
+  if (!ready) { if (from !== 'gesture' || hold) pending = n; return }
   if (anim) { if (from === 'click' || from === 'history') queued = { n, push }; return }
   if (n === stop || waiting) return;
   if (n >= WORK && !LATER) {                           // stops 4 to 6 not fetched yet: fetch, then go
     waiting = true; wantLater().finally(() => { waiting = false; if (LATER) go(n, { push, from: 'click' }) }); return;
   }
-  held = null; pick(null); document.documentElement.classList.remove('canpick');
+  lastInput = performance.now(); held = null; pick(null); document.documentElement.classList.remove('canpick');
   const a = stop; stop = n;
   const d1 = CW[STOPK[n]], same = Math.abs(d1 - camD) < 1e-6;
   const dur = reduce ? 0 : same ? 700 : Math.min(1600, 1250 + 120 * Math.abs(n - a));
@@ -459,7 +497,7 @@ function go(n, { push = true, from = 'gesture' } = {}) {
 }
 function arrive() {
   if (mv) { const d = mv.dts.slice(1), avg = d.reduce((x, y) => x + y, 0) / Math.max(1, d.length); lastMoveStats = { from: mv.from, to: mv.to, frames: d.length + 1, avgMs: +avg.toFixed(2), fps: +(1000 / avg).toFixed(1), worstMs: +Math.max(0, ...d).toFixed(1), over20ms: d.filter(x => x > 20).length }; mv = null;
-    slow = avg > 34 ? slow + 1 : 0; if (slow >= 2 && !light && !queued) { light = true; build() } }
+    slow = avg > 34 ? slow + 1 : 0; if (slow >= 2 && !light && !queued) { light = true; ready = false; build() } }
   live.textContent = NAMES[stop];
   if (stop >= 1) { wantTerrain(); wantLater() }       // the visitor has left the first screen
   paint(); updateMore();
@@ -602,4 +640,4 @@ $('.skip').addEventListener('click', e => { e.preventDefault(); const c = panel(
 })();
 
 // for checking in the browser console
-window.KURINDA = { go: n => go(n, { from: 'click' }), get stop() { return stop }, lastMove: () => lastMoveStats, sel: () => sel, hits: () => hitsNow().map(h => ({ id: h.id, boxes: h.boxes.map(b => b.map(v => v * innerWidth / W)) })) };
+window.KURINDA = { go: n => go(n, { from: 'click' }), get stop() { return stop }, lastMove: () => lastMoveStats, busy: () => hold, sel: () => sel, quality: () => ({ drawn: DPR, screen: devicePixelRatio, coast, light, buildMs: Math.round(buildMs) }), hits: () => hitsNow().map(h => ({ id: h.id, boxes: h.boxes.map(b => b.map(v => v * innerWidth / W)) })) };

@@ -65,8 +65,7 @@
     "antalya": "ANTALYA · IAC 2026",
     "_stop5": "Stop 5 board. Name tags use the names on the team card; Sandhra's pin, polaroid and tag are greyed.",
     "_stop6": "Stop 6 world map. No shading until a cited dataset is approved. Never word it as expansion plans.",
-    "rwCase": "RWANDA · FIRST CASE STUDY",
-    "soffKey": "RED: IN THE UN WEATHER STATION GAP FUND"
+    "rwCase": "RWANDA · FIRST CASE STUDY"
   },
   "stops": [
     {
@@ -180,15 +179,15 @@
       "name": "Work with us",
       "title": "Work with us",
       "body": [
-        "Rwanda is not alone. Across the least developed countries and small island states, only 9% of the surface weather stations they need report to international standards.",
-        "The red pins, with Rwanda, are the 66 countries in the UN fund set up to close that gap, Nepal and the Maldives among them. We bring the hardware, the engineering and testing, and an open design that can be adapted. You bring knowledge of the ground."
+        "Rwanda is not alone. Across the Global South, basic data from the ground is missing: in the poorest countries and small island states, only 9% of the weather stations needed report to international standards.",
+        "The red pins, with Rwanda, are the 66 countries in the UN fund set up to close that gap, Nepal and the Maldives among them. We bring the hardware, the engineering and testing, and an open design that can be adapted. Our partners bring knowledge of the ground."
       ],
       "note": "The list covers weather stations, not soil or slope sensors. A pin is not a partnership or a planned deployment.",
       "links": [
         { "text": "Country list: SOFF, a UN fund, December 2026", "href": "https://un-soff.org/operations/countries/" },
         { "text": "The 9%: SOFF annual report 2025 (PDF)", "href": "https://mptf.undp.org/sites/default/files/documents/2026-05/soff_fund_report_2025.pdf" }
       ],
-      "emailLead": "Know a place that needs this? Email us.",
+      "emailLead": "Need a ground sensor? Email us.",
       "email": true
     }
   ],

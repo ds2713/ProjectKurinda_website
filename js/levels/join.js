@@ -1,4 +1,4 @@
-// Stop 6, "Work with us": the card map pulled back to the whole world (cardMap in js/scene.js). Red pins: the countries where
+// Stop 6, "Work with us": the card map pulled back to the whole width of the world, Rwanda in the middle and the far north cropped (cardMap in js/scene.js). Red pins: the countries where
 // the Systematic Observations Financing Facility (SOFF, a UN fund for missing basic weather stations) has support programmed:
 // https://un-soff.org/operations/countries/, "Readiness support programmed", 66 countries, read 24 Dec 2026. Rwanda, our first case
 // study, is on the list too and keeps its yellow pin. The list is about weather stations, not soil or slope sensors, and a pin is
@@ -20,18 +20,17 @@ const SOFF = { // name: [lat, lon]
   Sudan: [16, 30], Suriname: [4.1, -55.9], Tajikistan: [38.5, 71], 'Timor-Leste': [-8.8, 125.8], Tonga: [-21.2, -175.2],
   'Trinidad and Tobago': [10.5, -61.3], Tuvalu: [-8.5, 179.2], Uganda: [1.3, 32.4], Tanzania: [-6.3, 34.8], Vanuatu: [-16, 167], Zambia: [-13.5, 27.8],
 };
-const NAMED = { Nepal: [1, -16], Maldives: [1, 4] };   // always labelled: [side, dy] of the tag
+const NAMED = { Nepal: [-1, -3], Maldives: [1, 4] };   // always labelled: [side, dy] of the tag
 
 export default function buildJoin(kit) {
   const { u, pin, tag } = kit, T = kit.labels, small = innerWidth < 900, join = kit.cardMap('join', { raise: ['Rwanda'] }), g = join.img.getContext('2d');
-  const k = small ? .5 : .68, at = ([lat, lon]) => [join.X(lon < -165 ? lon + 360 : lon), join.Y(lat)];   // the map runs from 165 W eastward to 165 W
+  const k = small ? .5 : .68, at = ([lat, lon]) => [join.X(lon < -150 ? lon + 360 : lon), join.Y(lat)];   // the map runs from 150 W eastward to 150 W
   const names = Object.keys(SOFF).filter(n => n !== 'Rwanda'), boxes = {};
   names.forEach(n => {
     const [x, y] = at(SOFF[n]); g.save(); g.translate(x, y); g.scale(k, k); pin(g, 0, 0, '#c23a2b'); g.restore(); boxes[n] = [[x - 7 * k * u, y - 7 * k * u, 14 * k * u, 14 * k * u]];
   });
   Object.entries(NAMED).forEach(([n, [side, dy]]) => { const [x, y] = at(SOFF[n]); tag(g, n.toUpperCase(), x + side * 9 * u, y + dy * u, side * .02, side, small ? 11 : 13) });
   const [rx, ry] = at(SOFF.Rwanda); tag(g, T.rwCase, rx - 14 * u, ry + 22 * u, -.03, -1, small ? 12 : 14); pin(g, rx, ry);
-  const [x0, y0] = kit.mapArea(); tag(g, T.soffKey, x0 + 10 * u, y0 + 20 * u, -.01, 1, 12);
   join.hits = names.map(n => ({ id: n, name: n, boxes: boxes[n] }));
   return { join };
 }
