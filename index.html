@@ -1,115 +1,158 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en" class="no-js">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kurinda — Monitor change. Detect risk. Act early.</title>
-<meta name="description" content="Kurinda combines Earth Observation data, ground sensors, and community knowledge to improve early warning of floods and landslides.">
-<link rel="stylesheet" href="style.css">
-<style>
-/* ---- Edits (loaded after style.css so these take priority) ---- */
-
-/* Hero: photo background with a dark overlay so the text stays readable */
-.hero {
-  background:
-    linear-gradient(rgba(25, 25, 25, 0.35), rgba(25, 25, 25, 0.55)),
-    url("hero.jpg") center / cover no-repeat;
-}
-
-/* Black backgrounds -> dark grey */
-.workflow,
-.feat-card.dark {
-  background: #2b2b2b;
-}
-
-/* Workflow numbers + labels: all white (including the Risk prediction step) */
-.step .num,
-.step .label,
-.step.accent .num,
-.step.accent .label {
-  color: #fff;
-}
-
-/* Full-width announcement text below the "How Kurinda works" boxes */
-.section-lead.full-width {
-  max-width: none;
-}
-</style>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kurinda: ground sensors for the gap between satellite passes</title>
+<meta name="description" content="Kurinda builds low-cost, open-source ground sensors for floods and landslides, to fill the gap between satellite passes. Rwanda is the first case study.">
+<meta name="theme-color" content="#2c3d24">
+<meta name="color-scheme" content="only light">
+<link rel="canonical" href="https://kurinda.space/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kurinda.space/">
+<meta property="og:title" content="Kurinda: ground sensors for the gap between satellite passes">
+<meta property="og:description" content="Kurinda builds low-cost, open-source ground sensors for floods and landslides, to fill the gap between satellite passes. Rwanda is the first case study.">
+<meta property="og:image" content="https://kurinda.space/assets/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Kurinda logo: the word KURINDA with a satellite above a green circuit-board letter i.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/img/favicon-180.png">
+<script>(function(d){if('noModule' in HTMLScriptElement.prototype)d.className='js';if(/[?&]motion=reduce(&|$)/.test(location.search))d.className+=' reduce-motion'})(document.documentElement)</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link id="fontcss" rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&family=Stardos+Stencil:wght@700&family=Courier+Prime:wght@400;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&family=Stardos+Stencil:wght@700&family=Courier+Prime:wght@400;700&display=swap"></noscript>
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<a class="skip" href="#stops">Skip to the text</a>
+<header class="bar" id="bar">
+  <a class="logo" href="#orbit" aria-label="Kurinda, back to the start"><img src="assets/img/kurinda-logo.svg" alt="Kurinda" width="1191" height="439"></a>
+  <a class="quick" href="#work-with-us" data-t="nav.join">Work with us</a>
+  <button type="button" class="burger" id="navBtn" aria-label="Menu" aria-controls="mainNav" aria-expanded="false"><span aria-hidden="true"></span></button>
+  <nav id="mainNav" aria-label="Main">
+    <ul>
+      <li class="drop"><a href="#orbit" id="workBtn" aria-controls="workMenu" aria-expanded="false"><span data-t="nav.work">Our work</span> <span aria-hidden="true">▾</span></a>
+        <div class="menu" id="workMenu" aria-label="Our work: stops"><a href="#orbit">Orbit</a><a href="#big-picture">The big picture</a><a href="#between-passes">Between passes</a><a href="#on-the-ground">Sensors on the ground</a><a href="#our-sensor">Our sensor</a><hr><a href="#papers">Papers and hardware</a></div></li>
+      <li><a href="#our-plan" data-t="nav.plan">Our plan</a></li>
+      <li><a href="#our-team" data-t="nav.team">Our team</a></li>
+      <li><a class="cta" href="#work-with-us" data-t="nav.join">Work with us</a></li>
+    </ul>
+  </nav>
+</header>
 
-<div id="menu-placeholder"></div>
-<script src="menu.js"></script>
-
-<section class="hero">
-  <div class="hero-content">
-    <div class="eyebrow on-dark">Local sensing · Shared action</div>
-    <h1>Monitor change. Detect risk. Act early.</h1>
-    <p>The Kurinda Project combines Earth Observation data, ground sensors, and community knowledge to improve early warning of floods and landslides.</p>
-    <div class="hero-actions">
-      <a href="project.html" class="btn btn-light">Explore the project →</a>
-      <a href="community.html" class="btn btn-green">Community portal →</a>
-    </div>
-  </div>
-</section>
-
-<section>
-  <div class="wrap">
-    <div class="eyebrow">How Kurinda works</div>
-    <h2 class="section-title">A clearer picture, from orbit to ground.</h2>
-    <div class="grid-4">
-      <div class="feat-card">
-        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5l9 4.5 9-4.5"/></svg>
-        <h3>Satellite Earth Observation</h3>
-        <p>Indicators of hydrology, vegetation and land-surface change using satellite data.</p>
-      </div>
-      <div class="feat-card olive">
-        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12h4l2-7 4 14 2-7h8"/></svg>
-        <h3>Ground Sensors</h3>
-        <p>Low-cost ground-based sensors measuring soil moisture, ground movement and temperature.</p>
-      </div>
-      <div class="feat-card pale">
-        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="14" rx="1"/><path d="M7 20h10M9 16l3-4 2 2 3-4"/></svg>
-        <h3>Machine Learning</h3>
-        <p>Pattern analysis helps combine satellite and ground sensor data into clear risk predictions.</p>
-      </div>
-      <div class="feat-card dark">
-        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l9 17H3L12 3z"/><path d="M12 10v4"/><circle cx="12" cy="17" r="0.6" fill="currentColor"/></svg>
-        <h3>Early Warning System</h3>
-        <p>Data driven warning signals to alert at risk communities.</p>
-      </div>
-    </div>
-
-    <div style="margin-top:48px;">
-      <div class="eyebrow">The Kurinda association</div>
-      <h2 class="section-title">A registered non-profit research organisation.</h2>
-      <p class="section-lead full-width">Kurinda has taken an important step towards becoming a long-term initiative. We have established Kurinda – Verein für Forschung, Technologie und Katastrophenvorsorge ("Association for the Promotion of Scientific and Technological Solutions for Disaster Protection"; ZVR Number 1317519404), an Austrian non-profit association dedicated to scientific research, technology development, environmental protection and disaster risk reduction.</p>
-      <p class="section-lead full-width">The new organisation will provide a formal structure for our international team, allowing Kurinda to apply for research and project funding, manage equipment and resources, collaborate with partner organisations, and support future field deployments. Our work remains voluntary and non-profit, with the goal of developing accessible technologies that help communities monitor environmental change and identify risks earlier.</p>
-    </div>
-  </div>
-</section>
-
-<div class="workflow">
-  <div class="wrap">
-    <div class="eyebrow on-dark">The Kurinda workflow</div>
-    <h2>From signal to safer communities.</h2>
-    <div class="step-row">
-      <div class="step"><div class="num">01</div><div class="label">Satellite data</div></div>
-      <div class="step"><div class="num">02</div><div class="label">Ground sensors</div></div>
-      <div class="step"><div class="num">03</div><div class="label">Machine learning</div></div>
-      <div class="step"><div class="num">04</div><div class="label">Risk prediction</div></div>
-      <div class="step"><div class="num">05</div><div class="label">Community warning</div></div>
-    </div>
-  </div>
+<div class="scene" id="sceneBox" aria-hidden="true" hidden>
+  <canvas id="scene"></canvas>
+  <div class="loading" id="loading"><svg viewBox="-85 -85 170 170"><circle class="shade" r="44"/><ellipse rx="17" ry="44"/><path d="M0-44V44M-44 0H44M-38-22Q0-14 38-22M-38 22Q0 30 38 22"/><circle r="72" stroke-dasharray="5 7"/></svg><i class="orbit"><svg viewBox="-85 -85 170 170"><path class="shade" d="M-6-80H6V-64H-6zM-27-77H-11V-67H-27zM11-77H27V-67H11z"/><path d="M-11-72H-6M6-72H11M-19-77V-67M19-77V-67"/></svg></i><span class="sr-only">Loading</span></div>
 </div>
 
-<footer class="site-footer">
-  <div class="footer-inner">
-    <span>KURINDA · LOCAL SENSING, SHARED ACTION</span>
-    <span class="muted">Field research platform</span>
+<main class="stops" id="stops">
+  <section class="stop" id="orbit" data-stop="0" aria-labelledby="orbit-h">
+    <article class="card">
+      <h1 id="orbit-h"><img src="assets/img/kurinda-logo.svg" alt="Kurinda" width="1191" height="439"></h1>
+      <p class="mission">Satellites see the big picture. We build the low-cost, open-source ground sensors that fill the gaps between their passes.</p>
+      <p>Rwanda is our first case study, where we are developing sensors to help protect against floods and landslides. We're looking for partners with local expertise to integrate our solution effectively.</p>
+    </article>
+  </section>
+  <section class="stop" id="big-picture" data-stop="1" aria-labelledby="big-picture-h">
+    <article class="card">
+      <h2 id="big-picture-h">The big picture</h2>
+      <p>From orbit, satellites map terrain, vegetation, land use and flood extent across whole countries. Radar satellites such as Sentinel-1 see through cloud and darkness.</p>
+      <p>But each pass images one strip of ground, and then the satellite moves on.</p>
+    </article>
+  </section>
+  <section class="stop" id="between-passes" data-stop="2" aria-labelledby="between-passes-h">
+    <article class="card">
+      <h2 id="between-passes-h">Between passes</h2>
+      <p>Flash floods and landslides happen in hours. Sentinel-1 comes back over the same place about every five days, so an event can start and finish between two passes.</p>
+      <p>Cloud, processing and checks can add more delay before the data is ready to use.</p>
+      <figure class="strip" data-strip><div class="days"><span class="lb" style="left:13.00%">Day 1</span><span class="lb" style="left:31.00%">Day 2</span><span class="lb" style="left:49.00%">Day 3</span><span class="lb" style="left:67.00%">Day 4</span><span class="lb" style="left:85.00%">Day 5</span></div><div class="line" aria-hidden="true"><span class="tk" style="left:4.00%"></span><span class="tk" style="left:22.00%"></span><span class="tk" style="left:40.00%"></span><span class="tk" style="left:58.00%"></span><span class="tk" style="left:76.00%"></span><span class="tk" style="left:94.00%"></span><span class="ev" style="left:51.25%;width:3.75%"></span><span class="cur" style="left:4.00%"></span></div><figcaption><span class="lb first" style="left:4.00%">First pass</span><span class="lb evl" style="left:53.12%">Landslide</span><span class="lb next" style="left:94.00%">Next pass</span></figcaption><p class="note">Illustration. Sentinel-1 revisits about every five days (our IAC 2026 paper, Table 1).</p></figure>
+      <ul class="links"><li><a href="assets/papers/IAC-paper-2026.pdf" target="_blank" rel="noopener">Our paper, 77th IAC, Antalya 2026 (PDF)</a></li><li><a href="assets/papers/ISU-paper-summary-2025.pdf" target="_blank" rel="noopener">ISU Space Studies Program 2025, Seoul: team project with case studies in Rwanda and Korea (PDF)</a></li></ul>
+    </article>
+  </section>
+  <section class="stop" id="on-the-ground" data-stop="3" aria-labelledby="on-the-ground-h">
+    <article class="card">
+      <h2 id="on-the-ground-h">Sensors on the ground</h2>
+      <p>Our prototype node, V1.1, measures soil moisture, temperature, humidity and ground movement, takes readings on a schedule and stores them locally. It sits in a bamboo housing. The target is under $80 a node, cheap enough for many nodes to cover a slope.</p>
+      <p>Solar power and a long-range, low-power LoRa radio link are planned.</p>
+      <div class="dock"><div class="modes" role="group" aria-label="Show the network at a scale"><button type="button" data-mode="trial" aria-pressed="true">Field trial</button><button type="button" data-mode="catch" aria-pressed="false">Catchment</button><button type="button" data-mode="rw" aria-pressed="false">Rwanda</button></div><ul class="mnotes" aria-live="polite"><li data-mode-note="trial" class="on">Field trial: planned, 3 nodes on one slope. Not yet deployed, and no site chosen yet.</li><li data-mode-note="catch">One catchment: an illustration of nodes spread over one made-up valley.</li><li data-mode-note="rw">Across Rwanda: an illustration of scale, not a plan.</li></ul></div>
+      <p class="note">The picture is an illustration. V1.1 is not yet tested for reliability or calibrated against real events.</p>
+      <ul class="links"><li><a href="https://github.com/ds2713/ProjectKurinda_PCB" target="_blank" rel="noopener">The hardware, open on GitHub</a></li></ul>
+    </article>
+  </section>
+  <section class="stop" id="our-sensor" data-stop="4" aria-labelledby="our-sensor-h">
+    <article class="card">
+      <h2 id="our-sensor-h">Our sensor</h2>
+      <p>This is V1.1, our second prototype: a small circuit board with a probe that goes into the soil.</p>
+      <ul class="parts"><li><button type="button" data-part="esp" data-short="Controller" aria-pressed="false"><i>1</i><span>Main controller</span> <small>ESP32-C3 SuperMini</small> <span class="more">Runs the sensors and sleeps between readings to save power.</span></button></li><li><button type="button" data-part="sd" data-short="Storage" aria-pressed="false"><i>2</i><span>microSD card reader</span> <small>DFRobot DFR0229</small> <span class="more">Stores the readings on the sensor itself.</span></button></li><li><button type="button" data-part="rtc" data-short="Clock" aria-pressed="false"><i>3</i><span>Clock</span> <small>RV3028</small> <span class="more">Puts the time on every reading and draws very little power.</span></button></li><li><button type="button" data-part="sht" data-short="Temp + humidity" aria-pressed="false"><i>4</i><span>Temperature and humidity</span> <small>Sensirion SHT40</small> <span class="more">Typical accuracy of 0.2 °C and 1.8% relative humidity.</span></button></li><li><button type="button" data-part="bat" data-short="Battery" aria-pressed="false"><i>5</i><span>Battery input</span> <small>JST PH connector, on the back</small> <span class="more">Where the battery plugs in. Solar power is planned.</span></button></li><li><button type="button" data-part="pow" data-short="Power switch" aria-pressed="false"><i>6</i><span>Sensor power switch</span> <small>P-channel MOSFET, on the back</small> <span class="more">Turns the sensors off between readings, so the battery lasts longer.</span></button></li><li><button type="button" data-part="acc" data-short="Movement" aria-pressed="false"><i>7</i><span>Ground movement</span> <small>LIS2DW12 accelerometer, on the back</small> <span class="more">Measures ground movement.</span></button></li><li><button type="button" data-part="soil" data-short="Soil probe" aria-pressed="false"><i>8</i><span>Soil moisture probe</span> <small>Capacitive probe</small> <span class="more">Goes into the ground and measures how wet the soil is.</span></button></li></ul><p class="tlhead">Our progress so far</p><div class="shots"><button type="button" data-shot="boards" data-lie data-tags="V1.1|V1.0" aria-pressed="false"><img src="assets/img/sensor/boards.webp" alt="Two sensor boards side by side: V1.0 on the left, V1.1 on the right" width="957" height="2000" loading="lazy"><span>V1.0 (left) and V1.1 (right)</span></button><button type="button" data-shot="housing" aria-pressed="false"><img src="assets/img/sensor/housing.webp" alt="V1.1 in front of a bamboo tube with an antenna" width="543" height="1236" loading="lazy"><span>V1.1 with its bamboo housing. It has no LoRa radio yet: that link is planned</span></button></div>
+      <p class="note">V1.1 is not yet tested for reliability or calibrated against real events. The model is built from our open board design; small parts are simplified.</p>
+      <ul class="links"><li><a href="https://github.com/ds2713/ProjectKurinda_PCB" target="_blank" rel="noopener">The hardware, open on GitHub</a></li></ul>
+      <div class="dock"><p id="partNow" aria-live="polite" data-rest="Pick a part to see it up close, or drag the sensor to turn it." data-shot="Pick the photo again to go back to the model.">Pick a part to see it up close, or drag the sensor to turn it.</p></div>
+    </article>
+  </section>
+  <section class="stop" id="our-plan" data-stop="5" aria-labelledby="our-plan-h">
+    <article class="card">
+      <h2 id="our-plan-h">Our plan</h2>
+      <p>By May 2027: a tested, documented and openly published sensor design, ready for a first field trial in Rwanda.</p>
+      <p class="tlhead">So far</p>
+      <ol class="timeline"><li class="past" data-pin="seoul"><b>2025 · Seoul</b> Met at the ISU Space Studies Program. <a href="assets/papers/ISU-paper-summary-2025.pdf" target="_blank" rel="noopener">Summary</a></li><li class="past" data-pin="sydney"><b>2025 · Sydney</b> The ISU team paper at the 76th IAC. <a href="assets/papers/IAC-paper-2025.pdf" target="_blank" rel="noopener">Paper</a></li><li class="past" data-pin="antalya"><b>2026 · Antalya</b> Our own paper at the 77th IAC. <a href="assets/papers/IAC-paper-2026.pdf" target="_blank" rel="noopener">Paper</a></li></ol>
+      <p class="tlhead">Next</p>
+      <ol class="timeline"><li><b>Dec 2026</b> Specification</li><li><b>Jan 2027</b> Modular V1.5</li><li><b>Feb 2027</b> V2 and ground station</li><li data-pin="harwell"><b>Mar 2027</b> Testing at Magdrive (Harwell, UK) and open release</li><li data-pin="rwanda"><b>Then</b> Field-trial planning in Rwanda</li></ol>
+      <p class="note">Partnerships in progress.</p>
+    </article>
+  </section>
+  <section class="stop" id="our-team" data-stop="6" aria-labelledby="our-team-h">
+    <article class="card">
+      <h2 id="our-team-h">Our team</h2>
+      <p>We met at the International Space University's Space Studies Program in 2025 and have worked on the project since.</p>
+      <ul class="team"><li data-pin="Elizabeth Hyatt"><span class="ph" aria-hidden="true"><img src="assets/img/team/elizabeth.webp" alt="" width="420" height="420" loading="lazy"></span><img class="org" src="assets/img/logos/cern.webp" alt="" width="42" height="42" loading="lazy"><b>Elizabeth Hyatt</b> <span class="place">Geneva, Switzerland</span> Superconducting systems designer at CERN <a class="in" href="https://www.linkedin.com/in/elizabethhyatt1/" target="_blank" rel="noopener" aria-label="LinkedIn: Elizabeth Hyatt">LinkedIn</a></li><li data-pin="David Salmon"><span class="ph" aria-hidden="true"><img src="assets/img/team/david.webp" alt="" width="420" height="420" loading="lazy"></span><img class="org" src="assets/img/logos/magdrive.svg" alt="" width="84" height="39" loading="lazy"><b>David Salmon</b> <span class="place">Harwell, UK</span> Senior electrical engineer at Magdrive <a class="in" href="https://www.linkedin.com/in/davidsalmon13/" target="_blank" rel="noopener" aria-label="LinkedIn: David Salmon">LinkedIn</a></li><li data-pin="Nick Parak"><span class="ph" aria-hidden="true"><img src="assets/img/team/nick.webp" alt="" width="420" height="420" loading="lazy"></span><img class="org" src="assets/img/logos/oxford.svg" alt="" width="92" height="28" loading="lazy"><b>Nick Parak</b> <span class="place">Oxford, UK</span> DPhil researcher in chemistry at the University of Oxford <a class="in" href="https://www.linkedin.com/in/nickparak/" target="_blank" rel="noopener" aria-label="LinkedIn: Nick Parak">LinkedIn</a></li><li data-pin="Dr Chalisa Gier"><span class="ph" aria-hidden="true"><img src="assets/img/team/chalisa.webp" alt="" width="420" height="420" loading="lazy"></span><img class="org" src="assets/img/logos/strathclyde.webp" alt="" width="94" height="28" loading="lazy"><b>Dr Chalisa Gier</b> <span class="place">Glasgow, UK</span> Research associate in optical coatings at the University of Strathclyde <a class="in" href="https://www.linkedin.com/in/chalisagier/" target="_blank" rel="noopener" aria-label="LinkedIn: Dr Chalisa Gier">LinkedIn</a></li><li data-pin="Rebecca Carragher"><span class="ph" aria-hidden="true"><img src="assets/img/team/rebecca.webp" alt="" width="420" height="420" loading="lazy"></span><img class="org" src="assets/img/logos/salto.webp" alt="" width="54" height="39" loading="lazy"><b>Rebecca Carragher</b> <span class="place">Tallinn, Estonia</span> Communications manager at SALTO Participation &amp; Information <a class="in" href="https://www.linkedin.com/in/rebecca-carragher-87407011b/" target="_blank" rel="noopener" aria-label="LinkedIn: Rebecca Carragher">LinkedIn</a></li><li data-pin="Devin Karia"><span class="ph" aria-hidden="true"><img src="assets/img/team/devin.webp" alt="" width="420" height="420" loading="lazy"></span><img class="org" src="assets/img/logos/lodestar.svg" alt="" width="94" height="11" loading="lazy"><b>Devin Karia</b> <span class="place">London, UK</span> Mechatronics engineer at Lodestar Space <a class="in" href="https://www.linkedin.com/in/devinkaria/" target="_blank" rel="noopener" aria-label="LinkedIn: Devin Karia">LinkedIn</a></li><li class="former" data-pin="Sandhra George"><span class="ph" aria-hidden="true"><img src="assets/img/team/sandhra.webp" alt="" width="420" height="420" loading="lazy"></span><img class="org" src="assets/img/logos/esa.webp" alt="" width="42" height="42" loading="lazy"><b>Sandhra George</b> <span class="place">Rome, Italy</span> With thanks: former team member and co-author of our 2026 IAC paper</li></ul>
+    </article>
+  </section>
+  <section class="stop" id="work-with-us" data-stop="7" aria-labelledby="work-with-us-h">
+    <article class="card">
+      <h2 id="work-with-us-h">Work with us</h2>
+      <p>Rwanda is not alone. Across the Global South, only 9% of the weather stations needed report to international standards.</p>
+      <p>The red pins, with Rwanda, are the 66 countries in the UN fund set up to close that gap. We bring the hardware, the engineering and testing, and an open design that can be adapted. Our partners bring the local experts for integration and maintenance.</p>
+      <p class="note">9%: least developed countries and small islands. Pins: the UN fund's list, not our partners or planned sites.</p>
+      <ul class="links"><li><a href="https://un-soff.org/operations/countries/" target="_blank" rel="noopener">Country list: SOFF, a UN fund, December 2026</a></li><li><a href="https://mptf.undp.org/sites/default/files/documents/2026-05/soff_fund_report_2025.pdf" target="_blank" rel="noopener">The 9%: SOFF annual report 2025 (PDF)</a></li></ul>
+      <p class="dock"><span class="lead">Need a ground sensor? Email us.</span><a class="mail" href="mailto:info@kurinda.space">info@kurinda.space</a></p>
+    </article>
+  </section>
+</main>
+<!-- Show the first card now, not after js/scene.js has loaded (it picks the same card: the URL's stop, the sheet's card 6, or stop 0). -->
+<script>(function(d){if(!d.documentElement.classList.contains('js'))return;var h=decodeURIComponent(location.hash.slice(1)),s=d.querySelectorAll('.stop'),t=null,i;for(i=0;i<s.length;i++)if(s[i].id===h)t=s[i];if(!t)t=h==='papers'?s[s.length-1]:s[0];t.classList.add('on')})(document)</script>
+
+<footer class="sheet" id="papers" data-stop="8" aria-labelledby="papers-h">
+  <div class="cols">
+    <div>
+      <h2 id="papers-h">Papers and hardware</h2>
+      <ul class="links"><li><a href="assets/papers/IAC-paper-2026.pdf" target="_blank" rel="noopener">77th IAC, Antalya, 2026: Kurinda's own paper (7 authors). Satellite revisit limits, a flood-susceptibility model for the Nyabarongo catchment, and the first sensor</a></li><li><a href="assets/papers/IAC-paper-2025.pdf" target="_blank" rel="noopener">76th IAC, Sydney, 2025: the ISU team paper (about 45 authors)</a></li><li><a href="assets/papers/ISU-paper-summary-2025.pdf" target="_blank" rel="noopener">ISU Space Studies Program 2025, Seoul: team project summary</a></li><li><a href="https://github.com/ds2713/ProjectKurinda_PCB" target="_blank" rel="noopener">Sensor hardware on GitHub: schematics, PCB design and documentation</a></li></ul>
+    </div>
+    <div>
+      <h2>Contact</h2>
+      <p><a href="mailto:info@kurinda.space">info@kurinda.space</a></p>
+      <p>Kurinda Ltd, a company limited by guarantee registered in the UK.</p>
+      <p class="credits">Maps: Natural Earth (public domain), simplified for this site.</p>
+      <p class="credits">Rwanda elevation: Terrain Tiles on AWS Open Data, built from public sources including SRTM (NASA/USGS) and ETOPO1. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Full source list</a></p>
+      <p class="credits">Red pins on the last map: country list of the Systematic Observations Financing Facility (SOFF), December 2026. <a href="https://un-soff.org/operations/countries/" target="_blank" rel="noopener">SOFF countries</a></p>
+      <p class="credits">The Rwanda loop and the valley on stop 3 are illustrations, not data.</p>
+    </div>
   </div>
 </footer>
 
-<script src="script.js"></script>
+<div class="alt" id="alt" aria-hidden="true" hidden>
+  <div class="lbl">Altitude above sea level</div>
+  <div class="tape"><span style="top:0%">Orbit</span><span style="top:30%">Earth</span><span style="top:62%">Rwanda</span><span style="top:100%">Ground</span><i class="mark" id="mark"></i></div>
+  <div class="read" id="read">~25,000 km</div>
+  <div class="where" id="where">0 · Orbit</div>
+</div>
+<div class="ctl" id="ctl" hidden><button type="button" id="back" aria-label="Back to the previous stop">▲ <span>Back</span></button><button type="button" id="next" aria-label="Next stop"><span>Next</span> ▼</button></div>
+<button type="button" class="papers-tab" id="papersTab" aria-controls="papers" aria-expanded="false" hidden><span>Papers and hardware</span></button>
+<p class="sr-only" id="live" aria-live="polite"></p>
+
+<script src="assets/data/world-simple.js" defer></script>
+<script type="module" src="js/scene.js"></script>
 </body>
 </html>

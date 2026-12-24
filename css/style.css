@@ -1,0 +1,361 @@
+/* Kurinda: direction 04, cardboard contour, kept simple.
+   Without JavaScript (html.no-js) the page is an ordinary long page of paper cards.
+   With JavaScript (html.js) one fixed scene sits behind the cards and the camera moves stop by stop. */
+:root{
+  --board:#b88f63;--board-dk:#8f6b47;--kraft:#c9a27a;--paper:#f3ead7;--ink:#2a2118;--sea:#4f7f96;--pin:#e3b62c;
+  --green:#3b5230;--green-dk:#2c3d24;--event:#a33b2b;
+  --bar:56px;--ftop:60vh;
+  --title:"Stardos Stencil","Courier New",monospace;--body:Jost,"Century Gothic","Trebuchet MS",sans-serif;--label:"Courier Prime","Courier New",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--board);color:var(--ink);font:17px/1.55 var(--body)}
+a{color:var(--green);text-decoration-thickness:1.5px;text-underline-offset:3px}
+a:hover{color:var(--green-dk)}
+:focus-visible{outline:3px solid var(--pin);outline-offset:2px}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:8px;top:-60px;z-index:20;background:var(--paper);padding:8px 12px;font:700 14px var(--label)}
+.skip:focus{top:8px}
+
+/* ---------- top bar ---------- */
+.bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;min-height:56px;padding:6px 16px;background:var(--green-dk);color:var(--paper);box-shadow:0 6px 14px -8px rgba(20,14,6,.7)}
+.logo{display:flex;align-items:center;background:var(--paper);padding:4px 8px;transform:rotate(-1deg);box-shadow:1px 2px 4px rgba(0,0,0,.35)}
+.logo img{height:30px;width:auto;display:block;mix-blend-mode:multiply}
+.burger,.quick{display:none}
+nav ul{list-style:none;display:flex;flex-wrap:wrap;gap:2px 4px;margin:0;padding:0}
+nav a{display:block;color:var(--paper);text-decoration:none;font:700 14px/1 var(--label);letter-spacing:.08em;text-transform:uppercase;padding:10px 8px;white-space:nowrap}
+nav a:hover,nav a:focus-visible,nav a[aria-current="true"]{background:rgba(243,234,215,.14);color:#fff}
+nav a.cta{background:var(--pin);color:var(--ink);margin-left:4px}
+nav a.cta:hover,nav a.cta[aria-current="true"]{background:#f0c94a;color:var(--ink)}
+nav .drop{position:relative}
+nav .menu{display:none;position:absolute;top:100%;left:0;z-index:11;min-width:230px;background:var(--paper);padding:6px 0;box-shadow:2px 6px 14px rgba(20,14,6,.45);transform:rotate(-.5deg)}
+html.no-js nav .drop:hover .menu,html.no-js nav .drop:focus-within .menu,nav .drop.open .menu{display:block}
+nav .menu a{color:var(--ink);font-weight:400;letter-spacing:.04em;padding:10px 12px}
+nav .menu a:hover,nav .menu a:focus-visible,nav .menu a[aria-current="true"]{background:rgba(59,82,48,.12);color:var(--green-dk)}
+nav .menu hr{border:0;border-top:1px dashed rgba(42,33,24,.35);margin:4px 8px}
+@media(max-width:600px){
+  .bar{gap:4px 8px;padding:5px 8px;min-height:48px}
+  .logo img{height:22px}
+  nav a{font-size:12px;letter-spacing:.03em;padding:9px 5px;min-height:48px;display:flex;align-items:center;gap:.4em}
+  nav ul{gap:0 4px}
+  nav a.cta{margin-left:0}
+  /* with JavaScript: one row, the logo and a three-bar button; the button drops the whole nav down as one paper list */
+  html.js .bar{flex-wrap:nowrap;justify-content:space-between;padding:4px 6px 4px 12px}
+  .logo img{height:32px}
+  /* Work with us stays on the bar, so it is left out of the list (Devin, Dec 2026) */
+  html.js .quick{display:flex;align-items:center;min-height:44px;margin-left:auto;padding:0 12px;background:var(--pin);color:var(--ink);font:700 13px/1 var(--label);letter-spacing:.05em;text-transform:uppercase;text-decoration:none;white-space:nowrap}
+  html.js .quick[aria-current="true"]{background:#f0c94a}
+  html.js nav li:has(>.cta){display:none}
+  html.js .burger{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;background:none;color:var(--paper);cursor:pointer}
+  .burger span,.burger span::before,.burger span::after{display:block;width:26px;height:3px;background:currentColor;transition:transform .2s,background-color .2s}
+  .burger span{position:relative}
+  .burger span::before,.burger span::after{content:"";position:absolute;left:0}
+  .burger span::before{top:-8px}.burger span::after{top:8px}
+  .bar.open .burger span{background:transparent}
+  .bar.open .burger span::before{background:var(--paper);transform:translateY(8px) rotate(45deg)}
+  .bar.open .burger span::after{background:var(--paper);transform:translateY(-8px) rotate(-45deg)}
+  html.js nav{display:none;position:absolute;top:100%;right:8px;width:min(290px,calc(100vw - 16px));max-height:calc(100vh - 64px);max-height:calc(100dvh - 64px);overflow-y:auto;overscroll-behavior:contain;background:var(--paper);border-top:5px solid var(--green);box-shadow:2px 8px 20px rgba(20,14,6,.55)}
+  html.js .bar.open nav{display:block}
+  html.js nav>ul{display:block;padding:4px 0 0}
+  html.js nav>ul>li+li{border-top:1px dashed rgba(42,33,24,.35)}
+  html.js nav a{color:var(--green-dk);font-size:15px;letter-spacing:.06em;padding:8px 16px}
+  html.js nav a:hover,html.js nav a:focus-visible,html.js nav a[aria-current="true"]{background:rgba(59,82,48,.12);color:var(--green-dk)}
+  html.js nav a:focus-visible{outline-offset:-3px}
+  html.js #workBtn span[aria-hidden]{display:none}
+  html.js nav .menu{display:block;position:static;min-width:0;padding:0 0 6px;box-shadow:none;transform:none}
+  html.js nav .menu a{font-size:14px;letter-spacing:.02em;text-transform:none;padding:6px 16px 6px 32px;min-height:44px}
+  html.js nav .menu hr{display:none}
+  html.js nav a.cta,html.js nav a.cta:hover,html.js nav a.cta[aria-current="true"]{background:var(--pin);color:var(--ink)}
+}
+
+/* ---------- paper cards (shared by both modes) ---------- */
+.stop{position:relative}
+.card{background:var(--paper);padding:22px 22px 20px;border-top:5px solid var(--green);box-shadow:2px 4px 10px rgba(40,25,10,.35)}
+.stop::before{content:"";position:absolute;z-index:1;top:-12px;left:40%;width:90px;height:22px;background:rgba(236,226,196,.86);transform:rotate(3deg);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.stop{--r:-.4deg}.stop:nth-child(even){--r:.35deg}
+.no{margin:0;font:700 13px/1.2 var(--label);letter-spacing:.14em;text-transform:uppercase;color:var(--green)} /* used by 404.html */
+h1,h2{font:700 clamp(30px,4vw,44px)/1 var(--title);text-transform:uppercase;margin:.25em 0 .35em;color:var(--green-dk)}
+h1 img{display:block;width:min(250px,72%);height:auto}
+.card p{margin:.45em 0}
+.mission{font-size:1.08em;font-weight:500}
+.todo{background:rgba(227,182,44,.38);padding:0 3px;font:700 .86em var(--label)}
+.links{list-style:none;padding:0;margin:12px 0 0;font-size:15px}
+.links li{margin:6px 0;padding-left:16px;position:relative}
+.links li::before{content:"";position:absolute;left:0;top:.55em;width:8px;height:8px;background:var(--green)}
+/* list links are tap targets at least 48px tall (12px above and below a 24px line) */
+.links li{margin:0}
+.links a{display:inline-block;padding:12px 0}
+.links li::before{top:calc(12px + .55em)}
+.links{margin-top:2px}
+.note{font:400 13px/1.45 var(--label);opacity:.88}
+.tlhead{font:700 12px var(--label);letter-spacing:.14em;text-transform:uppercase;margin:14px 0 4px!important;opacity:.75}
+ol.timeline{list-style:none;margin:6px 0 0 6px;padding:0 0 0 18px;border-left:2px dashed var(--green);font-size:15px}
+ol.timeline li{position:relative;margin:0 0 8px}
+ol.timeline li::before{content:"";position:absolute;left:-25px;top:.3em;width:12px;height:12px;border-radius:50%;background:var(--pin);box-shadow:1px 2px 3px rgba(0,0,0,.3)}
+ol.timeline li.past::before{background:var(--green)}
+ol.timeline b{font:700 13px var(--label);letter-spacing:.06em;display:block;color:var(--green-dk)}
+ul.team{list-style:none;margin:10px 0 4px;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));font-size:14px;line-height:1.35}
+ul.team li{display:flow-root;background:#fbf6ea;padding:10px 10px 10px 86px;box-shadow:1px 2px 5px rgba(40,25,10,.25)}
+ul.team li.former{background:transparent;box-shadow:none;border:1.5px dashed rgba(42,33,24,.3);color:rgba(42,33,24,.68);font-style:italic}
+ul.team li.former b{color:rgba(44,61,36,.8);font-style:normal}
+ul.team b{display:block;font:700 14px/1.25 var(--label);color:var(--green-dk);margin-bottom:1px}
+/* one row: the photo as a small polaroid on the left, the text, the employer's logo top right.
+   Logo sizes (story.json) give wide and square marks about the same area; on narrow slips the wide ones shrink */
+ul.team .ph{float:left;margin-left:-76px;width:64px;height:73px;background:#fff;padding:4px 4px 13px;box-shadow:0 1px 4px rgba(40,25,10,.35);transform:rotate(-1.5deg)}
+ul.team .ph img{display:block;width:100%;height:100%;object-fit:cover}
+ul.team .ph:empty::before{content:"";display:block;height:100%;background:repeating-linear-gradient(45deg,#d9ccb0 0 3px,#cbbd9e 3px 6px)}
+ul.team li:nth-child(even) .ph{transform:rotate(1.5deg)}
+ul.team .org{float:right;margin:1px 0 6px 8px;max-width:66px;height:auto;mix-blend-mode:multiply}
+@media(min-width:900px){ul.team .org{max-width:88px}}
+ul.team .in{white-space:nowrap}
+ul.team li.former .ph{opacity:.6;filter:grayscale(1)}
+ul.team .place{display:block;font:400 12px/1.3 var(--label);color:rgba(42,33,24,.75);margin-bottom:3px;font-style:normal}
+.mail{display:inline-block;margin-top:6px;background:var(--green);color:var(--paper);text-decoration:none;font:700 clamp(17px,2.2vw,22px)/1.1 var(--label);padding:13px 16px;box-shadow:2px 4px 10px rgba(20,14,6,.45);transform:rotate(-.6deg)}
+.mail:hover{background:var(--green-dk);color:#fff}
+/* the page's one goal: on stop 7 the email is the biggest, brightest thing on the card */
+#work-with-us .dock .lead{display:block;margin:0 0 8px;font-weight:500;font-size:17px;line-height:1.3}
+@media(max-width:360px){#work-with-us .dock .lead{display:none}} /* leaves room for the text */
+#work-with-us .mail{background:var(--pin);color:var(--ink);font-size:clamp(19px,5.6vw,26px);padding:18px 14px;white-space:nowrap}
+#work-with-us .mail:hover{background:#f2c230;color:var(--ink)}
+
+/* stop 2: the time strip between two passes; its cursor follows the loop on the map */
+.strip{margin:12px 0 4px;padding:8px 2px 2px;border-top:1px dashed rgba(42,33,24,.35)}
+.strip .days,.strip figcaption{position:relative;height:17px;margin:0 6px;font:700 12px/17px var(--label)}
+.strip .lb{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.strip .days .lb{font-size:11.5px;color:rgba(42,33,24,.8)}
+.strip .line{position:relative;height:18px;margin:0 6px;border-bottom:2px solid var(--ink)}
+.strip .tk{position:absolute;bottom:-6px;width:2px;height:8px;margin-left:-1px;background:var(--ink)}
+.strip .tk:first-child,.strip .tk:nth-child(6){height:16px;bottom:-6px;background:var(--green-dk)}
+.strip .ev{position:absolute;bottom:0;height:12px;background:var(--event);opacity:.85}
+.strip .cur{position:absolute;bottom:-9px;width:3px;height:24px;margin-left:-1.5px;background:var(--pin);box-shadow:0 0 0 1px var(--ink)}
+html.no-js .strip .cur{display:none}
+.strip figcaption{margin-top:9px}
+.strip figcaption .first{transform:none;margin-left:-6px;color:var(--green-dk)}
+.strip figcaption .evl{color:var(--event)}
+.strip figcaption .next{transform:translateX(-100%);margin-left:6px;color:var(--green-dk)}
+.strip .note{margin:6px 0 0}
+/* stop 3: the scale toggle */
+.modes{display:flex;gap:6px;margin:12px 0 6px}
+.modes button{font:700 12px var(--label);letter-spacing:.06em;text-transform:uppercase;background:transparent;color:var(--green-dk);border:1.5px solid var(--green);padding:8px 4px;min-height:48px;flex:1 1 auto;white-space:nowrap;cursor:pointer}
+.modes button:hover{background:rgba(59,82,48,.1)}
+.modes button[aria-pressed="true"]{background:var(--green);color:var(--paper)}
+.mnotes{list-style:none;margin:0 0 6px;padding:0;font:400 13px/1.45 var(--label)}
+html.js .mnotes li:not(.on){display:none}
+html.no-js .modes{display:none}
+html.no-js .mnotes li{margin:4px 0}
+
+/* footer: a paper sheet */
+.sheet{position:relative;background:var(--paper);border-top:6px solid var(--green);box-shadow:0 -6px 18px rgba(40,25,10,.35);padding:26px 20px 40px;font-size:15px}
+.sheet h2{font-size:30px}
+.sheet .cols{display:grid;gap:8px 32px;grid-template-columns:minmax(0,1fr);max-width:1100px;margin:0 auto}
+@media(min-width:800px){.sheet .cols{grid-template-columns:1.3fr 1fr}}
+.credits{font:400 13px/1.45 var(--label);opacity:.85;margin-top:14px!important}
+
+/* ---------- without JavaScript: an ordinary long page ---------- */
+html.no-js .stops{max-width:680px;margin:0 auto;padding:40px 16px 24px}
+html.no-js .stop{margin:0 0 56px;scroll-margin-top:100px}
+html.no-js .sheet{scroll-margin-top:80px}
+html.no-js .card{transform:rotate(var(--r))}
+
+/* stop 4: the sensor's parts and photos */
+.parts{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
+.parts button{display:grid;grid-template-columns:26px 1fr;column-gap:8px;width:100%;text-align:left;background:#fbf6ea;border:0;border-left:4px solid transparent;box-shadow:1px 1px 4px rgba(40,25,10,.22);padding:6px 10px 6px 6px;min-height:48px;color:var(--ink);font:500 15px/1.25 var(--body);cursor:pointer;align-items:center}
+.parts i{grid-row:1/3;font:700 14px var(--label);background:var(--green);color:var(--paper);width:24px;height:24px;display:grid;place-items:center}
+.parts small{grid-column:2;font:400 12px/1.3 var(--label);color:rgba(42,33,24,.8)}
+.parts .more{grid-column:2;font-weight:400}
+html.js .parts .more{display:none}
+.parts button:hover,.parts button[aria-pressed="true"]{border-left-color:var(--pin);background:#fff}
+.parts button[aria-pressed="true"] i{background:var(--pin);color:var(--ink)}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:290px;align-items:start}
+.shots button{background:#fff;border:0;padding:6px 6px 8px;text-align:left;color:var(--ink);font:400 12px/1.35 var(--label);box-shadow:0 1px 5px rgba(40,25,10,.4);cursor:pointer}
+.shots button:hover,.shots button[aria-pressed="true"]{outline:3px solid var(--pin)}
+.shots img{display:block;width:100%;height:auto;aspect-ratio:1/2.09;object-fit:contain;margin-bottom:6px}
+#partNow{margin:0;font-size:15px;line-height:1.4;min-height:2.8em}
+html.no-js #our-sensor .dock{display:none}
+html.no-js :is(.parts,.shots) button{cursor:default}
+
+/* ---------- with JavaScript: one fixed scene, one card at a time ---------- */
+html.js,html.js body{height:100%;overflow:hidden;overscroll-behavior:none}
+html.js body{position:fixed;inset:0;background-blend-mode:multiply}
+html.js .bar{position:fixed;left:0;right:0}
+.scene{position:fixed;inset:0;z-index:0;overflow:hidden;background-color:#9a7550;background-blend-mode:multiply;touch-action:none}
+.scene canvas{display:block;width:100%;height:100%}
+/* loading: a satellite going round a globe, scored into the card like the borders on the maps: a dark crease with a light edge, no colours
+   (Devin, Dec 2026). Only a transform moves, so it keeps turning while the pictures are drawn */
+.loading{position:absolute;left:50%;top:40%;width:170px;height:170px;margin:-85px 0 0 -85px}
+.loading svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:rgba(32,18,6,.62);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(1px 1px 0 rgba(255,238,210,.3))}
+.loading .shade{fill:rgba(32,18,6,.16)}
+.loading .orbit{position:absolute;inset:0;animation:orbit 2.8s linear infinite;will-change:transform}
+@keyframes orbit{to{transform:rotate(360deg)}}
+@media(min-width:900px){.loading{left:calc(150px + (64vw - 150px)/2);top:52%}}
+@media(max-width:899px){.loading{top:28%}}
+
+html.js .stops{position:fixed;z-index:3;top:calc(var(--bar) + 9vh);bottom:84px;right:4vw;width:min(410px,34vw);pointer-events:none}
+html.js .stop{position:absolute;left:0;right:0;top:14px;max-height:calc(100% - 14px);display:none;flex-direction:column;pointer-events:auto;transform:rotate(var(--r))}
+html.js .stop.on,html.js .stop.peel,html.js .stop.tape{display:flex}
+html.js .card{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--green) transparent;-webkit-overflow-scrolling:touch}
+html.js .stop.peel{z-index:2;transform-origin:0 100%;animation:peel .4s cubic-bezier(.5,0,.9,.6) both;pointer-events:none}
+html.js .stop.tape{z-index:1;animation:tapeon .56s cubic-bezier(.2,.7,.3,1) both}
+html.js .stop.tape::before{animation:strip .22s .34s cubic-bezier(.2,.8,.3,1) both}
+@keyframes peel{
+  0%{transform:rotate(var(--r));opacity:1}
+  30%{transform:translate(2px,-8px) rotate(-2deg) scale(1.01);opacity:1}
+  100%{transform:translate(-16px,-70px) rotate(-9deg) scale(1.05);opacity:0}}
+@keyframes tapeon{
+  0%{transform:translateY(-38px) rotate(-3deg) scale(1.03);opacity:0}
+  45%{opacity:1}
+  60%{transform:translateY(4px) rotate(.5deg) scale(1)}
+  80%{transform:translateY(-1px) rotate(-.7deg)}
+  100%{transform:rotate(var(--r))}}
+@keyframes strip{0%{transform:rotate(3deg) scaleX(.2);opacity:0}100%{transform:rotate(3deg) scaleX(1);opacity:1}}
+/* a dock (stop 3's scale toggle, stop 7's email) stays at the bottom of its card while the text above it scrolls */
+html.js .card .dock{position:sticky;bottom:-20px;z-index:1;margin:10px -22px -20px;padding:8px 22px 12px;background:var(--paper)}
+html.js .card .dock::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:26px;background:linear-gradient(rgba(243,234,215,0),var(--paper));pointer-events:none}
+/* the negative bottom margin is for a dock that ends the card (stop 7); stop 3's dock has a note and a link below it */
+html.js .card .dock:not(:last-child){margin-bottom:8px}
+html.js .card .dock .modes{margin-top:0}
+html.js .card .dock .mnotes{margin-bottom:0}
+html.js .card p.dock{margin-top:12px}
+html.js .card p.dock .mail{display:block;text-align:center;margin:0}
+html.js .stop.more:has(.dock)::after{display:none}
+/* a fade at the bottom edge says there is more to read inside the card */
+html.js .stop.more::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(rgba(243,234,215,0),var(--paper));pointer-events:none}
+
+html.js .sheet{position:fixed;z-index:8;left:0;right:0;bottom:0;max-height:calc(100% - var(--bar) - 56px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:84px;transform:translateY(calc(100% + 40px));visibility:hidden;transition:transform .7s cubic-bezier(.2,.75,.25,1),visibility 0s .7s}
+html.js .sheet.on{transform:none;visibility:visible;transition:transform .7s cubic-bezier(.2,.75,.25,1),visibility 0s}
+
+/* stops 5 to 7: the world map fills the screen, so on wide screens their card is a strip along the bottom
+   (js/scene.js keeps 320px free for it and the bookmark under it: PANEL). The title and intro stay in a column on the left. */
+@media(min-width:900px){
+  html.js .stop:is(#our-plan,#our-team,#work-with-us){--r:0deg;position:fixed;top:auto;bottom:44px;left:20px;right:206px;max-height:276px}
+  html.js :is(#our-plan,#our-team,#work-with-us) .card{position:relative;min-height:236px;padding:16px 18px 14px 250px}
+  html.js :is(#our-plan,#our-team,#work-with-us) h2{position:absolute;left:22px;top:18px;width:212px;margin:0;font-size:30px}
+  html.js :is(#our-plan,#our-team) .card>p:not(.tlhead,.note){position:absolute;left:22px;top:62px;width:204px;margin:0;font-size:14.5px;line-height:1.45}
+  html.js #our-plan .card>.note{position:absolute;left:22px;bottom:14px;width:204px;margin:0}
+  html.js #our-plan .tlhead{margin:0 0 9px!important}
+  html.js #our-plan ol.timeline{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 14px;margin:0 0 12px;padding:12px 0 0;border-left:0;border-top:2px dashed var(--green);font-size:14px;line-height:1.35}
+  html.js #our-plan ol.timeline li{margin:0}
+  html.js #our-plan ol.timeline li::before{left:0;top:-19px}
+  html.js #our-team ul.team{margin:0;grid-template-columns:repeat(4,minmax(0,1fr))}
+  html.js #our-team ul.team li{padding:8px 9px;font-size:13.5px;line-height:1.3}
+  html.js #our-team ul.team b{font-size:13px;letter-spacing:-.02em}
+  html.js #our-team ul.team .ph{display:none} /* the photos are on the map */
+  html.js #our-team ul.team .org{max-width:clamp(40px,4.3vw,64px);max-height:36px;width:auto}
+  html.js #work-with-us .card{padding:14px 18px 10px 374px;min-height:0} /* low, so the pins off southern Africa stay in view */
+  html.js #work-with-us h2{width:326px;top:14px;font-size:36px}
+  html.js #work-with-us .card>:is(p:not(.dock),ul){max-width:min(100%,118ch);margin:0 0 6px;font-size:15px;line-height:1.4}
+  html.js #work-with-us .card>p.note{font-size:12px;letter-spacing:-.02em}
+  html.js #work-with-us .card>ul.links{display:flex;flex-wrap:wrap;gap:0 26px;max-width:none;margin:0;font-size:13.5px}
+  html.js #work-with-us .card p.dock{position:absolute;left:22px;top:58px;bottom:auto;width:326px;margin:0;padding:0}
+  html.js #work-with-us .card p.dock .mail{font-size:24px;padding:16px 8px}
+}
+/* wide enough for the whole timeline on one line, left to right: "So far" and then "Next" */
+@media(min-width:1200px){
+  html.js #our-plan .card{display:grid;grid-auto-flow:column;grid-template-columns:3fr 5fr;grid-template-rows:auto 1fr;column-gap:0;padding-top:34px;min-height:206px}
+  html.js #our-plan .tlhead{margin:0 0 12px!important}
+  html.js #our-plan ol.timeline{gap:0;margin:0;align-content:start}
+  html.js #our-plan ol.timeline:has(.past){grid-template-columns:repeat(3,minmax(0,1fr))}
+  html.js #our-plan ol.timeline:not(:has(.past)){border-top-color:var(--pin)}
+  html.js #our-plan ol.timeline li{padding:4px 10px 6px 0}
+  html.js #our-plan ol.timeline li::before{top:-19px}
+}
+/* low laptop screens: the team fits without a scrollbar */
+@media(min-width:1200px) and (max-height:760px){
+  html.js .stop#our-team{right:190px}
+  html.js #our-team .card{padding:12px 14px 10px 232px}
+  html.js #our-team ul.team li{padding:7px 8px;font-size:13px;line-height:1.28}
+  html.js #our-team ul.team .org{max-width:46px;max-height:32px}
+}
+/* the last page's box stays low: one-line links, no fade over the title */
+@media(min-width:900px){
+  html.js .stop#work-with-us{right:190px}
+  html.js #work-with-us .dock::before{display:none}
+  html.js #work-with-us .links li{padding-top:0;padding-bottom:0}
+  html.js #work-with-us .links a{display:inline-block;padding:4px 0}
+  html.js #work-with-us .links li::before{top:calc(4px + .55em)}
+}
+@media(min-width:1200px) and (max-height:760px){
+  html.js #work-with-us .card{padding:11px 16px 8px 350px}
+  html.js #work-with-us .card>:is(p:not(.dock),ul){font-size:14px;margin-bottom:5px}
+  html.js #work-with-us .card>p.note{font-size:11.5px}
+  html.js #work-with-us .card>ul.links{font-size:13px;margin:0}
+  html.js #work-with-us h2{top:12px;width:310px;font-size:34px}
+  html.js #work-with-us .card p.dock{top:50px;width:306px}
+  html.js #work-with-us .card p.dock .lead{margin-bottom:5px}
+  html.js #work-with-us .card p.dock .mail{padding:12px 8px}
+}
+/* a step or a person picked on the map (js/scene.js: pick) */
+html.canpick{cursor:pointer}
+html.js li[data-pin]{cursor:pointer;transition:background-color .2s,box-shadow .2s}
+ol.timeline li.hl{background:#f6dc8a;box-shadow:-5px 0 0 #f6dc8a}
+ul.team li.hl{background:#f6dc8a;box-shadow:0 0 0 3px var(--pin)}
+@media(min-width:900px) and (max-width:1199px){html.js #our-team ul.team{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* altimeter: follows the camera */
+.alt{position:fixed;left:14px;top:50%;z-index:4;transform:translateY(-40%) rotate(-1deg);background:var(--paper);padding:10px 10px 8px;box-shadow:1px 3px 8px rgba(20,14,6,.4);font:700 11px/1.2 var(--label);letter-spacing:.1em;text-transform:uppercase;width:132px;pointer-events:none}
+.alt{transition:opacity .4s,visibility 0s}
+.alt.off{opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+.alt .tape{position:relative;height:170px;margin:12px 0 14px 10px;border-left:2px solid var(--ink)}
+.alt .tape span{position:absolute;left:8px;transform:translateY(-50%);font-weight:400;opacity:.8}
+.alt .tape span::before{content:"";position:absolute;left:-12px;top:50%;width:6px;border-top:2px solid var(--ink)}
+.alt .mark{position:absolute;left:-8px;top:0;width:14px;height:14px;background:var(--pin);border:2px solid var(--ink);transform:translateY(-50%) rotate(45deg)}
+.alt .read{color:var(--green-dk);text-transform:none;white-space:nowrap}
+.alt .where{border-top:1px dashed rgba(42,33,24,.35);padding-top:6px;margin-top:2px;color:var(--green)}
+.ctl{position:fixed;right:14px;bottom:14px;z-index:9;display:flex;gap:6px}
+.ctl button{font:700 13px var(--label);letter-spacing:.08em;text-transform:uppercase;background:var(--paper);color:var(--ink);border:0;padding:10px 13px;min-height:48px;min-width:48px;box-shadow:1px 3px 8px rgba(20,14,6,.45);cursor:pointer}
+.ctl button:hover{background:#fff}
+.ctl button:disabled{opacity:.45;cursor:default;background:var(--paper)}
+
+/* the bookmark: pulls Papers and hardware up over any stop; it rides on the sheet's top edge */
+.papers-tab{position:fixed;left:26px;bottom:0;z-index:8;display:flex;align-items:center;gap:9px;min-height:36px;padding:6px 14px 5px;background:var(--green);color:var(--paper);border:0;border-radius:5px 5px 0 0;box-shadow:0 -2px 8px rgba(20,14,6,.45);font:700 12.5px/1.15 var(--label);letter-spacing:.05em;text-transform:uppercase;text-align:left;cursor:pointer;touch-action:none;transform:translateY(var(--pull,0px));transition:transform .7s cubic-bezier(.2,.75,.25,1),padding .2s}
+.papers-tab::before{content:"";width:8px;height:8px;border:solid var(--pin);border-width:2.5px 0 0 2.5px;transform:translateY(2px) rotate(45deg);flex:none}
+.papers-tab.up::before{transform:translateY(-2px) rotate(225deg)}
+.papers-tab:hover{background:var(--green-dk);padding-bottom:11px}
+html.pulled .ctl{display:none}
+
+/* phones and narrow tablets: scene on top, card below it */
+@media(max-width:899px){
+  html.js .stops{top:var(--ftop);bottom:64px;left:12px;right:12px;width:auto}
+  html.js .card{padding:16px 16px 14px}
+  html.js .card .dock{bottom:-14px;margin:8px -16px -14px;padding:6px 16px 10px}
+  html.js .card .modes{gap:5px;margin-bottom:4px}
+  html.js .card .modes button{padding:6px 4px;font-size:11.5px;letter-spacing:.02em}
+  html.js .card .dock .mnotes{font-size:12px;line-height:1.35}
+  html.js h1,html.js h2{font-size:clamp(26px,7vw,36px)}
+  html.js body{font-size:16px}
+  h1 img{width:160px}
+  html.js h1:has(img){margin:.2em 0 .25em}
+  .alt{top:auto;bottom:10px;left:10px;transform:rotate(-1deg);width:auto;padding:7px 9px;display:flex;gap:10px;align-items:center}
+  .alt .tape,.alt .lbl{display:none}
+  .alt .where{border:0;padding:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100vw - 306px)}
+  @media(max-width:360px){.alt .where{display:none}} /* no room beside the buttons: the height alone */
+  .papers-tab{left:10px;min-height:48px;width:104px;padding:6px 8px;gap:7px;font-size:11px;letter-spacing:.02em}
+  .alt{left:122px;bottom:16px}.alt .where{display:none!important}
+  @media(max-width:360px){.alt{display:none}}
+  .ctl{bottom:8px;right:10px}.ctl button{padding:9px 10px;font-size:12px}
+}
+
+/* the first card never scrolls (Devin, Dec 2026): on phones it reaches up under the globe, and the text tightens as the screen gets shorter */
+@media(max-width:899px){
+  html.js #orbit{top:-16px;max-height:calc(100% + 16px)}
+  html.js #orbit .card{padding:12px 16px 10px;font-size:15.5px;line-height:1.42}
+  html.js #orbit h1:has(img){margin:.1em 0 .2em}
+  html.js #orbit h1 img{width:140px}
+  html.js #orbit p{margin:0 0 8px}html.js #orbit p:last-child{margin:0}
+}
+@media(max-width:899px) and (max-height:760px){html.js #orbit{top:-26px;max-height:calc(100% + 26px)}html.js #orbit .card{font-size:14.5px;line-height:1.36}html.js #orbit h1 img{width:112px}}
+@media(max-width:899px) and (max-height:650px){html.js #orbit .card{padding:10px 14px 8px;font-size:14px;line-height:1.3}html.js #orbit h1 img{width:92px}html.js #orbit p{margin-bottom:5px}}
+@media(min-width:900px) and (max-width:1100px) and (max-height:700px){html.js #orbit .card{padding:14px 18px 12px;font-size:15px;line-height:1.42}}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  html.js .stop.peel,html.js .stop.tape,html.js .stop.tape::before{animation:none}
+  html.js .sheet,html.js .sheet.on,.alt,.alt.off,.papers-tab{transition:none}
+  .loading .orbit{animation:none}
+}
+/* test switch: ?motion=reduce puts .reduce-motion on <html>; keep these rules the same as the @media block above */
+html.reduce-motion{scroll-behavior:auto}
+html.reduce-motion.js .stop.peel,html.reduce-motion.js .stop.tape,html.reduce-motion.js .stop.tape::before{animation:none}
+html.reduce-motion.js .sheet,html.reduce-motion.js .sheet.on,html.reduce-motion .alt,html.reduce-motion .alt.off,html.reduce-motion .papers-tab{transition:none}
+html.reduce-motion .loading .orbit{animation:none}

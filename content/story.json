@@ -1,0 +1,258 @@
+{
+  "_note": "All site text. index.html carries the same text as a no-JavaScript fallback; js/scene.js renders the cards from this file and warns in the console if the two differ. Inline tokens: {TODO} marks an unknown, {EMAIL} becomes the contact link. Sources: RSA overview (1 Dec 2026, latest), STFC application, IAC 2025 and 2026 papers.",
+  "site": {
+    "title": "Kurinda: ground sensors for the gap between satellite passes",
+    "description": "Kurinda builds low-cost, open-source ground sensors for floods and landslides, to fill the gap between satellite passes. Rwanda is the first case study.",
+    "email": "info@kurinda.space",
+    "logoAlt": "Kurinda",
+    "logoLabel": "Kurinda, back to the start"
+  },
+  "nav": {
+    "label": "Main",
+    "work": "Our work",
+    "plan": "Our plan",
+    "team": "Our team",
+    "join": "Work with us",
+    "menuLabel": "Our work: stops",
+    "button": "Menu"
+  },
+  "ui": {
+    "next": "Next",
+    "back": "Back",
+    "nextLabel": "Next stop",
+    "backLabel": "Back to the previous stop",
+    "loading": "Loading",
+    "altitude": "Altitude above sea level",
+    "tape": ["Orbit", "Earth", "Rwanda", "Ground"],
+    "tapeKm": [25000, 25000, 600, 2],
+    "closeSheet": "Back to the map"
+  },
+  "labels": {
+    "rwanda": "RWANDA",
+    "onePass": "ONE PASS: ONE STRIP OF GROUND",
+    "placeholder": "PLACEHOLDER · LATER STAGE",
+    "_stop2": "Stop 2 map and loop. {d} is a day, {h} an hour. The loop is an illustration; the five days are Sentinel-1's revisit (IAC 2026 paper, Table 1 and section 2.3).",
+    "kigali": "KIGALI",
+    "lakeKivu": "LAKE KIVU",
+    "neighbours": { "Uganda": "UGANDA", "Tanzania": "TANZANIA", "Burundi": "BURUNDI", "Dem. Rep. Congo": "DR CONGO" },
+    "illustration": "ILLUSTRATION",
+    "time": "TIME",
+    "clockPass": "DAY {d} · FIRST PASS",
+    "clockDay": "DAY {d}",
+    "clockHour": "DAY {d} · {h}:00",
+    "clockNext": "DAY {d} · NEXT PASS",
+    "pass": "PASS · IMAGE TAKEN",
+    "hillside": "EXAMPLE HILLSIDE",
+    "event": "FLASH FLOOD OR LANDSLIDE · HOURS",
+    "eventOver": "OVER BEFORE THE NEXT PASS",
+    "_stop3": "Stop 3 diagram. No trial site is chosen: never name a real hillside.",
+    "trial": "FIELD TRIAL · PLANNED · 3 NODES ON ONE SLOPE",
+    "catch": "ONE CATCHMENT",
+    "acrossRw": "ACROSS RWANDA · ILLUSTRATION OF SCALE, NOT A PLAN",
+    "legend": "■ SENSOR NODE   ▲ GROUND STATION",
+    "seeSensor": "SEE OUR SENSOR",
+    "station": "GROUND STATION",
+    "radio": "LoRa RADIO (PLANNED)",
+    "measures1": "SOIL MOISTURE · GROUND MOVEMENT",
+    "measures2": "TEMPERATURE · HUMIDITY",
+    "_stop4": "Stop 5 map pins: next (RSA overview timeline), then the conferences so far.",
+    "harwell": "HARWELL · TESTING AT MAGDRIVE",
+    "rwTrial": "RWANDA · FIELD-TRIAL PLANNING",
+    "seoul": "SEOUL · ISU 2025",
+    "sydney": "SYDNEY · IAC 2025",
+    "antalya": "ANTALYA · IAC 2026",
+    "_stop5": "Stop 6 board. Name tags use the names on the team card; Sandhra's pin, polaroid and tag are greyed.",
+    "_stop6": "Stop 7 world map. No shading until a cited dataset is approved. Never word it as expansion plans.",
+    "rwCase": "RWANDA · FIRST CASE STUDY",
+    "drag": "◂ DRAG THE MAP ▸"
+  },
+  "stops": [
+    {
+      "id": "orbit",
+      "name": "Orbit",
+      "title": "Kurinda",
+      "titleLogo": "assets/img/kurinda-logo.svg",
+      "mission": "Satellites see the big picture. We build the low-cost, open-source ground sensors that fill the gaps between their passes.",
+      "body": [
+        "Rwanda is our first case study, where we are developing sensors to help protect against floods and landslides. We're looking for partners with local expertise to integrate our solution effectively."
+      ]
+    },
+    {
+      "id": "big-picture",
+      "name": "The big picture",
+      "title": "The big picture",
+      "body": [
+        "From orbit, satellites map terrain, vegetation, land use and flood extent across whole countries. Radar satellites such as Sentinel-1 see through cloud and darkness.",
+        "But each pass images one strip of ground, and then the satellite moves on."
+      ]
+    },
+    {
+      "id": "between-passes",
+      "name": "Between passes",
+      "title": "Between passes",
+      "body": [
+        "Flash floods and landslides happen in hours. Sentinel-1 comes back over the same place about every five days, so an event can start and finish between two passes.",
+        "Cloud, processing and checks can add more delay before the data is ready to use."
+      ],
+      "strip": {
+        "day": "Day {d}",
+        "start": "First pass",
+        "event": "Landslide",
+        "end": "Next pass",
+        "source": "Illustration. Sentinel-1 revisits about every five days (our IAC 2026 paper, Table 1)."
+      },
+      "links": [
+        { "text": "Our paper, 77th IAC, Antalya 2026 (PDF)", "href": "assets/papers/IAC-paper-2026.pdf" },
+        { "text": "ISU Space Studies Program 2025, Seoul: team project with case studies in Rwanda and Korea (PDF)", "href": "assets/papers/ISU-paper-summary-2025.pdf" }
+      ]
+    },
+    {
+      "id": "on-the-ground",
+      "name": "Sensors on the ground",
+      "title": "Sensors on the ground",
+      "body": [
+        "Our prototype node, V1.1, measures soil moisture, temperature, humidity and ground movement, takes readings on a schedule and stores them locally. It sits in a bamboo housing. The target is under $80 a node, cheap enough for many nodes to cover a slope.",
+        "Solar power and a long-range, low-power LoRa radio link are planned."
+      ],
+      "modes": {
+        "label": "Show the network at a scale",
+        "items": [
+          { "id": "trial", "button": "Field trial", "note": "Field trial: planned, 3 nodes on one slope. Not yet deployed, and no site chosen yet." },
+          { "id": "catch", "button": "Catchment", "note": "One catchment: an illustration of nodes spread over one made-up valley." },
+          { "id": "rw", "button": "Rwanda", "note": "Across Rwanda: an illustration of scale, not a plan." }
+        ]
+      },
+      "note": "The picture is an illustration. V1.1 is not yet tested for reliability or calibrated against real events.",
+      "links": [
+        { "text": "The hardware, open on GitHub", "href": "https://github.com/ds2713/ProjectKurinda_PCB" }
+      ]
+    },
+    {
+      "id": "our-sensor",
+      "name": "Our sensor",
+      "title": "Our sensor",
+      "body": [
+        "This is V1.1, our second prototype: a small circuit board with a probe that goes into the soil."
+      ],
+      "_parts": "Order and ids match js/levels/sensor.js. Part numbers come from the V1.1 KiCad board file; there is no LoRa radio on it (the controller has WiFi, used for development: repo README).",
+      "hint": "Pick a part to see it up close, or drag the sensor to turn it.",
+      "parts": [
+        { "id": "esp", "short": "Controller", "name": "Main controller", "part": "ESP32-C3 SuperMini", "more": "Runs the sensors and sleeps between readings to save power." },
+        { "id": "sd", "short": "Storage", "name": "microSD card reader", "part": "DFRobot DFR0229", "more": "Stores the readings on the sensor itself." },
+        { "id": "rtc", "short": "Clock", "name": "Clock", "part": "RV3028", "more": "Puts the time on every reading and draws very little power." },
+        { "id": "sht", "short": "Temp + humidity", "name": "Temperature and humidity", "part": "Sensirion SHT40", "more": "Typical accuracy of 0.2 °C and 1.8% relative humidity." },
+        { "id": "bat", "short": "Battery", "name": "Battery input", "part": "JST PH connector, on the back", "more": "Where the battery plugs in. Solar power is planned." },
+        { "id": "pow", "short": "Power switch", "name": "Sensor power switch", "part": "P-channel MOSFET, on the back", "more": "Turns the sensors off between readings, so the battery lasts longer." },
+        { "id": "acc", "short": "Movement", "name": "Ground movement", "part": "LIS2DW12 accelerometer, on the back", "more": "Measures ground movement." },
+        { "id": "soil", "short": "Soil probe", "name": "Soil moisture probe", "part": "Capacitive probe", "more": "Goes into the ground and measures how wet the soil is." }
+      ],
+      "photos": {
+        "head": "Our progress so far",
+        "hint": "Pick the photo again to go back to the model.",
+        "items": [
+          { "id": "boards", "lie": true, "tags": ["V1.1", "V1.0"], "src": "assets/img/sensor/boards.webp", "w": 957, "h": 2000, "alt": "Two sensor boards side by side: V1.0 on the left, V1.1 on the right", "caption": "V1.0 (left) and V1.1 (right)" },
+          { "id": "housing", "src": "assets/img/sensor/housing.webp", "w": 543, "h": 1236, "alt": "V1.1 in front of a bamboo tube with an antenna", "caption": "V1.1 with its bamboo housing. It has no LoRa radio yet: that link is planned" }
+        ]
+      },
+      "note": "V1.1 is not yet tested for reliability or calibrated against real events. The model is built from our open board design; small parts are simplified.",
+      "links": [
+        { "text": "The hardware, open on GitHub", "href": "https://github.com/ds2713/ProjectKurinda_PCB" }
+      ]
+    },
+    {
+      "id": "our-plan",
+      "name": "Our plan",
+      "title": "Our plan",
+      "body": [
+        "By May 2027: a tested, documented and openly published sensor design, ready for a first field trial in Rwanda."
+      ],
+      "timeline": [
+        {
+          "head": "So far",
+          "past": true,
+          "items": [
+            { "pin": "seoul", "when": "2025 · Seoul", "text": "Met at the ISU Space Studies Program.", "link": { "text": "Summary", "href": "assets/papers/ISU-paper-summary-2025.pdf" } },
+            { "pin": "sydney", "when": "2025 · Sydney", "text": "The ISU team paper at the 76th IAC.", "link": { "text": "Paper", "href": "assets/papers/IAC-paper-2025.pdf" } },
+            { "pin": "antalya", "when": "2026 · Antalya", "text": "Our own paper at the 77th IAC.", "link": { "text": "Paper", "href": "assets/papers/IAC-paper-2026.pdf" } }
+          ]
+        },
+        {
+          "head": "Next",
+          "items": [
+            { "when": "Dec 2026", "text": "Specification" },
+            { "when": "Jan 2027", "text": "Modular V1.5" },
+            { "when": "Feb 2027", "text": "V2 and ground station" },
+            { "pin": "harwell", "when": "Mar 2027", "text": "Testing at Magdrive (Harwell, UK) and open release" },
+            { "pin": "rwanda", "when": "Then", "text": "Field-trial planning in Rwanda" }
+          ]
+        }
+      ],
+      "note": "Partnerships in progress."
+    },
+    {
+      "id": "our-team",
+      "name": "Our team",
+      "title": "Our team",
+      "body": [
+        "We met at the International Space University's Space Studies Program in 2025 and have worked on the project since."
+      ],
+      "team": [
+        { "name": "Elizabeth Hyatt", "place": "Geneva, Switzerland", "line": "Superconducting systems designer at CERN", "linkedin": "https://www.linkedin.com/in/elizabethhyatt1/", "photo": "assets/img/team/elizabeth.webp", "logo": { "src": "assets/img/logos/cern.webp", "w": 42, "h": 42 } },
+        { "name": "David Salmon", "place": "Harwell, UK", "line": "Senior electrical engineer at Magdrive", "linkedin": "https://www.linkedin.com/in/davidsalmon13/", "photo": "assets/img/team/david.webp", "logo": { "src": "assets/img/logos/magdrive.svg", "w": 84, "h": 39 } },
+        { "name": "Nick Parak", "place": "Oxford, UK", "line": "DPhil researcher in chemistry at the University of Oxford", "linkedin": "https://www.linkedin.com/in/nickparak/", "photo": "assets/img/team/nick.webp", "logo": { "src": "assets/img/logos/oxford.svg", "w": 92, "h": 28 } },
+        { "name": "Dr Chalisa Gier", "place": "Glasgow, UK", "line": "Research associate in optical coatings at the University of Strathclyde", "linkedin": "https://www.linkedin.com/in/chalisagier/", "photo": "assets/img/team/chalisa.webp", "logo": { "src": "assets/img/logos/strathclyde.webp", "w": 94, "h": 28 } },
+        { "name": "Rebecca Carragher", "place": "Tallinn, Estonia", "line": "Communications manager at SALTO Participation & Information", "linkedin": "https://www.linkedin.com/in/rebecca-carragher-87407011b/", "photo": "assets/img/team/rebecca.webp", "logo": { "src": "assets/img/logos/salto.webp", "w": 54, "h": 39 } },
+        { "name": "Devin Karia", "place": "London, UK", "line": "Mechatronics engineer at Lodestar Space", "linkedin": "https://www.linkedin.com/in/devinkaria/", "photo": "assets/img/team/devin.webp", "logo": { "src": "assets/img/logos/lodestar.svg", "w": 94, "h": 11 } },
+        { "name": "Sandhra George", "place": "Rome, Italy", "line": "With thanks: former team member and co-author of our 2026 IAC paper", "former": true, "photo": "assets/img/team/sandhra.webp", "logo": { "src": "assets/img/logos/esa.webp", "w": 42, "h": 42 } }
+      ]
+    },
+    {
+      "id": "work-with-us",
+      "name": "Work with us",
+      "title": "Work with us",
+      "body": [
+        "Rwanda is not alone. Across the Global South, only 9% of the weather stations needed report to international standards.",
+        "The red pins, with Rwanda, are the 66 countries in the UN fund set up to close that gap. We bring the hardware, the engineering and testing, and an open design that can be adapted. Our partners bring the local experts for integration and maintenance."
+      ],
+      "note": "9%: least developed countries and small islands. Pins: the UN fund's list, not our partners or planned sites.",
+      "links": [
+        { "text": "Country list: SOFF, a UN fund, December 2026", "href": "https://un-soff.org/operations/countries/" },
+        { "text": "The 9%: SOFF annual report 2025 (PDF)", "href": "https://mptf.undp.org/sites/default/files/documents/2026-05/soff_fund_report_2025.pdf" }
+      ],
+      "emailLead": "Need a ground sensor? Email us.",
+      "email": true
+    }
+  ],
+  "notFound": {
+    "_note": "404.html, served by GitHub Pages for any missing URL (the old pages). It loads no JavaScript, so update 404.html by hand to match.",
+    "pageTitle": "Page moved · Kurinda",
+    "description": "This page has moved. Kurinda is now one page at kurinda.space.",
+    "kicker": "Page moved",
+    "title": "This page has moved",
+    "body": "Kurinda is now one page: the old pages are part of it.",
+    "home": "Go to the home page",
+    "email": "Or email us at {EMAIL}"
+  },
+  "footer": {
+    "id": "papers",
+    "name": "Papers and hardware",
+    "title": "Papers and hardware",
+    "links": [
+      { "text": "77th IAC, Antalya, 2026: Kurinda's own paper (7 authors). Satellite revisit limits, a flood-susceptibility model for the Nyabarongo catchment, and the first sensor", "href": "assets/papers/IAC-paper-2026.pdf" },
+      { "text": "76th IAC, Sydney, 2025: the ISU team paper (about 45 authors)", "href": "assets/papers/IAC-paper-2025.pdf" },
+      { "text": "ISU Space Studies Program 2025, Seoul: team project summary", "href": "assets/papers/ISU-paper-summary-2025.pdf" },
+      { "text": "Sensor hardware on GitHub: schematics, PCB design and documentation", "href": "https://github.com/ds2713/ProjectKurinda_PCB" }
+    ],
+    "contactTitle": "Contact",
+    "contact": [
+      "{EMAIL}",
+      "Kurinda Ltd, a company limited by guarantee registered in the UK."
+    ],
+    "credits": [
+      { "text": "Maps: Natural Earth (public domain), simplified for this site." },
+      { "text": "Rwanda elevation: Terrain Tiles on AWS Open Data, built from public sources including SRTM (NASA/USGS) and ETOPO1.", "link": { "text": "Full source list", "href": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md" } },
+      { "text": "Red pins on the last map: country list of the Systematic Observations Financing Facility (SOFF), December 2026.", "link": { "text": "SOFF countries", "href": "https://un-soff.org/operations/countries/" } },
+      { "text": "The Rwanda loop and the valley on stop 3 are illustrations, not data." }
+    ]
+  }
+}
