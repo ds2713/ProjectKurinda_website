@@ -1,7 +1,7 @@
 {
   "_note": "All site text. index.html carries the same text as a no-JavaScript fallback; js/scene.js renders the cards from this file and warns in the console if the two differ. Inline tokens: {TODO} marks an unknown, {EMAIL} becomes the contact link. Sources: RSA overview (1 Dec 2026, latest), STFC application, IAC 2025 and 2026 papers.",
   "site": {
-    "title": "Kurinda: ground sensors for the gap between satellite passes",
+    "title": "Kurinda Space: ground sensors for the gap between satellite passes",
     "description": "Kurinda builds low-cost, open-source ground sensors for floods and landslides, to fill the gap between satellite passes. Rwanda is the first case study.",
     "email": "info@kurinda.space",
     "logoAlt": "Kurinda",
