@@ -307,6 +307,18 @@ html.pulled .ctl{display:none}
   .ctl{bottom:8px;right:10px}.ctl button{padding:9px 10px;font-size:12px}
 }
 
+/* the first card never scrolls (Devin, Dec 2026): on phones it reaches up under the globe, and the text tightens as the screen gets shorter */
+@media(max-width:899px){
+  html.js #orbit{top:-16px;max-height:calc(100% + 16px)}
+  html.js #orbit .card{padding:12px 16px 10px;font-size:15.5px;line-height:1.42}
+  html.js #orbit h1:has(img){margin:.1em 0 .2em}
+  html.js #orbit h1 img{width:140px}
+  html.js #orbit p{margin:0 0 8px}html.js #orbit p:last-child{margin:0}
+}
+@media(max-width:899px) and (max-height:760px){html.js #orbit{top:-26px;max-height:calc(100% + 26px)}html.js #orbit .card{font-size:14.5px;line-height:1.36}html.js #orbit h1 img{width:112px}}
+@media(max-width:899px) and (max-height:650px){html.js #orbit .card{padding:10px 14px 8px;font-size:14px;line-height:1.3}html.js #orbit h1 img{width:92px}html.js #orbit p{margin-bottom:5px}}
+@media(min-width:900px) and (max-width:1100px) and (max-height:700px){html.js #orbit .card{padding:14px 18px 12px;font-size:15px;line-height:1.42}}
+
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   html.js .stop.peel,html.js .stop.tape,html.js .stop.tape::before{animation:none}
