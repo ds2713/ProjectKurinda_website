@@ -1,16 +1,16 @@
-// Stop 5, "Our team" (zoom out): the flat card world map across the whole screen, with a pin at each city and each
-// person's polaroid (striped until its photo has loaded, or if there is none) and typed name tag spread out over it,
-// tied to the pin by a thread. Everyone is in Europe, so the photos sit out over the oceans and the emptier land.
-// Sandhra George, the former member, is greyed like her slip on the card. Names come from the team card (story.json,
-// or index.html). Stop 6 uses the same map in the same place, so the photos lift off and the map stays.
+// Stop 5, "Our team" (zoom in): the card map again, closer in on Europe, where everyone works (cardMap in js/scene.js). A pin
+// at each city; each person's polaroid (striped until its photo has loaded, or if there is none) and typed name tag hang
+// clear of each other out over the Atlantic and to the east and south, tied to the pin by a thread. Sandhra George, the
+// former member, is greyed like her slip on the card. Names come from the team card (story.json, or index.html).
+// Clicking a photo lights up that person's slip on the card (hits).
 
 const CITY = { // [lat, lon]
   London: [51.507, -0.128], Oxford: [51.752, -1.258], Harwell: [51.575, -1.315], Glasgow: [55.864, -4.252],
   Geneva: [46.204, 6.143], Tallinn: [59.437, 24.754], Rome: [41.903, 12.496],
 };
-// where each polaroid hangs: [middle, top] as fractions of the space above the card, on wide screens and on phones
-const WIDE = { Glasgow: [.365, .035], Oxford: [.235, .12], Harwell: [.235, .53], London: [.365, .46], Tallinn: [.70, .05], Geneva: [.70, .50], Rome: [.545, .54] };
-const TALL = { Glasgow: [.14, .02], Oxford: [.375, .10], Tallinn: [.845, .10], Geneva: [.605, .02], Harwell: [.18, .70], London: [.48, .70], Rome: [.79, .70] };
+// where each polaroid hangs: [middle, top] as fractions of kit.mapArea(), on wide screens and on phones
+const WIDE = { Glasgow: [.265, .05], Oxford: [.10, .05], Harwell: [.10, .53], London: [.265, .53], Geneva: [.415, .60], Tallinn: [.80, .08], Rome: [.70, .53] };
+const TALL = { Glasgow: [.13, .03], Oxford: [.375, .10], Geneva: [.61, .03], Tallinn: [.845, .10], Harwell: [.18, .69], London: [.49, .69], Rome: [.81, .69] };
 
 function people(kit) {
   const s = kit.story && kit.story.stops[5] && kit.story.stops[5].team;
@@ -44,8 +44,8 @@ function polaroid(kit, g, x, top, P, PH, rot, grey, photo) {
 
 export default function buildTeam(kit) {
   const { F, W, H, u, mk, tag, pin, LONDON } = kit, wide = innerWidth >= 900;
-  const c = mk(W, H), g = c.getContext('2d'), r = kit.rng(9), map = kit.worldMap({}); g.drawImage(map.img, 0, 0);
-  const [bx, by, bw, bh] = kit.worldBox(), P = wide ? Math.min(bw * .078, bh * .195) : Math.min(bw * .15, bh * .16), PH = P * 1.2;
+  const c = mk(W, H), g = c.getContext('2d'), r = kit.rng(9), map = kit.cardMap('team'); g.drawImage(map.img, 0, 0);
+  const [bx, by, bw, bh] = kit.mapArea(), P = wide ? Math.min(bw * .08, bh * .24) : Math.min(bw * .17, bh * .17), PH = P * 1.2;
   const fs = wide ? 13 : 11, th = 24 * u * fs / 14, gap = 5 * u;
   g.font = `700 ${fs * u}px "Courier Prime","Courier New",monospace`;
   const items = people(kit).filter(p => CITY[p.city]).map(p => {
@@ -62,8 +62,9 @@ export default function buildTeam(kit) {
   items.forEach(p => {
     polaroid(kit, g, p.x, p.y, P, PH, p.rot, p.former, PHOTOS[p.photo]);
     g.save(); if (p.former) g.globalAlpha = .7; tag(g, p.name, p.x - p.tw / 2, p.y + PH + gap + th / 2, -p.rot * .5, 1, fs); g.restore();
+    p.boxes = [[p.x - P / 2, p.y, P, PH]];
   });
-  // small pins: at world scale the four UK cities almost touch
+  // small pins: Oxford, Harwell and London almost touch
   items.forEach(p => { g.save(); g.translate(p.px, p.py); g.scale(.62, .62); pin(g, 0, 0, p.former ? '#9c9284' : '#e3b62c'); g.restore() });
-  return { team: { img: c, unit: map.unit, A: { uk: [map.X(LONDON[0]), map.Y(LONDON[1])], c: [F.cx, F.cy] }, items } };
+  return { team: { img: c, unit: map.unit, A: { uk: [map.X(LONDON[0]), map.Y(LONDON[1])], c: [F.cx, F.cy] }, hits: items.map(p => ({ id: p.name, boxes: p.boxes })) } };
 }

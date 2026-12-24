@@ -39,19 +39,19 @@ const slipPics = m => `<span class="ph" aria-hidden="true">${m.photo ? `<img src
   (m.logo ? `<img class="org" src="${esc(m.logo.src)}" alt="" width="${m.logo.w}" height="${m.logo.h}" loading="lazy">` : '');
 function stopHTML(s, i) {
   const H = i ? 'h2' : 'h1';
-  let h = `<article class="card"><p class="no">${esc(s.kicker)}</p><${H} id="${esc(s.id)}-h">${s.titleLogo ? `<img src="${esc(s.titleLogo)}" alt="${esc(s.title)}" width="1191" height="439">` : esc(s.title)}</${H}>`;
+  let h = `<article class="card"><${H} id="${esc(s.id)}-h">${s.titleLogo ? `<img src="${esc(s.titleLogo)}" alt="${esc(s.title)}" width="1191" height="439">` : esc(s.title)}</${H}>`;
   if (s.mission) h += `<p class="mission">${inline(s.mission)}</p>`;
   (s.body || []).forEach(p => h += `<p>${inline(p)}</p>`);
   if (s.strip) h += stripHTML(s.strip);
   if (s.modes) h += modesHTML(s.modes);
   (s.timeline || []).forEach(b => {
     h += `<p class="tlhead">${esc(b.head)}</p><ol class="timeline">` + b.items.map(it =>
-      `<li${b.past ? ' class="past"' : ''}><b>${esc(it.when)}</b> ${inline(it.text)}${it.link ? ` <a href="${esc(it.link.href)}">${esc(it.link.text)}</a>` : ''}</li>`).join('') + '</ol>';
+      `<li${b.past ? ' class="past"' : ''}${it.pin ? ` data-pin="${esc(it.pin)}"` : ''}><b>${esc(it.when)}</b> ${inline(it.text)}${it.link ? ` <a href="${esc(it.link.href)}">${esc(it.link.text)}</a>` : ''}</li>`).join('') + '</ol>';
   });
-  if (s.team) h += `<ul class="team">${s.team.map(m => `<li${m.former ? ' class="former"' : ''}>${slipPics(m)}<b>${esc(m.name)}</b> <span class="place">${inline(m.place)}</span> ${inline(m.line)}</li>`).join('')}</ul>`;
+  if (s.team) h += `<ul class="team">${s.team.map(m => `<li${m.former ? ' class="former"' : ''} data-pin="${esc(m.name)}">${slipPics(m)}<b>${esc(m.name)}</b> <span class="place">${inline(m.place)}</span> ${inline(m.line)}${m.linkedin ? ` <a class="in" href="${esc(m.linkedin)}" aria-label="LinkedIn: ${esc(m.name)}">LinkedIn</a>` : ''}</li>`).join('')}</ul>`;
   if (s.note) h += `<p class="note">${inline(s.note)}</p>`;
   h += linkList(s.links);
-  if (s.email) h += `<p class="dock"><a class="mail" href="mailto:${esc(TEXT.site.email)}">${esc(TEXT.site.email)}</a></p>`;
+  if (s.email) h += `<p class="dock">${s.emailLead ? `<span class="lead">${esc(s.emailLead)}</span>` : ''}<a class="mail" href="mailto:${esc(TEXT.site.email)}">${esc(TEXT.site.email)}</a></p>`;
   return h + '</article>';
 }
 function footerHTML(f) {
@@ -108,7 +108,8 @@ const kraftOver = (g, W, H, path, a) => { g.save(); g.clip(path); g.globalCompos
 const card = (g, W, H, path, col, s, a = .5) => { g.save(); sh(g, ...s); g.fillStyle = col; g.fill(path); g.restore(); kraftOver(g, W, H, path, a) };
 function tag(g, t, x, y, rot = 0, side = 1, size = 14) {
   if (!t) return; g.save(); g.font = `700 ${size * u}px "Courier Prime","Courier New",monospace`; const tw = g.measureText(t).width + 16 * u, x0 = side > 0 ? 0 : -tw; if (x + x0 < 4 * u) x = 4 * u - x0; else if (x + x0 + tw > W - 4 * u) x = W - 4 * u - tw - x0; g.translate(x, y); g.rotate(rot);
-  g.shadowColor = 'rgba(40,22,8,.4)'; g.shadowBlur = 4 * u; g.shadowOffsetY = 2 * u; g.fillStyle = '#f3ead7'; g.fillRect(x0, -12 * u * size / 14, tw, 24 * u * size / 14); g.shadowColor = 'transparent'; g.fillStyle = '#2a2118'; g.textBaseline = 'middle'; g.fillText(t, x0 + 8 * u, 0); g.restore()
+  g.shadowColor = 'rgba(40,22,8,.4)'; g.shadowBlur = 4 * u; g.shadowOffsetY = 2 * u; g.fillStyle = '#f3ead7'; g.fillRect(x0, -12 * u * size / 14, tw, 24 * u * size / 14); g.shadowColor = 'transparent'; g.fillStyle = '#2a2118'; g.textBaseline = 'middle'; g.fillText(t, x0 + 8 * u, 0); g.restore();
+  return [x + x0, y - 12 * u * size / 14, tw, 24 * u * size / 14];   // where it ended up (unrotated), for hit areas
 }
 function pin(g, x, y, col = '#e3b62c') { g.save(); sh(g, 4, 3, 4); g.fillStyle = col; g.beginPath(); g.arc(x, y, 7 * u, 0, 7); g.fill(); g.restore(); g.save(); g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(x - 2.2 * u, y - 2.2 * u, 2.3 * u, 0, 7); g.fill(); g.restore() }
 function drawSat(g, x, y, s = 1, rot = -.35, ghost = false) {
@@ -195,7 +196,7 @@ function globeLayer(R, onRw, o = {}) {
 const kit = {
   reduce, mk, rng, tick, sm, sh, grain, card, kraftOver, tag, pin, drawSat, satOnGlobe, wire,
   D2R, xyz, RWC, NWP, COUNTRIES, ViewC, landPath, split, orbitPts, front, globeLayer, KRAFT,
-  noise, flatFrame: (...a) => flatFrame(...a), flatLayer: o => flatLayer(o), get MAPS() { return MAPS }, worldMap: o => flatLayer({ b: MAPS.world, box: worldBox(), bleed: true, ...o }), worldBox: () => worldBox(), LONDON: [-0.128, 51.507],
+  noise, flatFrame: (...a) => flatFrame(...a), flatLayer: o => flatLayer(o), cardMap: (name, o) => flatLayer({ ...mapFit(name), ...o }), mapArea: () => mapArea(), LONDON: [-0.128, 51.507],
   get story() { return TEXT },
   get ARCLL() { return ARCLL }, get USE() { return USE }, paint: () => paint(),
   get W() { return W }, get H() { return H }, get u() { return u }, get F() { return F },
@@ -222,13 +223,13 @@ function flatFrame(b, cos, box) {
   return { rect: [x0, y0, mw, mh], X, Y, unit: mw / (b.e - b.w), A: { rw: [X(RWC[0]), Y(RWC[1])], uk: [X(LONDON[0]), Y(LONDON[1])], c: [F.cx, F.cy] } }
 }
 // Kraft land on blue card, inner borders scored (a light edge and a faint crease), raised pieces, pins with tags.
-// bleed: the sea fills the whole screen under the bar, whatever the map's own box
-// o: { b: bounds, cos, box, bleed, raise: [country names], pins: [{ ll: [lat, lon], t, side, dy }] }
+// bleed: the sea fills the whole screen under the bar, whatever the map's own box; frame: the sea is this rectangle
+// o: { b: bounds, cos, box, bleed, frame, raise: [country names], pins: [{ ll: [lat, lon], t, side, dy }] }
 function flatLayer(o) {
   const fr = flatFrame(o.b, o.cos, o.box), { X, Y } = fr, [x0, y0, mw, mh] = fr.rect, c = mk(W, H), g = c.getContext('2d');
   const ringPath = (P, ring) => { let px = null; ring.forEach(([lo, la], j) => { const x = X(lo), y = Y(la); if (!j || Math.abs(lo - px) > 180) P.moveTo(x, y); else P.lineTo(x, y); px = lo }); P.closePath() };
-  const sea = new Path2D(); o.bleed ? sea.rect(-20, F.y - 20, W + 40, H) : sea.rect(x0, y0, mw, mh); card(g, W, H, sea, '#4f7f96', [14, 5, 8], .45);
-  const land = new Path2D(), pieces = {}; COUNTRIES.forEach(cn => { if (o.bleed && cn.name === 'Antarctica') return; const p = new Path2D(); cn.rings.forEach(r => ringPath(p, r)); land.addPath(p); pieces[cn.name] = p });
+  const sea = new Path2D(); o.bleed ? sea.rect(-20, F.y - 20, W + 40, H) : sea.rect(...(o.frame || [x0, y0, mw, mh])); card(g, W, H, sea, '#4f7f96', [14, 5, 8], .45);
+  const land = new Path2D(), pieces = {}; COUNTRIES.forEach(cn => { if ((o.bleed || o.frame) && cn.name === 'Antarctica') return; const p = new Path2D(); cn.rings.forEach(r => ringPath(p, r)); land.addPath(p); pieces[cn.name] = p });
   g.save(); g.clip(sea); g.save(); g.translate(-.9 * u, -.9 * u); g.fillStyle = '#e3c9a0'; g.fill(land); g.restore(); card(g, W, H, land, '#c9a27a', [4, 2, 3], .55);
   const inner = new Path2D(); ARCLL.forEach((a, i) => { if (USE[i] < 2) return; a.forEach(([lo, la], j) => { j && Math.abs(lo - a[j - 1][0]) < 180 ? inner.lineTo(X(lo), Y(la)) : inner.moveTo(X(lo), Y(la)) }) });
   g.save(); g.translate(.7 * u, .7 * u); g.strokeStyle = 'rgba(255,242,220,.45)'; g.lineWidth = .9 * u; g.stroke(inner); g.restore(); g.strokeStyle = 'rgba(42,26,10,.32)'; g.lineWidth = .8 * u; g.stroke(inner);
@@ -238,11 +239,25 @@ function flatLayer(o) {
   grain(g, W, H);
   return Object.assign(fr, { img: c, note: [x0 + mw * .03, y0 + mh * .08] });
 }
-// Stops 4 to 6 share one world map across the whole screen, in the same place, so each flows into the next.
-// The land sits in the space above the panel: on wide screens the panel is a strip along the bottom (css: .stop[data-stop="4"] to "6").
-const PANEL = 290;
-function worldBox() { return innerWidth >= 900 ? [0, F.y, W, Math.max(H * .45, H - F.y - PANEL * DPR)] : [0, F.y, W, F.h] }
-const MAPS = {  world: { w: -170, e: 190, s: -56, n: 80 } };
+// Stops 4 to 6: one card map at three framings. The region named here always fits the free space; land and sea carry on round it.
+// Wide screens: the map fills the screen and runs on behind the panel, a strip along the bottom (css: "stops 4 to 6").
+// Phones and narrow tablets: a framed card map above the card.
+const PANEL = 290, MAPS = {
+  plan: { w: -30, e: 160, s: -39, n: 63 },              // Harwell to Sydney
+  team: { w: -8, e: 27, s: 37, n: 63, cos: true },      // Europe, where the team works
+  join: { w: -165, e: 195, s: -56, n: 80 },             // the whole world, cut in the empty Pacific so no island pin is lost
+};
+const wideMap = () => innerWidth >= 900;
+// the space the photos and labels can use: above the panel, or the whole framed card
+function mapArea() { return wideMap() ? [0, F.y, W, Math.max(H * .4, H - F.y - PANEL * DPR)] : [F.x + F.w * .03, F.y + F.h * .04, F.w * .94, F.h * .92] }
+function mapFit(name) {
+  const area = mapArea(), [x, y, w, h] = area; let b = MAPS[name], box = area;
+  if (name === 'join' && wideMap()) {                   // always the full width; on short screens the far south goes behind the panel
+    const k = w / (b.e - b.w), d = h / k, n = d >= b.n - b.s ? (b.n + b.s + d) / 2 : 68; b = { ...b, n, s: n - d };
+  } else if (!wideMap()) box = name === 'team' ? [x, y + h * .36, w, h * .27] : [x + w * .02, y + h * .04, w * .96, h * .92];
+  return { b, cos: b.cos, box, ...(wideMap() ? { bleed: true } : { frame: area }) };
+}
+const mapFrame = name => { const o = mapFit(name); return flatFrame(o.b, o.cos, o.box) };
 
 // ---------- stage ----------
 const cv = $('#scene'), ctx = cv.getContext('2d');
@@ -265,15 +280,16 @@ function redrawTeam() {
 function maps(L) {
   if (LATER) { LATER.forEach(f => Object.assign(L, f(kit))); return }
   const S = n => (TEXT ? TEXT.stops[n].name : NAMES[n]);
-  const plan = flatFrame(MAPS.world, false, worldBox()), eu = flatFrame(MAPS.world, false, worldBox()), world = flatFrame(MAPS.world, false, worldBox());
+  const plan = mapFrame('plan'), eu = mapFrame('team'), world = mapFrame('join');
   L.plan = Object.assign(placeholder(S(4), plan.rect), plan);
   L.team = Object.assign(placeholder(S(5), eu.rect), eu);
   L.join = Object.assign(placeholder(S(6), world.rect), world);
 }
 function edges(L) {
   const e = (a, b, fa, fb, ratio) => ({ a, b, fa: L[KEYS[a]].A[fa], fb: L[KEYS[b]].A[fb], ratio: ratio || L[KEYS[b]].unit / L[KEYS[a]].unit });
-  // plan, team and join are the same map in the same place (ratio 1), so those moves are cross-fades
+  // plan, team and join are one map at three framings: the camera goes in to Europe for the team and back out (nest: see render)
   EDGES = [e(0, 1, 'c', 'c', L.g1.R / L.g0.R), e(1, 2, 'rw', 'rw'), e(2, 3, 'rw', 'rw'), e(3, 4, 'rw', 'rw'), e(4, 5, 'nw', 'c', 8), e(5, 6, 'c', 'nw', 1 / 8), e(6, 7, 'rw', 'rw'), e(7, 8, 'uk', 'uk'), e(8, 9, 'uk', 'uk')];
+  EDGES[7].nest = EDGES[8].nest = true;
   EW = EDGES.map(E => Math.max(.6, Math.abs(Math.log(E.ratio)))); CW = [0]; EW.forEach((x, i) => CW.push(CW[i] + x));
 }
 let LAY = null, EDGES = null, EW = [], CW = [], ready = false, building = 0;
@@ -321,24 +337,73 @@ function drawLayer(key, Tr, alpha, now) {
   const L = LAY && LAY[key]; if (!L || alpha <= .003) return; ctx.setTransform(Tr.s, 0, 0, Tr.s, Tr.ox, Tr.oy); ctx.globalAlpha = alpha;
   if (L.draw) L.draw(ctx, now, Tr.s); else { if (L.under) L.under(ctx, now, Tr.s); ctx.drawImage(L.img, 0, 0); if (L.over) L.over(ctx, now, Tr.s) } ctx.globalAlpha = 1
 }
+// Stops 4 and 5: pointing at a pin or a photo lights up its part of the card (li[data-pin]), and pointing at the card lights up the map.
+// Stop 6: pointing at a red pin shows the country's name (hits with a name). A click or a tap keeps it lit until the next one.
+// The pictures list what can be picked: hits: [{ id, boxes: [[x, y, w, h], ...] }], in canvas pixels. Pointer only: the card says it all in text.
+let sel = null, held = null;       // sel: lit now; held: kept by a click or a tap
+const hitsNow = () => (!anim && LAY && LAY[KEYS[STOPK[stop]]] && LAY[KEYS[STOPK[stop]]].hits) || [];
+function pick(id, scroll = true) {
+  if ((id || null) === sel) return;
+  sel = id || null;
+  $$('.stop li[data-pin]').forEach(li => li.classList.toggle('hl', !!sel && li.dataset.pin === sel));
+  const li = $('.stop.on li.hl'), c = li && li.closest('.card');
+  if (scroll && c && c.scrollHeight > c.clientHeight + 2) { const a = li.getBoundingClientRect(), b = c.getBoundingClientRect(); if (a.top < b.top + 8 || a.bottom > b.bottom - 8) c.scrollBy({ top: a.top - b.top - 24, behavior: reduce ? 'auto' : 'smooth' }) }
+  paint();
+}
+function hitAt(e) {
+  if (!(e.target instanceof Element) || e.target.closest('.card,.bar,.ctl,.sheet.on')) return null;
+  const x = e.clientX * W / innerWidth, y = e.clientY * H / innerHeight, m = 7 * DPR;
+  // the closest one wins: on phones the red pins' tap areas overlap
+  const far = ([a, b, w, k]) => Math.hypot(Math.max(a - x, 0, x - a - w), Math.max(b - y, 0, y - b - k)) * 1e4 + Math.hypot(a + w / 2 - x, b + k / 2 - y);
+  const near = hitsNow().map(h => [h, Math.min(...h.boxes.map(far))]).sort((p, q) => p[1] - q[1])[0];
+  return near && near[1] < (m + 1) * 1e4 ? near[0] : null;
+}
+function drawSel() {
+  const h = sel && hitsNow().find(k => k.id === sel); if (!h) return;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.strokeStyle = '#f2c230'; ctx.lineWidth = 3.5 * u; ctx.lineJoin = 'round'; ctx.shadowColor = 'rgba(30,18,8,.55)'; ctx.shadowBlur = 5 * u;
+  h.boxes.forEach(([x, y, w, k]) => ctx.strokeRect(x - 5 * u, y - 5 * u, w + 10 * u, k + 10 * u)); ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+  if (h.name) { const [x, y, w, k] = h.boxes[0], left = x > W * .6; tag(ctx, h.name.toUpperCase(), left ? x - 9 * u : x + w + 9 * u, y + k / 2, 0, left ? -1 : 1, innerWidth < 900 ? 13 : 14) }
+}
+document.addEventListener('click', e => {
+  if (stop < WORK || stop > WORK + 2 || anim || e.target.closest('a,button')) return;
+  const li = e.target.closest('.stop.on li[data-pin]'), id = li ? li.dataset.pin : hitAt(e)?.id;
+  if (!li && e.target.closest('.card,.bar,.ctl')) return;
+  held = !id || id === held ? null : id; pick(held);
+});
+document.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || stop < WORK || stop > WORK + 2 || anim) return;
+  const li = e.target instanceof Element && e.target.closest('.stop.on li[data-pin]'), h = li ? null : hitAt(e);
+  document.documentElement.classList.toggle('canpick', !!h); pick(li ? li.dataset.pin : h ? h.id : held, !li);
+}, { passive: true });
+document.documentElement.addEventListener('pointerleave', () => pick(held));
 const mark = $('#mark'), read = $('#read'), whereEl = $('#where'), loadingEl = $('#loading');
 let lastAlt = -1;
+// the height read-out: story.json ui.tapeKm gives the approximate height at each name on the tape (Devin's readings from the
+// same views in Google Earth); between them it slides evenly in proportion, rounded to two figures
+const TAPE = [0, .3, .62, 1];
+function heightAt(alt) {
+  const km = TEXT?.ui.tapeKm || [25000, 25000, 600, 2]; let i = 0; while (i < 2 && alt > TAPE[i + 1]) i++;
+  const t = Math.min(1, Math.max(0, (alt - TAPE[i]) / (TAPE[i + 1] - TAPE[i]))), v = km[i] * Math.pow(km[i + 1] / km[i], t);
+  return '~' + Number(v.toPrecision(2)).toLocaleString('en-GB') + ' km';
+}
 function render(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); ctx.imageSmoothingQuality = 'high';
   let alt;
   if (!EDGES) { const key = STOPK[stop]; drawLayer(KEYS[key], ID, 1, now); alt = ALT[key]; if (LAY[KEYS[key]]) loadingEl.hidden = true }
   else {
     const { k, t } = at(camD);
-    if (t < 1e-4 || t > 1 - 1e-4) { const key = t < .5 ? k : k + 1; drawLayer(KEYS[key], ID, 1, now); alt = ALT[key] }
+    if (t < 1e-4 || t > 1 - 1e-4) { const key = t < .5 ? k : k + 1; drawLayer(KEYS[key], ID, 1, now); drawSel(); alt = ALT[key] }
     else {
       const E = EDGES[k], s = Math.pow(E.ratio, t), Px = E.fa[0] + (E.fb[0] - E.fa[0]) * t, Py = E.fa[1] + (E.fb[1] - E.fa[1]) * t, s2 = s / E.ratio;
       const A = { s, ox: Px - E.fa[0] * s, oy: Py - E.fa[1] * s }, B = { s: s2, ox: Px - E.fb[0] * s2, oy: Py - E.fb[1] * s2 };
-      if (E.ratio >= 1) { drawLayer(KEYS[E.a], A, 1 - sm(.8, 1, t), now); drawLayer(KEYS[E.b], B, sm(.35, .85, t), now) }
+      // nest: both are the same map, so the wider picture stays solid and the closer one fades over it as it nears full size
+      if (E.nest) { const inn = E.ratio >= 1; drawLayer(KEYS[inn ? E.a : E.b], inn ? A : B, 1, now); drawLayer(KEYS[inn ? E.b : E.a], inn ? B : A, sm(.5, .92, inn ? s2 : s), now) }
+      else if (E.ratio >= 1) { drawLayer(KEYS[E.a], A, 1 - sm(.8, 1, t), now); drawLayer(KEYS[E.b], B, sm(.35, .85, t), now) }
       else { drawLayer(KEYS[E.b], B, sm(0, .45, t), now); drawLayer(KEYS[E.a], A, 1 - sm(.4, .9, t), now) }
       alt = ALT[E.a] + (ALT[E.b] - ALT[E.a]) * t
     }
   }
-  if (Math.abs(alt - lastAlt) > .001) { lastAlt = alt; mark.style.top = (alt * 100).toFixed(1) + '%'; read.textContent = alt > .995 ? TEXT?.ui.altGround ?? '0 m' : TEXT?.ui.altUnknown ?? 'TODO km' }
+  if (Math.abs(alt - lastAlt) > .001) { lastAlt = alt; mark.style.top = (alt * 100).toFixed(1) + '%'; read.textContent = heightAt(alt) }
 }
 // frame-time record of the last move, for checking smoothness: KURINDA.lastMove()
 let mv = null, lastMoveStats = null;
@@ -382,6 +447,7 @@ function go(n, { push = true, from = 'gesture' } = {}) {
   if (n >= WORK && !LATER) {                           // stops 4 to 6 not fetched yet: fetch, then go
     waiting = true; wantLater().finally(() => { waiting = false; if (LATER) go(n, { push, from: 'click' }) }); return;
   }
+  held = null; pick(null); document.documentElement.classList.remove('canpick');
   const a = stop; stop = n;
   const d1 = CW[STOPK[n]], same = Math.abs(d1 - camD) < 1e-6;
   const dur = reduce ? 0 : same ? 700 : Math.min(1600, 1250 + 120 * Math.abs(n - a));
@@ -536,4 +602,4 @@ $('.skip').addEventListener('click', e => { e.preventDefault(); const c = panel(
 })();
 
 // for checking in the browser console
-window.KURINDA = { go: n => go(n, { from: 'click' }), get stop() { return stop }, lastMove: () => lastMoveStats };
+window.KURINDA = { go: n => go(n, { from: 'click' }), get stop() { return stop }, lastMove: () => lastMoveStats, sel: () => sel, hits: () => hitsNow().map(h => ({ id: h.id, boxes: h.boxes.map(b => b.map(v => v * innerWidth / W)) })) };

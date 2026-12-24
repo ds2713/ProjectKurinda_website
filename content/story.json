@@ -22,10 +22,9 @@
     "nextLabel": "Next stop",
     "backLabel": "Back to the previous stop",
     "loading": "CUTTING CARD…",
-    "altitude": "Altitude",
+    "altitude": "Altitude above sea level",
     "tape": ["Orbit", "Earth", "Rwanda", "Ground"],
-    "altUnknown": "TODO km",
-    "altGround": "0 m",
+    "tapeKm": [25000, 25000, 600, 2],
     "closeSheet": "Back to the map"
   },
   "labels": {
@@ -67,13 +66,12 @@
     "_stop5": "Stop 5 board. Name tags use the names on the team card; Sandhra's pin, polaroid and tag are greyed.",
     "_stop6": "Stop 6 world map. No shading until a cited dataset is approved. Never word it as expansion plans.",
     "rwCase": "RWANDA · FIRST CASE STUDY",
-    "gapTodo": "TODO · PLACES WITH THE SAME GAP, FROM A CITED DATASET"
+    "soffKey": "RED: IN THE UN WEATHER STATION GAP FUND"
   },
   "stops": [
     {
       "id": "orbit",
       "name": "Orbit",
-      "kicker": "Stop 0 · Orbit",
       "title": "Kurinda",
       "titleLogo": "assets/img/kurinda-logo.svg",
       "mission": "Satellites see the big picture. We build the low-cost, open-source ground sensors that fill the gaps between their passes.",
@@ -84,7 +82,6 @@
     {
       "id": "big-picture",
       "name": "The big picture",
-      "kicker": "Stop 1 · Earth",
       "title": "The big picture",
       "body": [
         "From orbit, satellites map terrain, vegetation, land use and flood extent across whole countries. Radar satellites such as Sentinel-1 see through cloud and darkness.",
@@ -94,7 +91,6 @@
     {
       "id": "between-passes",
       "name": "Between passes",
-      "kicker": "Stop 2 · Rwanda",
       "title": "Between passes",
       "body": [
         "Flash floods and landslides happen in hours. Sentinel-1 comes back over the same place about every five days, so an event can start and finish between two passes.",
@@ -114,7 +110,6 @@
     {
       "id": "on-the-ground",
       "name": "Sensors on the ground",
-      "kicker": "Stop 3 · On the ground",
       "title": "Sensors on the ground",
       "body": [
         "Our prototype node, V1.1, measures soil moisture, temperature, humidity and ground movement, takes readings on a schedule and stores them locally. It sits in a bamboo housing. The target is under $80 a node, cheap enough for many nodes to cover a slope.",
@@ -136,7 +131,6 @@
     {
       "id": "our-plan",
       "name": "Our plan",
-      "kicker": "Stop 4 · Our plan",
       "title": "Our plan",
       "body": [
         "By May 2027: a tested, documented and openly published sensor design, ready for a first field trial in Rwanda."
@@ -146,9 +140,9 @@
           "head": "So far",
           "past": true,
           "items": [
-            { "when": "2025 · Seoul", "text": "Met at the ISU Space Studies Program.", "link": { "text": "Summary", "href": "assets/papers/ISU-paper-summary-2025.pdf" } },
-            { "when": "2025 · Sydney", "text": "The ISU team paper at the 76th IAC.", "link": { "text": "Paper", "href": "assets/papers/IAC-paper-2025.pdf" } },
-            { "when": "2026 · Antalya", "text": "Our own paper at the 77th IAC.", "link": { "text": "Paper", "href": "assets/papers/IAC-paper-2026.pdf" } }
+            { "pin": "seoul", "when": "2025 · Seoul", "text": "Met at the ISU Space Studies Program.", "link": { "text": "Summary", "href": "assets/papers/ISU-paper-summary-2025.pdf" } },
+            { "pin": "sydney", "when": "2025 · Sydney", "text": "The ISU team paper at the 76th IAC.", "link": { "text": "Paper", "href": "assets/papers/IAC-paper-2025.pdf" } },
+            { "pin": "antalya", "when": "2026 · Antalya", "text": "Our own paper at the 77th IAC.", "link": { "text": "Paper", "href": "assets/papers/IAC-paper-2026.pdf" } }
           ]
         },
         {
@@ -157,8 +151,8 @@
             { "when": "Dec 2026", "text": "Specification" },
             { "when": "Jan 2027", "text": "Modular V1.5" },
             { "when": "Feb 2027", "text": "V2 and ground station" },
-            { "when": "Mar 2027", "text": "Testing at Magdrive (Harwell, UK) and open release" },
-            { "when": "Then", "text": "Field-trial planning in Rwanda" }
+            { "pin": "harwell", "when": "Mar 2027", "text": "Testing at Magdrive (Harwell, UK) and open release" },
+            { "pin": "rwanda", "when": "Then", "text": "Field-trial planning in Rwanda" }
           ]
         }
       ],
@@ -167,31 +161,34 @@
     {
       "id": "our-team",
       "name": "Our team",
-      "kicker": "Stop 5 · Our team",
       "title": "Our team",
       "body": [
         "We met at the International Space University's Space Studies Program in 2025 and have worked on the project since."
       ],
       "team": [
-        { "name": "Elizabeth Hyatt", "place": "Geneva, Switzerland", "line": "Superconducting systems designer at CERN", "photo": "assets/img/team/elizabeth.webp", "logo": { "src": "assets/img/logos/cern.webp", "w": 42, "h": 42 } },
-        { "name": "David Salmon", "place": "Harwell, UK", "line": "Senior electrical engineer at Magdrive", "photo": "assets/img/team/david.webp", "logo": { "src": "assets/img/logos/magdrive.svg", "w": 84, "h": 39 } },
-        { "name": "Nick Parak", "place": "Oxford, UK", "line": "DPhil researcher in chemistry at the University of Oxford", "photo": "assets/img/team/nick.webp", "logo": { "src": "assets/img/logos/oxford.svg", "w": 92, "h": 28 } },
-        { "name": "Dr Chalisa Gier", "place": "Glasgow, UK", "line": "Research associate in optical coatings at the University of Strathclyde", "photo": "assets/img/team/chalisa.webp", "logo": { "src": "assets/img/logos/strathclyde.webp", "w": 94, "h": 28 } },
-        { "name": "Rebecca Carragher", "place": "Tallinn, Estonia", "line": "Communications manager at SALTO Participation & Information", "photo": "assets/img/team/rebecca.webp", "logo": { "src": "assets/img/logos/salto.webp", "w": 54, "h": 39 } },
-        { "name": "Devin Karia", "place": "London, UK", "line": "Mechatronics engineer at Lodestar Space", "logo": { "src": "assets/img/logos/lodestar.svg", "w": 94, "h": 11 } },
+        { "name": "Elizabeth Hyatt", "place": "Geneva, Switzerland", "line": "Superconducting systems designer at CERN", "linkedin": "https://www.linkedin.com/in/elizabethhyatt1/", "photo": "assets/img/team/elizabeth.webp", "logo": { "src": "assets/img/logos/cern.webp", "w": 42, "h": 42 } },
+        { "name": "David Salmon", "place": "Harwell, UK", "line": "Senior electrical engineer at Magdrive", "linkedin": "https://www.linkedin.com/in/davidsalmon13/", "photo": "assets/img/team/david.webp", "logo": { "src": "assets/img/logos/magdrive.svg", "w": 84, "h": 39 } },
+        { "name": "Nick Parak", "place": "Oxford, UK", "line": "DPhil researcher in chemistry at the University of Oxford", "linkedin": "https://www.linkedin.com/in/nickparak/", "photo": "assets/img/team/nick.webp", "logo": { "src": "assets/img/logos/oxford.svg", "w": 92, "h": 28 } },
+        { "name": "Dr Chalisa Gier", "place": "Glasgow, UK", "line": "Research associate in optical coatings at the University of Strathclyde", "linkedin": "https://www.linkedin.com/in/chalisagier/", "photo": "assets/img/team/chalisa.webp", "logo": { "src": "assets/img/logos/strathclyde.webp", "w": 94, "h": 28 } },
+        { "name": "Rebecca Carragher", "place": "Tallinn, Estonia", "line": "Communications manager at SALTO Participation & Information", "linkedin": "https://www.linkedin.com/in/rebecca-carragher-87407011b/", "photo": "assets/img/team/rebecca.webp", "logo": { "src": "assets/img/logos/salto.webp", "w": 54, "h": 39 } },
+        { "name": "Devin Karia", "place": "London, UK", "line": "Mechatronics engineer at Lodestar Space", "linkedin": "https://www.linkedin.com/in/devinkaria/", "logo": { "src": "assets/img/logos/lodestar.svg", "w": 94, "h": 11 } },
         { "name": "Sandhra George", "place": "Rome, Italy", "line": "With thanks: former team member and co-author of our 2026 IAC paper", "former": true, "photo": "assets/img/team/sandhra.webp" }
       ]
     },
     {
       "id": "work-with-us",
       "name": "Work with us",
-      "kicker": "Stop 6 · Work with us",
-      "title": "Places with the same gap",
+      "title": "Work with us",
       "body": [
-        "{TODO} Calm shading of places where floods and landslides move faster than satellite revisits, from a cited published dataset.",
-        "We bring the hardware, the engineering and testing, and an open design that can be adapted. Partners bring knowledge of the ground: where a pilot should go, which measurements matter most, and how the data should be delivered to be useful.",
-        "Interested in working with us?"
+        "Rwanda is not alone. Across the least developed countries and small island states, only 9% of the surface weather stations they need report to international standards.",
+        "The red pins, with Rwanda, are the 66 countries in the UN fund set up to close that gap, Nepal and the Maldives among them. We bring the hardware, the engineering and testing, and an open design that can be adapted. You bring knowledge of the ground."
       ],
+      "note": "The list covers weather stations, not soil or slope sensors. A pin is not a partnership or a planned deployment.",
+      "links": [
+        { "text": "Country list: SOFF, a UN fund, December 2026", "href": "https://un-soff.org/operations/countries/" },
+        { "text": "The 9%: SOFF annual report 2025 (PDF)", "href": "https://mptf.undp.org/sites/default/files/documents/2026-05/soff_fund_report_2025.pdf" }
+      ],
+      "emailLead": "Know a place that needs this? Email us.",
       "email": true
     }
   ],
@@ -223,6 +220,7 @@
     "credits": [
       { "text": "Maps: Natural Earth (public domain), simplified for this site." },
       { "text": "Rwanda elevation: Terrain Tiles on AWS Open Data, built from public sources including SRTM (NASA/USGS) and ETOPO1.", "link": { "text": "Full source list", "href": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md" } },
+      { "text": "Red pins on the last map: country list of the Systematic Observations Financing Facility (SOFF), December 2026.", "link": { "text": "SOFF countries", "href": "https://un-soff.org/operations/countries/" } },
       { "text": "The Rwanda loop and the valley on stop 3 are illustrations, not data." }
     ]
   }

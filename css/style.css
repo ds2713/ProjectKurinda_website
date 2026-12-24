@@ -70,7 +70,7 @@ nav .menu hr{border:0;border-top:1px dashed rgba(42,33,24,.35);margin:4px 8px}
 .card{background:var(--paper);padding:22px 22px 20px;border-top:5px solid var(--green);box-shadow:2px 4px 10px rgba(40,25,10,.35)}
 .stop::before{content:"";position:absolute;z-index:1;top:-12px;left:40%;width:90px;height:22px;background:rgba(236,226,196,.86);transform:rotate(3deg);box-shadow:0 1px 2px rgba(0,0,0,.15)}
 .stop{--r:-.4deg}.stop:nth-child(even){--r:.35deg}
-.no{margin:0;font:700 13px/1.2 var(--label);letter-spacing:.14em;text-transform:uppercase;color:var(--green)}
+.no{margin:0;font:700 13px/1.2 var(--label);letter-spacing:.14em;text-transform:uppercase;color:var(--green)} /* used by 404.html */
 h1,h2{font:700 clamp(30px,4vw,44px)/1 var(--title);text-transform:uppercase;margin:.25em 0 .35em;color:var(--green-dk)}
 h1 img{display:block;width:min(250px,72%);height:auto}
 .card p{margin:.45em 0}
@@ -104,10 +104,16 @@ ul.team .ph:empty::before{content:"";display:block;height:100%;background:repeat
 ul.team li:nth-child(even) .ph{transform:rotate(1.5deg)}
 ul.team .org{float:right;margin:1px 0 6px 8px;max-width:66px;height:auto;mix-blend-mode:multiply}
 @media(min-width:900px){ul.team .org{max-width:88px}}
+ul.team .in{white-space:nowrap}
 ul.team li.former .ph{opacity:.6;filter:grayscale(1)}
 ul.team .place{display:block;font:400 12px/1.3 var(--label);color:rgba(42,33,24,.75);margin-bottom:3px;font-style:normal}
 .mail{display:inline-block;margin-top:6px;background:var(--green);color:var(--paper);text-decoration:none;font:700 clamp(17px,2.2vw,22px)/1.1 var(--label);padding:13px 16px;box-shadow:2px 4px 10px rgba(20,14,6,.45);transform:rotate(-.6deg)}
 .mail:hover{background:var(--green-dk);color:#fff}
+/* the page's one goal: on stop 6 the email is the biggest, brightest thing on the card */
+#work-with-us .dock .lead{display:block;margin:0 0 8px;font-weight:500;font-size:17px;line-height:1.3}
+@media(max-width:360px){#work-with-us .dock .lead{display:none}} /* leaves room for the text */
+#work-with-us .mail{background:var(--pin);color:var(--ink);font-size:clamp(19px,5.6vw,26px);padding:18px 14px;white-space:nowrap}
+#work-with-us .mail:hover{background:#f2c230;color:var(--ink)}
 
 /* stop 2: the time strip between two passes; its cursor follows the loop on the map */
 .strip{margin:12px 0 4px;padding:8px 2px 2px;border-top:1px dashed rgba(42,33,24,.35)}
@@ -191,9 +197,8 @@ html.js .sheet.on{transform:none;visibility:visible;transition:transform .7s cub
 @media(min-width:900px){
   html.js .stop:is(#our-plan,#our-team,#work-with-us){--r:0deg;position:fixed;top:auto;bottom:14px;left:20px;right:206px;max-height:276px}
   html.js :is(#our-plan,#our-team,#work-with-us) .card{position:relative;min-height:236px;padding:16px 18px 14px 250px}
-  html.js :is(#our-plan,#our-team,#work-with-us) h2{position:absolute;left:22px;top:40px;width:212px;margin:0;font-size:30px}
-  html.js :is(#our-plan,#our-team,#work-with-us) .no{position:absolute;left:22px;top:18px}
-  html.js :is(#our-plan,#our-team) .card>p:not(.no,.tlhead,.note){position:absolute;left:22px;top:84px;width:204px;margin:0;font-size:14.5px;line-height:1.45}
+  html.js :is(#our-plan,#our-team,#work-with-us) h2{position:absolute;left:22px;top:18px;width:212px;margin:0;font-size:30px}
+  html.js :is(#our-plan,#our-team) .card>p:not(.tlhead,.note){position:absolute;left:22px;top:62px;width:204px;margin:0;font-size:14.5px;line-height:1.45}
   html.js #our-plan .card>.note{position:absolute;left:22px;bottom:14px;width:204px;margin:0}
   html.js #our-plan .tlhead{margin:0 0 9px!important}
   html.js #our-plan ol.timeline{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 14px;margin:0 0 12px;padding:12px 0 0;border-left:0;border-top:2px dashed var(--green);font-size:14px;line-height:1.35}
@@ -204,21 +209,40 @@ html.js .sheet.on{transform:none;visibility:visible;transition:transform .7s cub
   html.js #our-team ul.team b{font-size:13px;letter-spacing:-.02em}
   html.js #our-team ul.team .ph{display:none} /* the photos are on the map */
   html.js #our-team ul.team .org{max-width:clamp(40px,4.3vw,64px);max-height:36px;width:auto}
-  html.js #work-with-us .card>p{max-width:74ch}
-  html.js #work-with-us .card p.dock{position:absolute;left:22px;bottom:20px;width:208px;margin:0;padding:0}
-  html.js #work-with-us .card p.dock .mail{font-size:16px;padding:14px 8px}
+  html.js #work-with-us .card{padding-left:374px}
+  html.js #work-with-us h2{width:326px;font-size:38px}
+  html.js #work-with-us .card>:is(p:not(.dock),ul){max-width:78ch;margin:0 0 8px;font-size:15px;line-height:1.42}
+  html.js #work-with-us .card>p.note{font-size:12.5px}
+  html.js #work-with-us .card>ul.links{display:flex;flex-wrap:wrap;gap:0 26px;max-width:none;margin:0;font-size:13.5px}
+  html.js #work-with-us .card p.dock{position:absolute;left:22px;top:74px;bottom:auto;width:326px;margin:0;padding:0}
+  html.js #work-with-us .card p.dock .mail{font-size:24px;padding:24px 8px}
 }
+/* wide enough for the whole timeline on one line, left to right: "So far" and then "Next" */
+@media(min-width:1200px){
+  html.js #our-plan .card{display:grid;grid-auto-flow:column;grid-template-columns:3fr 5fr;grid-template-rows:auto 1fr;column-gap:0;padding-top:34px;min-height:206px}
+  html.js #our-plan .tlhead{margin:0 0 12px!important}
+  html.js #our-plan ol.timeline{gap:0;margin:0;align-content:start}
+  html.js #our-plan ol.timeline:has(.past){grid-template-columns:repeat(3,minmax(0,1fr))}
+  html.js #our-plan ol.timeline:not(:has(.past)){border-top-color:var(--pin)}
+  html.js #our-plan ol.timeline li{padding:4px 10px 6px 0}
+  html.js #our-plan ol.timeline li::before{top:-19px}
+}
+/* a step or a person picked on the map (js/scene.js: pick) */
+html.canpick{cursor:pointer}
+html.js li[data-pin]{cursor:pointer;transition:background-color .2s,box-shadow .2s}
+ol.timeline li.hl{background:#f6dc8a;box-shadow:-5px 0 0 #f6dc8a}
+ul.team li.hl{background:#f6dc8a;box-shadow:0 0 0 3px var(--pin)}
 @media(min-width:900px) and (max-width:1199px){html.js #our-team ul.team{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* altimeter: follows the camera */
 .alt{position:fixed;left:14px;top:50%;z-index:4;transform:translateY(-40%) rotate(-1deg);background:var(--paper);padding:10px 10px 8px;box-shadow:1px 3px 8px rgba(20,14,6,.4);font:700 11px/1.2 var(--label);letter-spacing:.1em;text-transform:uppercase;width:132px;pointer-events:none}
 .alt{transition:opacity .4s,visibility 0s}
 .alt.off{opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
-.alt .tape{position:relative;height:170px;margin:8px 0 8px 10px;border-left:2px solid var(--ink)}
+.alt .tape{position:relative;height:170px;margin:12px 0 14px 10px;border-left:2px solid var(--ink)}
 .alt .tape span{position:absolute;left:8px;transform:translateY(-50%);font-weight:400;opacity:.8}
 .alt .tape span::before{content:"";position:absolute;left:-12px;top:50%;width:6px;border-top:2px solid var(--ink)}
 .alt .mark{position:absolute;left:-8px;top:0;width:14px;height:14px;background:var(--pin);border:2px solid var(--ink);transform:translateY(-50%) rotate(45deg)}
-.alt .read{color:var(--green-dk)}
+.alt .read{color:var(--green-dk);text-transform:none;white-space:nowrap}
 .alt .where{border-top:1px dashed rgba(42,33,24,.35);padding-top:6px;margin-top:2px;color:var(--green)}
 .ctl{position:fixed;right:14px;bottom:14px;z-index:9;display:flex;gap:6px}
 .ctl button{font:700 13px var(--label);letter-spacing:.08em;text-transform:uppercase;background:var(--paper);color:var(--ink);border:0;padding:10px 13px;min-height:48px;min-width:48px;box-shadow:1px 3px 8px rgba(20,14,6,.45);cursor:pointer}
@@ -239,7 +263,8 @@ html.js .sheet.on{transform:none;visibility:visible;transition:transform .7s cub
   html.js h1:has(img){margin:.2em 0 .25em}
   .alt{top:auto;bottom:10px;left:10px;transform:rotate(-1deg);width:auto;padding:7px 9px;display:flex;gap:10px;align-items:center}
   .alt .tape,.alt .lbl{display:none}
-  .alt .where{border:0;padding:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100vw - 260px)}
+  .alt .where{border:0;padding:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100vw - 306px)}
+  @media(max-width:360px){.alt .where{display:none}} /* no room beside the buttons: the height alone */
   .ctl{bottom:8px;right:10px}.ctl button{padding:9px 10px;font-size:12px}
 }
 
