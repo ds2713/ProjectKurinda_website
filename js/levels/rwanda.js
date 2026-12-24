@@ -19,10 +19,11 @@ const mx = lon => (lon + 180) / 360 * NW - TX0 * 256 - CROP.X0; // zoom-9 pixels
 const my = lat => { const s = Math.sin(lat * Math.PI / 180); return (.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * NW - TY0 * 256 - CROP.Y0 };
 
 // ---------- the loop (seconds), and the days it stands for ----------
-const LOOP = 18;
-const DAYS = [[0, 0], [3, .15], [5, 2.5], [11, 2.96], [12.5, 4.9], [15.5, 5], [LOOP, 5]]; // [t, day]
+// One pass per round: the "next pass" at the end of day 5 is the first pass of the next round, so the satellite crosses once.
+const LOOP = 13.5;
+const DAYS = [[0, 0], [3, .15], [5, 2.5], [11, 2.96], [12.5, 4.7], [LOOP, 5]]; // [t, day]
 const dayAt = t => { for (let i = 1; i < DAYS.length; i++) if (t <= DAYS[i][0]) { const [t0, d0] = DAYS[i - 1], [t1, d1] = DAYS[i]; return d0 + (d1 - d0) * (t - t0) / (t1 - t0) } return 5 };
-const PASSES = [[0, 3, 'pass'], [12.5, 15.5, 'nextPass']];      // [start, end of the sweep, label]
+const PASS = 3;                                                 // the sweep takes 3 s from the start of a round
 const STILL = 8;                                                // reduced motion: one still frame, mid-event
 // the card's time strip: day 1 to day 5 across 4%..94%; the event 15:00-20:00 on day 3 (illustration)
 export const STRIP = { x0: 4, w: 90, days: 5, ev: [2 + 15 / 24, 2 + 20 / 24] };
@@ -155,7 +156,7 @@ export default function buildRwanda(kit) {
   const [x0] = geo(28.75, -2), [x1] = geo(31.0, -2), [, yT] = geo(30, -.85), [, yB] = geo(30, -3.0), Rw = x1 - x0, tilt = .1, mid = (x0 + x1) / 2;
   const drops = (() => { const r = rng(3); return Array.from({ length: 34 }, () => [(r() - .55) * .3, -.05 + r() * .09]) })();
   const hh = d => String(Math.floor((d % 1) * 24)).padStart(2, '0');
-  const clock = (t, d) => t < 3.5 ? fmt(T.clockPass, { d: 1 }) : d >= 4.9 ? fmt(T.clockNext, { d: 5 }) : Math.floor(d) === 2 ? fmt(T.clockHour, { d: 3, h: hh(d) }) : fmt(T.clockDay, { d: Math.min(5, Math.floor(d) + 1) });
+  const clock = (t, d) => t < 3.5 ? fmt(T.clockPass, { d: 1 }) : d >= 4.7 ? fmt(T.clockNext, { d: 5 }) : Math.floor(d) === 2 ? fmt(T.clockHour, { d: 3, h: hh(d) }) : fmt(T.clockDay, { d: Math.min(5, Math.floor(d) + 1) });
   // the example hillside: pinned all the time, because stop 3 zooms in here (anchor 'nw'). Same size on screen at any zoom.
   // During the event its label gives way to the event's; it never names a real place, as no trial site is chosen.
   const hill = (g, base, label, s = 1) => {
@@ -165,13 +166,16 @@ export default function buildRwanda(kit) {
   L.over = (g, now, s) => {
     if (Math.abs(Math.log(s)) > .3) { hill(g, g.globalAlpha, 0, s); return }
     const t = reduce ? STILL : now % LOOP, d = dayAt(t), base = g.globalAlpha, [ex, ey] = L.ev;
-    // the two passes: the satellite sweeps north to south and leaves its imaged strip, which fades
-    if (!reduce) PASSES.forEach(([p0, p1, key]) => {
-      if (t < p0 || t > p1 + 2) return; const p = Math.min(1, (t - p0) / (p1 - p0)), fade = t > p1 ? 1 - (t - p1) / 2 : 1, ys = yT + (yB - yT) * p;
+    // during the event the hillside's label gives way to the event's; both the pin and the label lie under the satellite and the clouds
+    const ea = reduce ? 1 : sm(STRIP.ev[0], STRIP.ev[0] + .045, d) * (1 - sm(12.2, 13.2, t));
+    hill(g, base, 1 - ea);
+    // the pass: the satellite sweeps north to south and leaves its imaged strip, which fades
+    if (!reduce && t <= PASS + 2) {
+      const p = Math.min(1, t / PASS), fade = t > PASS ? 1 - (t - PASS) / 2 : 1, ys = yT + (yB - yT) * p;
       g.save(); g.globalAlpha = base * .32 * fade; g.fillStyle = '#f3ead7'; g.beginPath(); g.moveTo(x0, yT); g.lineTo(x1, yT); g.lineTo(x1 + (ys - yT) * tilt, ys); g.lineTo(x0 + (ys - yT) * tilt, ys); g.closePath(); g.fill();
       g.globalAlpha = base * .75 * fade; g.setLineDash([6 * u, 5 * u]); g.strokeStyle = '#2a2118'; g.lineWidth = 1.3 * u; g.beginPath(); g.moveTo(x0, yT); g.lineTo(x0 + (ys - yT) * tilt, ys); g.moveTo(x1, yT); g.lineTo(x1 + (ys - yT) * tilt, ys); g.stroke(); g.restore();
-      if (t <= p1) { const yy = yT - 30 * u + (yB - yT + 60 * u) * p, xx = mid + (yy - yT) * tilt; drawSat(g, xx, yy, 1.05, .1); tag(g, T[key], xx + 56 * u, yy - 14 * u, -.02, 1) }
-    });
+      if (t <= PASS) { const yy = yT - 30 * u + (yB - yT + 60 * u) * p, xx = mid + (yy - yT) * tilt; drawSat(g, xx, yy, 1.05, .1); tag(g, T.pass, xx + 56 * u, yy - 14 * u, -.02, 1) }
+    }
     // paper clouds and rain over the western hills
     const cl = reduce ? 1 : t < 4.5 ? 0 : t < 6 ? sm(4.5, 6, t) : t < 10 ? 1 : 1 - sm(10, 11.5, t);
     if (cl > 0) {
@@ -183,8 +187,6 @@ export default function buildRwanda(kit) {
       [[-.1, -.1, 1], [.03, -.15, .8], [.12, -.07, .9]].forEach(([dx, dy, sc], j) => cloud(g, ex + dx * Rw + drift * (1 + j * .25), ey + dy * Rw, sc * Rw * .055, cl, u, sh));
     }
     // the event: hours long, between the passes; over before the next one
-    const ea = reduce ? 1 : sm(STRIP.ev[0], STRIP.ev[0] + .045, d) * (1 - sm(13, 14, t));
-    hill(g, base, 1 - ea);
     if (ea > .003) { const over = d > STRIP.ev[1]; g.save(); g.globalAlpha = base * ea; pin(g, ex, ey, over ? '#8c7b66' : '#a33b2b'); tag(g, over ? T.eventOver : T.event, ex + 14 * u, ey + 18 * u, .03, 1); g.restore() }
     tag(g, `${T.time || ''} · ${clock(t, d)}`, sx + 16 * u, sy + 26 * u, -.02, 1, 15);
     tag(g, T.illustration, sx + 16 * u, sy + 58 * u, .01, 1, 12);
@@ -195,7 +197,7 @@ export default function buildRwanda(kit) {
     if (!cur || !cur.isConnected) cur = document.querySelector('[data-strip] .cur'); if (!cur) return;
     const t = reduce ? STILL : now % LOOP;
     cur.style.left = (STRIP.x0 + dayAt(t) / STRIP.days * STRIP.w).toFixed(2) + '%';
-    cur.style.opacity = reduce ? '1' : Math.min(sm(0, .5, t), 1 - sm(17.3, LOOP, t)).toFixed(2);
+    cur.style.opacity = reduce ? '1' : Math.min(sm(0, .35, t), 1 - sm(LOOP - .35, LOOP, t)).toFixed(2);
   };
   const rw2 = { get img() { return L.img }, unit: L.unit, A: L.A, over: (g, now, s) => hill(g, g.globalAlpha, 0, s) };  // the way back out from stop 3: the same map, still
   return { rw: L, rw2 };

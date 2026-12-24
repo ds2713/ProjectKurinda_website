@@ -20,7 +20,6 @@ const SOFF = { // name: [lat, lon]
   Sudan: [16, 30], Suriname: [4.1, -55.9], Tajikistan: [38.5, 71], 'Timor-Leste': [-8.8, 125.8], Tonga: [-21.2, -175.2],
   'Trinidad and Tobago': [10.5, -61.3], Tuvalu: [-8.5, 179.2], Uganda: [1.3, 32.4], Tanzania: [-6.3, 34.8], Vanuatu: [-16, 167], Zambia: [-13.5, 27.8],
 };
-const NAMED = { Nepal: [-1, -3], Maldives: [1, 4] };   // always labelled: [side, dy] of the tag
 
 export default function buildJoin(kit) {
   const { u, pin, tag } = kit, T = kit.labels, small = innerWidth < 900, join = kit.cardMap('join', { raise: ['Rwanda'] }), g = join.img.getContext('2d');
@@ -29,7 +28,6 @@ export default function buildJoin(kit) {
   names.forEach(n => {
     const [x, y] = at(SOFF[n]); g.save(); g.translate(x, y); g.scale(k, k); pin(g, 0, 0, '#c23a2b'); g.restore(); boxes[n] = [[x - 7 * k * u, y - 7 * k * u, 14 * k * u, 14 * k * u]];
   });
-  Object.entries(NAMED).forEach(([n, [side, dy]]) => { const [x, y] = at(SOFF[n]); tag(g, n.toUpperCase(), x + side * 9 * u, y + dy * u, side * .02, side, small ? 11 : 13) });
   const [rx, ry] = at(SOFF.Rwanda); tag(g, T.rwCase, rx - 14 * u, ry + 22 * u, -.03, -1, small ? 12 : 14); pin(g, rx, ry);
   join.hits = names.map(n => ({ id: n, name: n, boxes: boxes[n] }));
   return { join };

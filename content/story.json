@@ -42,7 +42,6 @@
     "clockHour": "DAY {d} · {h}:00",
     "clockNext": "DAY {d} · NEXT PASS",
     "pass": "PASS · IMAGE TAKEN",
-    "nextPass": "NEXT PASS · ABOUT 5 DAYS LATER",
     "hillside": "EXAMPLE HILLSIDE",
     "event": "FLASH FLOOD OR LANDSLIDE · HOURS",
     "eventOver": "OVER BEFORE THE NEXT PASS",
@@ -170,7 +169,7 @@
         { "name": "Dr Chalisa Gier", "place": "Glasgow, UK", "line": "Research associate in optical coatings at the University of Strathclyde", "linkedin": "https://www.linkedin.com/in/chalisagier/", "photo": "assets/img/team/chalisa.webp", "logo": { "src": "assets/img/logos/strathclyde.webp", "w": 94, "h": 28 } },
         { "name": "Rebecca Carragher", "place": "Tallinn, Estonia", "line": "Communications manager at SALTO Participation & Information", "linkedin": "https://www.linkedin.com/in/rebecca-carragher-87407011b/", "photo": "assets/img/team/rebecca.webp", "logo": { "src": "assets/img/logos/salto.webp", "w": 54, "h": 39 } },
         { "name": "Devin Karia", "place": "London, UK", "line": "Mechatronics engineer at Lodestar Space", "linkedin": "https://www.linkedin.com/in/devinkaria/", "logo": { "src": "assets/img/logos/lodestar.svg", "w": 94, "h": 11 } },
-        { "name": "Sandhra George", "place": "Rome, Italy", "line": "With thanks: former team member and co-author of our 2026 IAC paper", "former": true, "photo": "assets/img/team/sandhra.webp" }
+        { "name": "Sandhra George", "place": "Rome, Italy", "line": "With thanks: former team member and co-author of our 2026 IAC paper", "former": true, "photo": "assets/img/team/sandhra.webp", "logo": { "src": "assets/img/logos/esa.webp", "w": 42, "h": 42 } }
       ]
     },
     {

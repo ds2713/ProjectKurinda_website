@@ -21,7 +21,7 @@ let TEXT = null;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const inline = s => esc(s).replace(/\{TODO\}/g, '<span class="todo">TODO</span>')
   .replace(/\{EMAIL\}/g, `<a href="mailto:${esc(TEXT.site.email)}">${esc(TEXT.site.email)}</a>`);
-const linkList = ls => ls && ls.length ? `<ul class="links">${ls.map(l => `<li><a href="${esc(l.href)}">${esc(l.text)}</a></li>`).join('')}</ul>` : '';
+const linkList = ls => ls && ls.length ? `<ul class="links">${ls.map(l => `<li><a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.text)}</a></li>`).join('')}</ul>` : '';
 // stop 2's time strip (day 1 to the next pass) and stop 3's scale toggle; positions come from js/levels/rwanda.js
 const pct = d => (STRIP.x0 + d / STRIP.days * STRIP.w).toFixed(2) + '%';
 function stripHTML(t) {
@@ -47,9 +47,9 @@ function stopHTML(s, i) {
   if (s.modes) h += modesHTML(s.modes);
   (s.timeline || []).forEach(b => {
     h += `<p class="tlhead">${esc(b.head)}</p><ol class="timeline">` + b.items.map(it =>
-      `<li${b.past ? ' class="past"' : ''}${it.pin ? ` data-pin="${esc(it.pin)}"` : ''}><b>${esc(it.when)}</b> ${inline(it.text)}${it.link ? ` <a href="${esc(it.link.href)}">${esc(it.link.text)}</a>` : ''}</li>`).join('') + '</ol>';
+      `<li${b.past ? ' class="past"' : ''}${it.pin ? ` data-pin="${esc(it.pin)}"` : ''}><b>${esc(it.when)}</b> ${inline(it.text)}${it.link ? ` <a href="${esc(it.link.href)}" target="_blank" rel="noopener">${esc(it.link.text)}</a>` : ''}</li>`).join('') + '</ol>';
   });
-  if (s.team) h += `<ul class="team">${s.team.map(m => `<li${m.former ? ' class="former"' : ''} data-pin="${esc(m.name)}">${slipPics(m)}<b>${esc(m.name)}</b> <span class="place">${inline(m.place)}</span> ${inline(m.line)}${m.linkedin ? ` <a class="in" href="${esc(m.linkedin)}" aria-label="LinkedIn: ${esc(m.name)}">LinkedIn</a>` : ''}</li>`).join('')}</ul>`;
+  if (s.team) h += `<ul class="team">${s.team.map(m => `<li${m.former ? ' class="former"' : ''} data-pin="${esc(m.name)}">${slipPics(m)}<b>${esc(m.name)}</b> <span class="place">${inline(m.place)}</span> ${inline(m.line)}${m.linkedin ? ` <a class="in" href="${esc(m.linkedin)}" target="_blank" rel="noopener" aria-label="LinkedIn: ${esc(m.name)}">LinkedIn</a>` : ''}</li>`).join('')}</ul>`;
   if (s.note) h += `<p class="note">${inline(s.note)}</p>`;
   h += linkList(s.links);
   if (s.email) h += `<p class="dock">${s.emailLead ? `<span class="lead">${esc(s.emailLead)}</span>` : ''}<a class="mail" href="mailto:${esc(TEXT.site.email)}">${esc(TEXT.site.email)}</a></p>`;
@@ -57,7 +57,7 @@ function stopHTML(s, i) {
 }
 function footerHTML(f) {
   return `<div class="cols"><div><h2 id="${esc(f.id)}-h">${esc(f.title)}</h2>${linkList(f.links)}</div>` +
-    `<div><h2>${esc(f.contactTitle)}</h2>${f.contact.map(p => `<p>${inline(p)}</p>`).join('')}${[].concat(f.credits).map(c => typeof c === 'string' ? `<p class="credits">${inline(c)}</p>` : `<p class="credits">${inline(c.text)}${c.link ? ` <a href="${esc(c.link.href)}">${esc(c.link.text)}</a>` : ''}</p>`).join('')}</div></div>`;
+    `<div><h2>${esc(f.contactTitle)}</h2>${f.contact.map(p => `<p>${inline(p)}</p>`).join('')}${[].concat(f.credits).map(c => typeof c === 'string' ? `<p class="credits">${inline(c)}</p>` : `<p class="credits">${inline(c.text)}${c.link ? ` <a href="${esc(c.link.href)}" target="_blank" rel="noopener">${esc(c.link.text)}</a>` : ''}</p>`).join('')}</div></div>`;
 }
 const norm = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), out = []; while (w.nextNode()) { const t = w.currentNode.data.replace(/\s+/g, ' ').trim(); if (t) out.push(t) } return out.join(' ') };
 function renderText() {
@@ -271,17 +271,36 @@ const cv = $('#scene'), ctx = cv.getContext('2d');
 const KEYS = ['g0', 'g1', 'ga', 'gb', 'rw', 'ca', 'rw2', 'plan', 'team', 'join'];
 const STOPK = [0, 1, 4, 5, 7, 8, 9, 9];                    // stop -> picture; stop 7 is the sheet over the last map
 const ALT = [0, .3, .42, .52, .62, 1, .62, .5, .42, .3];   // 0 = top of the tape (orbit), 1 = ground
-// Stops 4 to 6 (js/levels/plan.js, team.js, join.js) are fetched once the visitor leaves the first screen.
-// Until then those stops are plain placeholders on the same frames; a move to them waits for the files.
-let LATER = null, laterP = null, waiting = false;
-function wantLater() {
-  return laterP || (laterP = Promise.all([import('./levels/plan.js'), import('./levels/team.js'), import('./levels/join.js')])
-    .then(([p, t, j]) => { LATER = [p.default, t.default, j.default]; if (ready && LAY && EDGES) { maps(LAY); edges(LAY); if (!anim) camD = CW[STOPK[stop]]; paint() } t.loadPhotos(kit).then(redrawTeam).then(() => sharpen()) })
-    .catch(err => { laterP = null; console.warn('Stops 4 to 6 did not load: placeholders stay.', err) }));
+// Stops 4 to 6 (js/levels/plan.js, team.js, join.js), the team photos and, on full-quality devices, the detailed coastlines are fetched
+// after the first screen. Each picture is drawn once, complete and out of sight; a move to a stop that is not drawn yet waits for it.
+let LATER = null, fetchP = null, laterP = null, waiting = false, coast = 0;    // coast: 0 simplified, 1 detailed
+const late = ms => new Promise(r => setTimeout(r, ms));
+const still = async () => { while (anim || !ready) await late(80) };            // nothing is moving or being rebuilt
+function loadCoast() {                                 // 756 KB, 236 KB zipped; given up after 6 s, for good
+  if (!detailed || coast) return null;
+  const s = document.createElement('script'), got = new Promise(r => { s.onload = () => r(true); s.onerror = () => r(false) });
+  s.src = 'assets/data/world-50m.js'; document.head.append(s);
+  return Promise.race([got, late(6000)]).then(ok => { if (ok) { readWorld(); coast = 1 } else console.warn('Detailed coastlines did not load in time: the simplified ones stay.') });
 }
-// the polaroids start as placeholders; once the photos are in, the board is drawn again with them
-function redrawTeam() {
-  if (!ready) { setTimeout(redrawTeam, 200); return }
+function fetchLater() {
+  return fetchP || (fetchP = Promise.all([import('./levels/plan.js'), import('./levels/team.js'), import('./levels/join.js'), loadCoast()]).then(async ([p, t, j]) => {
+    const photos = t.loadPhotos(kit).then(() => true);
+    if (!await Promise.race([photos, late(5000)])) photos.then(redrawTeam);     // photos this late are the one thing drawn in afterwards
+    return [p.default, t.default, j.default];
+  }).catch(err => { fetchP = null; throw err }));
+}
+function wantLater() {
+  return laterP || (laterP = fetchLater().then(async fs => {
+    while (!LATER) {
+      await still(); const at = LAY, o = {};
+      for (const f of fs) { await still(); if (LAY !== at) break; Object.assign(o, f(kit)); await tick() }
+      await still(); if (LAY !== at) continue;           // the window changed size meanwhile: draw them again
+      LATER = fs; Object.assign(at, o); edges(at); camD = CW[STOPK[stop]]; paint();
+    }
+  }).catch(err => { laterP = null; console.warn('Stops 4 to 6 did not load: placeholders stay.', err) }));
+}
+async function redrawTeam() {
+  while (!LATER) await late(200); await still();
   Object.assign(LAY, LATER[1](kit)); edges(LAY); paint();
 }
 function maps(L) {
@@ -303,41 +322,21 @@ let LAY = null, EDGES = null, EW = [], CW = [], ready = false, building = 0;
 
 // How many canvas pixels per CSS pixel: exactly the screen's own number, so every edge and letter lands on whole pixels
 // (any other number, even a higher one, is resampled by the browser and looks soft). Every picture is a canvas of this size,
-// so big screens start under a pixel budget and are drawn again in full once the page is at rest: see sharpen().
-// Two slow camera moves in a row and the pictures drop to 1.5 at most, for good (see arrive()).
-let light = false, slow = 0, full = false, zoomK = 1, hold = false, buildMs = 0;
+// so very big screens stay under a pixel budget.
+// Light or full is chosen once, before anything is shown, and kept for the whole visit: pictures are never drawn again in front of the
+// visitor. Light: small or slow devices (memory, cores, and how long the first picture takes: see build()), and the rest of a browsing
+// session after two slow camera moves in a row (from the next page load: see arrive()). Full also gets the detailed coastlines, unless the
+// connection is slow or metered. Add ?quality=light or ?quality=full to the address to compare them.
+const asked = new URLSearchParams(location.search).get('quality'), mem = navigator.deviceMemory || 4, net = navigator.connection;
+const wasSlow = () => { try { return sessionStorage.getItem('kurinda-light') } catch { return null } };
+let light = asked ? asked === 'light' : mem < 4 || (navigator.hardwareConcurrency || 4) < 4 || !!wasSlow(), slow = 0, hold = false, buildMs = 0, firstMs = 0;
+let detailed = !light && (!net || !net.saveData && (!net.effectiveType || net.effectiveType === '4g'));
 function sharpness(cw, ch) {
-  const d = devicePixelRatio || 1, mem = navigator.deviceMemory || 4;
-  if (light) return Math.min(1.5, d);
-  const budget = !full ? 4.5e6 : cw < 900 ? 5e6 : mem >= 8 ? 10e6 : 7e6;
-  return Math.min(d * zoomK, Math.max(Math.min(1.5, d), Math.sqrt(budget / (cw * ch))));
+  const d = devicePixelRatio || 1; if (light) return Math.min(1.5, d);
+  const budget = cw < 900 ? 5e6 : mem >= 8 ? 10e6 : 7e6;
+  return Math.min(d, Math.max(Math.min(1.5, d), Math.sqrt(budget / (cw * ch))));
 }
-// The second pass, on devices that can take it: the pictures at the screen's full resolution, or finer while the visitor has
-// pinched in, and once they have left the first screen the full 1:50m coastlines (756 KB, 236 KB zipped; not on slow or metered connections).
-const able = () => !light && (navigator.deviceMemory || 4) >= 4 && (navigator.hardwareConcurrency || 4) >= 4 && buildMs < 4000;
-const goodNet = () => { const c = navigator.connection; return !c || !c.saveData && (!c.effectiveType || c.effectiveType === '4g') };
-let sharpT = 0, coast = 0, lastInput = 0;               // coast: 0 simplified, 1 loading, 2 loaded but not drawn yet, 3 drawn
-['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(t => addEventListener(t, () => lastInput = performance.now(), { passive: true, capture: true }));
-function sharpen(ms = 900) { clearTimeout(sharpT); sharpT = setTimeout(sharpenNow, ms) }
-async function sharpenNow() {
-  if (!able()) return;
-  if (!ready || anim || waiting || document.hidden || performance.now() - lastInput < 2500) return sharpen();
-  if (!coast && LATER && goodNet()) {
-    coast = 1; const s = document.createElement('script'); s.src = 'assets/data/world-50m.js';
-    s.onload = () => { coast = 2; sharpen(100) }; s.onerror = () => console.warn('Detailed coastlines did not load: the simplified ones stay.'); document.head.append(s);
-  }
-  full = true;
-  const finer = Math.abs(sharpness(innerWidth, innerHeight) / DPR - 1) > .02, detail = coast === 2 && LATER;
-  if (detail) { readWorld(); coast = 3 }
-  if (finer) { ready = false; build() }
-  else if (detail) for (const [i, k] of ['plan', 'team', 'join'].entries()) {        // one map at a time, only while nothing moves
-    while (anim || !ready || performance.now() - lastInput < 2500) await new Promise(r => setTimeout(r, 250));
-    const now = LAY; Object.assign(now, LATER[i](kit)); edges(now); if (!anim) camD = CW[STOPK[stop]]; paint(); await new Promise(r => setTimeout(r, 60));
-  }
-}
-if (window.visualViewport) visualViewport.addEventListener('resize', () => {
-  const k = Math.max(1, Math.min(3, Math.ceil(visualViewport.scale - .15))); if (k > zoomK) { zoomK = k; sharpen(500) }
-});
+const SLOW_MS = 200;                                     // the first picture takes about 30 ms on a laptop
 async function build() {
   const my = ++building, began = performance.now();
   hold = !!LAY;                                          // while pictures are redrawn the last frame stays up (sizes change under it)
@@ -352,19 +351,26 @@ async function build() {
   W = w; H = h; u = DPR * Math.min(1, Math.max(.72, cw / 1400)); F = f;
   const first = !LAY, L = first ? (LAY = {}) : {};
   if (first) { cv.width = W; cv.height = H; root.setProperty('--bar', bar + 'px'); if (ftop) root.setProperty('--ftop', ftop + 'px') }
-  Object.assign(L, buildOrbit(kit)); if (first) paint(); await tick(); if (my !== building) return;
+  const t0 = performance.now(); Object.assign(L, buildOrbit(kit));
+  if (first) {
+    firstMs = performance.now() - t0;
+    if (!light && !asked && firstMs > SLOW_MS) { light = true; detailed = false; LAY = null; return build() }     // a slow device: start again, light, still behind the loading label
+    paint();
+  }
+  await tick(); if (my !== building) return;
   Object.assign(L, await buildEarth(kit)); if (first) paint(); await tick(); if (my !== building) return;
   Object.assign(L, buildRwanda(kit)); await tick(); if (my !== building) return;   // terrain comes later: wantTerrain()
   Object.assign(L, await buildCatchment(kit, L.rw)); await tick(); if (my !== building) return;
+  if (terrainWanted || stop >= 1) { terrainWanted = true; await Promise.race([L.rw.load(), late(4000)]); if (my !== building) return }   // part of the picture, not a later swap
+  if (first && stop >= WORK) { await fetchLater().then(fs => { LATER = fs; laterP = Promise.resolve() }).catch(err => console.warn('Stops 4 to 6 did not load: placeholders stay.', err)); if (my !== building) return }
   maps(L); await tick(); if (my !== building) return;
   edges(L);
   if (!first) { cv.width = W; cv.height = H; root.setProperty('--bar', bar + 'px'); if (ftop) root.setProperty('--ftop', ftop + 'px') }
   cv.style.width = W / DPR + 'px'; cv.style.height = H / DPR + 'px';
   LAY = L; hold = false; anim = null; camD = CW[STOPK[stop]]; buildMs = performance.now() - began;
   $('#loading').hidden = true; ready = true; paint(); updateMore();
-  if (terrainWanted || stop >= 1) { wantTerrain(); wantLater() }
+  if (stop >= 1) wantLater(); else if (!light) setTimeout(() => { wantTerrain(); wantLater() }, 1200);     // full quality: get the rest ready while the first screen is read
   if (pending != null) { const n = pending; pending = null; go(n, { from: 'click' }) }
-  sharpen();
 }
 
 // ---------- camera: a timed, eased move along the zoom path, then it catches and holds ----------
@@ -459,7 +465,7 @@ function frame(ms) {
 }
 function paint() { if (reduce) frame(performance.now()) }
 // Stop 2's terrain image is fetched only once the visitor leaves the first screen (or arrives deeper in)
-let terrainWanted = false;
+let terrainWanted = false, rwTried = false;
 function wantTerrain() { terrainWanted = true; if (EDGES && LAY.rw && LAY.rw.load) LAY.rw.load() }
 
 // ---------- stops, cards and the sheet ----------
@@ -483,10 +489,14 @@ function go(n, { push = true, from = 'gesture' } = {}) {
   if (!ready) { if (from !== 'gesture' || hold) pending = n; return }
   if (anim) { if (from === 'click' || from === 'history') queued = { n, push }; return }
   if (n === stop || waiting) return;
-  if (n >= WORK && !LATER) {                           // stops 4 to 6 not fetched yet: fetch, then go
-    waiting = true; wantLater().finally(() => { waiting = false; if (LATER) go(n, { push, from: 'click' }) }); return;
+  const rwLate = (n === 2 || n === 3) && !LAY.rw.terrain && !rwTried;
+  if (rwLate || n >= WORK && !LATER) {                 // that picture is not ready yet: wait for it, then go
+    waiting = true; const say = setTimeout(() => $('#loading').hidden = false, 250);
+    (rwLate ? Promise.race([(terrainWanted = true, LAY.rw.load()), late(4000)]).then(() => { rwTried = true }) : wantLater())
+      .finally(() => { clearTimeout(say); $('#loading').hidden = true; waiting = false; if (n < WORK || LATER) go(n, { push, from: 'click' }) });
+    return;
   }
-  lastInput = performance.now(); held = null; pick(null); document.documentElement.classList.remove('canpick');
+  held = null; pick(null); document.documentElement.classList.remove('canpick');
   const a = stop; stop = n;
   const d1 = CW[STOPK[n]], same = Math.abs(d1 - camD) < 1e-6;
   const dur = reduce ? 0 : same ? 700 : Math.min(1600, 1250 + 120 * Math.abs(n - a));
@@ -498,7 +508,7 @@ function go(n, { push = true, from = 'gesture' } = {}) {
 }
 function arrive() {
   if (mv) { const d = mv.dts.slice(1), avg = d.reduce((x, y) => x + y, 0) / Math.max(1, d.length); lastMoveStats = { from: mv.from, to: mv.to, frames: d.length + 1, avgMs: +avg.toFixed(2), fps: +(1000 / avg).toFixed(1), worstMs: +Math.max(0, ...d).toFixed(1), over20ms: d.filter(x => x > 20).length }; mv = null;
-    slow = avg > 34 ? slow + 1 : 0; if (slow >= 2 && !light && !queued) { light = true; ready = false; build() } }
+    slow = avg > 34 ? slow + 1 : 0; if (slow >= 2 && !light && !asked) try { sessionStorage.setItem('kurinda-light', 1) } catch { /* private mode */ } }
   live.textContent = NAMES[stop];
   if (stop >= 1) { wantTerrain(); wantLater() }       // the visitor has left the first screen
   paint(); updateMore();
@@ -629,7 +639,7 @@ $('.skip').addEventListener('click', e => { e.preventDefault(); const c = panel(
   if (!reduce) requestAnimationFrame(frame);
   // the canvas labels need the fonts: the font stylesheet loads without blocking the page (index.html #fontcss),
   // so wait for it and for the three families, at most 3 s, then draw anyway
-  const fcss = $('#fontcss'), late = ms => new Promise(r => setTimeout(r, ms));
+  const fcss = $('#fontcss');
   if (fcss && fcss.rel !== 'stylesheet') await Promise.race([new Promise(r => { fcss.addEventListener('load', r, { once: true }); fcss.addEventListener('error', r, { once: true }) }), late(3000)]);
   if (document.fonts) await Promise.race([Promise.all(['700 16px "Stardos Stencil"', '700 14px "Courier Prime"', '400 16px Jost'].map(f => document.fonts.load(f).catch(() => null))), late(3000)]);
   await build();
@@ -641,4 +651,4 @@ $('.skip').addEventListener('click', e => { e.preventDefault(); const c = panel(
 })();
 
 // for checking in the browser console
-window.KURINDA = { go: n => go(n, { from: 'click' }), get stop() { return stop }, lastMove: () => lastMoveStats, busy: () => hold, sel: () => sel, quality: () => ({ drawn: DPR, screen: devicePixelRatio, coast, light, buildMs: Math.round(buildMs) }), hits: () => hitsNow().map(h => ({ id: h.id, boxes: h.boxes.map(b => b.map(v => v * innerWidth / W)) })) };
+window.KURINDA = { go: n => go(n, { from: 'click' }), get stop() { return stop }, lastMove: () => lastMoveStats, busy: () => hold, sel: () => sel, quality: () => ({ drawn: DPR, screen: devicePixelRatio, coast, light, detailed, buildMs: Math.round(buildMs), firstMs: Math.round(firstMs) }), hits: () => hitsNow().map(h => ({ id: h.id, boxes: h.boxes.map(b => b.map(v => v * innerWidth / W)) })) };
