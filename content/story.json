@@ -34,11 +34,10 @@
     "_stop2": "Stop 2 map and loop. {d} is a day, {h} an hour. The loop is an illustration; the five days are Sentinel-1's revisit (IAC 2026 paper, Table 1 and section 2.3).",
     "kigali": "KIGALI",
     "lakeKivu": "LAKE KIVU",
-    "rwSheet": "RWANDA · 1 SHEET = 250 m",
     "neighbours": { "Uganda": "UGANDA", "Tanzania": "TANZANIA", "Burundi": "BURUNDI", "Dem. Rep. Congo": "DR CONGO" },
     "illustration": "ILLUSTRATION",
     "time": "TIME",
-    "clockPass": "DAY {d} · PASS",
+    "clockPass": "DAY {d} · FIRST PASS",
     "clockDay": "DAY {d}",
     "clockHour": "DAY {d} · {h}:00",
     "clockNext": "DAY {d} · NEXT PASS",
@@ -48,9 +47,8 @@
     "event": "FLASH FLOOD OR LANDSLIDE · HOURS",
     "eventOver": "OVER BEFORE THE NEXT PASS",
     "_stop3": "Stop 3 diagram. No trial site is chosen: never name a real hillside.",
-    "diagram": "DIAGRAM · NOT A DEPLOYMENT",
     "trial": "FIELD TRIAL · PLANNED · 3 NODES ON ONE SLOPE",
-    "catch": "ONE CATCHMENT · ILLUSTRATION",
+    "catch": "ONE CATCHMENT",
     "acrossRw": "ACROSS RWANDA · ILLUSTRATION OF SCALE, NOT A PLAN",
     "legend": "■ SENSOR NODE   ▲ GROUND STATION",
     "station": "GROUND STATION",
@@ -96,9 +94,10 @@
         "Cloud, processing and checks can add more delay before the data is ready to use."
       ],
       "strip": {
-        "start": "Day 0 · pass",
-        "event": "Flood or landslide: hours",
-        "end": "Day 5 · next pass",
+        "day": "Day {d}",
+        "start": "First pass",
+        "event": "Landslide",
+        "end": "Next pass",
         "source": "Illustration. Sentinel-1 revisits about every five days (our IAC 2026 paper, Table 1)."
       },
       "links": [
@@ -122,7 +121,7 @@
           { "id": "rw", "button": "Rwanda", "note": "Across Rwanda: an illustration of scale, not a plan." }
         ]
       },
-      "note": "The picture is a diagram, not a deployment. V1.1 is not yet tested for reliability or calibrated against real events.",
+      "note": "The picture is an illustration. V1.1 is not yet tested for reliability or calibrated against real events.",
       "links": [
         { "text": "The hardware, open on GitHub", "href": "https://github.com/ds2713/ProjectKurinda_PCB" }
       ]
@@ -180,7 +179,7 @@
       "title": "Work with us",
       "body": [
         "Rwanda is not alone. Across the Global South, basic data from the ground is missing: in the poorest countries and small island states, only 9% of the weather stations needed report to international standards.",
-        "The red pins, with Rwanda, are the 66 countries in the UN fund set up to close that gap, Nepal and the Maldives among them. We bring the hardware, the engineering and testing, and an open design that can be adapted. Our partners bring knowledge of the ground."
+        "The red pins, with Rwanda, are the 66 countries in the UN fund set up to close that gap. We bring the hardware, the engineering and testing, and an open design that can be adapted. Our partners bring the local experts for integration and maintenance."
       ],
       "note": "The list covers weather stations, not soil or slope sensors. A pin is not a partnership or a planned deployment.",
       "links": [

@@ -24,7 +24,7 @@ const DAYS = [[0, 0], [3, .15], [5, 2.5], [11, 2.96], [12.5, 4.9], [15.5, 5], [L
 const dayAt = t => { for (let i = 1; i < DAYS.length; i++) if (t <= DAYS[i][0]) { const [t0, d0] = DAYS[i - 1], [t1, d1] = DAYS[i]; return d0 + (d1 - d0) * (t - t0) / (t1 - t0) } return 5 };
 const PASSES = [[0, 3, 'pass'], [12.5, 15.5, 'nextPass']];      // [start, end of the sweep, label]
 const STILL = 8;                                                // reduced motion: one still frame, mid-event
-// the card's time strip: day 0 to day 5 across 4%..94%; the event 15:00-20:00 on day 2 (illustration)
+// the card's time strip: day 1 to day 5 across 4%..94%; the event 15:00-20:00 on day 3 (illustration)
 export const STRIP = { x0: 4, w: 90, days: 5, ev: [2 + 15 / 24, 2 + 20 / 24] };
 const RAIN = [2 + 13 / 24, 2 + 21 / 24];
 
@@ -59,7 +59,7 @@ export default function buildRwanda(kit) {
   const ringsPath = rings => { const p = new Path2D(); rings.forEach(r => { r.forEach(([lo, la], j) => { const [x, y] = geo(lo, la); j ? p.lineTo(x, y) : p.moveTo(x, y) }); p.closePath() }); return p };
   const rwC = COUNTRIES.find(c => c.name === 'Rwanda'), rwP = rwC ? ringsPath(rwC.rings) : null;
   const rx0 = Math.floor(ox), ry0 = Math.floor(oy), RWp = Math.ceil(CROP.w * k), RHp = Math.ceil(CROP.h * k), lift = Math.max(1, RWp / 560 * 1.6);
-  const keep = [[sx, sy, 340 * u, 76 * u], [sx + sw - 300 * u, sy + shh - 46 * u, 300 * u, 46 * u]]; // clock tags, scale tag
+  const keep = [[sx, sy, 340 * u, 76 * u]]; // clock tags
 
   // neighbours' names, pencilled where each country has most room on the sheet
   function neighbours(g) {
@@ -140,7 +140,6 @@ export default function buildRwanda(kit) {
   function labels(g, onTop) {
     let [x, y] = onTop(...KIGALI); pin(g, x, y); tag(g, T.kigali, x + 14 * u, y + 12 * u, .05, 1);
     [x, y] = geo(...KIVU); tag(g, T.lakeKivu, x - 60 * u, y + 40 * u, -.08, 1);
-    tag(g, T.rwSheet, sx + sw - 14 * u, sy + shh - 22 * u, -.02, -1);
   }
 
   const a = geo(RWC[0] - .5, RWC[1]), b = geo(RWC[0] + .5, RWC[1]);
@@ -156,7 +155,7 @@ export default function buildRwanda(kit) {
   const [x0] = geo(28.75, -2), [x1] = geo(31.0, -2), [, yT] = geo(30, -.85), [, yB] = geo(30, -3.0), Rw = x1 - x0, tilt = .1, mid = (x0 + x1) / 2;
   const drops = (() => { const r = rng(3); return Array.from({ length: 34 }, () => [(r() - .55) * .3, -.05 + r() * .09]) })();
   const hh = d => String(Math.floor((d % 1) * 24)).padStart(2, '0');
-  const clock = (t, d) => t < 3.5 ? fmt(T.clockPass, { d: 0 }) : d >= 4.9 ? fmt(T.clockNext, { d: 5 }) : Math.floor(d) === 2 ? fmt(T.clockHour, { d: 2, h: hh(d) }) : fmt(T.clockDay, { d: Math.floor(d) });
+  const clock = (t, d) => t < 3.5 ? fmt(T.clockPass, { d: 1 }) : d >= 4.9 ? fmt(T.clockNext, { d: 5 }) : Math.floor(d) === 2 ? fmt(T.clockHour, { d: 3, h: hh(d) }) : fmt(T.clockDay, { d: Math.min(5, Math.floor(d) + 1) });
   // the example hillside: pinned all the time, because stop 3 zooms in here (anchor 'nw'). Same size on screen at any zoom.
   // During the event its label gives way to the event's; it never names a real place, as no trial site is chosen.
   const hill = (g, base, label, s = 1) => {

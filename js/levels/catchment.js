@@ -1,5 +1,5 @@
 // Stop 3, "Sensors on the ground": a made-up valley cut in stacked card with a river, tilted to the
-// viewer and labelled "diagram · not a deployment". No trial site is chosen yet, so it never stands for
+// viewer and labelled ILLUSTRATION. No trial site is chosen yet, so it never stands for
 // a real hillside. Sensor nodes are linked by radio to a ground station. A toggle on the card shows three
 // scales: Field trial (planned, 3 nodes on one slope), One catchment (illustration) and Across Rwanda
 // (an illustration of scale, not a plan, drawn on the stop 2 map). Toggle text lives in story.json.
@@ -70,7 +70,6 @@ export default async function buildCatchment(kit, rw) {
     const f = h => Math.floor(h - .5); if (f(h0) !== f(h1) || f(h0) !== f(h2)) { const L = Math.min(N - 1, Math.floor(h0)); if (L >= 0 && LV[y * BW + x] === L) half.rect(bx + x, by + y - L * lift, 1.1 * u, 1.1 * u) }
   }
   g.fillStyle = 'rgba(42,26,10,.28)'; g.fill(half);
-  tag(g, T.diagram, F.x + F.w - 24 * u, F.y + F.h - 30 * u, -.01, -1, 12);
   grain(g, W, H);
   const nu = bw / 1000 * 1.5, cl = a => Math.min(.95, Math.max(.05, a));
   const sets = {
@@ -80,13 +79,25 @@ export default async function buildCatchment(kit, rw) {
   const L = { img: c, A: { c: [F.cx, F.cy] }, unit: 1 };
 
   // ---------- caLive ----------
+  // the map key: the two marks in T.legend are drawn in the colours they have on the map
+  const legend = (g, x, y) => {
+    const t = T.legend || '', [bx, by, , bh] = tag(g, t.replace(/[■▲]/g, ' '), x, y, .01, 1, 12);
+    g.save(); g.font = `700 ${12 * u}px "Courier Prime","Courier New",monospace`; const cw = g.measureText('M').width;
+    g.translate(bx, by + bh / 2); g.rotate(.01); g.strokeStyle = 'rgba(42,33,24,.8)'; g.lineWidth = .9 * u;
+    [...t].forEach((ch, i) => {
+      const cx = 8 * u + (i + .4) * cw; if (ch !== '■' && ch !== '▲') return; g.beginPath();
+      if (ch === '■') { g.fillStyle = '#e3b62c'; g.rect(cx - 4.5 * u, -4.5 * u, 9 * u, 9 * u) } else { g.fillStyle = '#3b5230'; g.moveTo(cx - 5.5 * u, 4.5 * u); g.lineTo(cx, -5.5 * u); g.lineTo(cx + 5.5 * u, 4.5 * u); g.closePath() }
+      g.fill(); if (ch === '■') g.stroke();
+    });
+    g.restore();
+  };
   const drawMode = (g, m, a, now) => {
     if (a <= .003) return; const base = g.globalAlpha; g.globalAlpha = base * a;
     if (m === 'rw') {
       g.drawImage(rw.img, 0, 0); const st = [];
       rw.dots.forEach(([x, y], i) => { g.save(); sh(g, 2, 1, 2, .45); g.fillStyle = '#e3b62c'; g.fillRect(x - 3.5 * u, y - 3.5 * u, 7 * u, 7 * u); g.restore(); g.strokeStyle = 'rgba(42,33,24,.7)'; g.lineWidth = .8 * u; g.strokeRect(x - 3.5 * u, y - 3.5 * u, 7 * u, 7 * u); if (i % 11 === 5) st.push([x, y]) });
       st.forEach(([x, y]) => { g.save(); sh(g, 2, 1, 2, .45); g.fillStyle = '#3b5230'; g.beginPath(); g.moveTo(x - 7 * u, y + 5 * u); g.lineTo(x, y - 8 * u); g.lineTo(x + 7 * u, y + 5 * u); g.closePath(); g.fill(); g.restore() });
-      const [sx, sy] = rw.sheet; tag(g, T.acrossRw, sx + 16 * u, sy + 26 * u, -.015, 1, 14); tag(g, T.legend, sx + 16 * u, sy + 58 * u, .01, 1, 12);
+      const [sx, sy] = rw.sheet; tag(g, T.acrossRw, sx + 16 * u, sy + 26 * u, -.015, 1, 14); legend(g, sx + 16 * u, sy + 58 * u);
     } else {
       g.drawImage(c, 0, 0); const S = sets[m], s = nu * S.s, items = S.nodes.map(p => [p, 0]).concat([[S.st, 1]]).sort((a, b) => a[0][1] - b[0][1]), ants = []; let mast;
       items.forEach(([p, isSt]) => { if (isSt) mast = station(g, p[0], p[1], s, sh); else ants.push(node(g, p[0], p[1], s, sh)) });
@@ -95,6 +106,7 @@ export default async function buildCatchment(kit, rw) {
       const sx = F.x + F.w * .04, sy = F.y + F.h * .07;
       if (m === 'trial') { tag(g, T.trial, sx, sy, -.015, 1, 15); const n0 = S.nodes[0], n2 = S.nodes[2]; tag(g, T.measures1, n0[0] + 18 * u, n0[1] - 64 * s, -.02, 1, 13); tag(g, T.measures2, n2[0] - 16 * u, n2[1] + 16 * u, .02, -1, 13) }
       else tag(g, T.catch, sx, sy, -.015, 1, 15);
+      tag(g, T.illustration, sx, sy + 32 * u, .01, 1, 12);
       tag(g, T.station, S.st[0] + 34 * s, S.st[1] + 14 * u, .02, 1, 13); tag(g, T.radio, mast[0] + 12 * u, mast[1] - 10 * u, -.02, 1, 13);
     }
     g.globalAlpha = base;

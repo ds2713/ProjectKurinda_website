@@ -89,5 +89,5 @@ The crop, smoothing and encoding are described in `assets/data/terrain-rwanda/RE
 
 Only claims from the sources in `SPEC.md` (the RSA overview, the STFC application and the IAC 2025 and 2026 papers).
 Never in site text: warning, alert, early warning system, real-time or live data, end-to-end system, or expansion plans.
-Pictures that are not data say so (ILLUSTRATION, DIAGRAM · NOT A DEPLOYMENT). Unknowns are marked `{TODO}`.
+Pictures that are not data say so (ILLUSTRATION). Unknowns are marked `{TODO}`.
 Every dataset the site uses is credited in the footer.

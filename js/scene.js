@@ -22,12 +22,13 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const inline = s => esc(s).replace(/\{TODO\}/g, '<span class="todo">TODO</span>')
   .replace(/\{EMAIL\}/g, `<a href="mailto:${esc(TEXT.site.email)}">${esc(TEXT.site.email)}</a>`);
 const linkList = ls => ls && ls.length ? `<ul class="links">${ls.map(l => `<li><a href="${esc(l.href)}">${esc(l.text)}</a></li>`).join('')}</ul>` : '';
-// stop 2's time strip (day 0 to the next pass) and stop 3's scale toggle; positions come from js/levels/rwanda.js
+// stop 2's time strip (day 1 to the next pass) and stop 3's scale toggle; positions come from js/levels/rwanda.js
 const pct = d => (STRIP.x0 + d / STRIP.days * STRIP.w).toFixed(2) + '%';
 function stripHTML(t) {
-  let line = ''; for (let d = 0; d <= STRIP.days; d++) line += `<span class="tk" style="left:${pct(d)}"></span>`;
+  let line = '', days = ''; for (let d = 1; d <= STRIP.days; d++) days += `<span class="lb" style="left:${pct(d - .5)}">${esc(t.day.replace('{d}', d))}</span>`;
+  for (let d = 0; d <= STRIP.days; d++) line += `<span class="tk" style="left:${pct(d)}"></span>`;
   line += `<span class="ev" style="left:${pct(STRIP.ev[0])};width:${((STRIP.ev[1] - STRIP.ev[0]) / STRIP.days * STRIP.w).toFixed(2)}%"></span><span class="cur" style="left:${pct(0)}"></span>`;
-  return `<figure class="strip" data-strip><div class="line" aria-hidden="true">${line}</div><figcaption><span>${esc(t.start)}</span><span class="evl">${esc(t.event)}</span><span>${esc(t.end)}</span></figcaption>${t.source ? `<p class="note">${inline(t.source)}</p>` : ''}</figure>`;
+  return `<figure class="strip" data-strip><div class="days">${days}</div><div class="line" aria-hidden="true">${line}</div><figcaption><span class="lb first" style="left:${pct(0)}">${esc(t.start)}</span><span class="lb evl" style="left:${pct((STRIP.ev[0] + STRIP.ev[1]) / 2)}">${esc(t.event)}</span><span class="lb next" style="left:${pct(STRIP.days)}">${esc(t.end)}</span></figcaption>${t.source ? `<p class="note">${inline(t.source)}</p>` : ''}</figure>`;
 }
 function modesHTML(m) {
   return `<div class="dock"><div class="modes" role="group" aria-label="${esc(m.label)}">${m.items.map((x, i) => `<button type="button" data-mode="${esc(x.id)}" aria-pressed="${i ? 'false' : 'true'}">${esc(x.button)}</button>`).join('')}</div>` +
