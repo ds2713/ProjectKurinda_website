@@ -22,7 +22,7 @@ a:hover{color:var(--green-dk)}
 .bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;min-height:56px;padding:6px 16px;background:var(--green-dk);color:var(--paper);box-shadow:0 6px 14px -8px rgba(20,14,6,.7)}
 .logo{display:flex;align-items:center;background:var(--paper);padding:4px 8px;transform:rotate(-1deg);box-shadow:1px 2px 4px rgba(0,0,0,.35)}
 .logo img{height:30px;width:auto;display:block;mix-blend-mode:multiply}
-.burger{display:none}
+.burger,.quick{display:none}
 nav ul{list-style:none;display:flex;flex-wrap:wrap;gap:2px 4px;margin:0;padding:0}
 nav a{display:block;color:var(--paper);text-decoration:none;font:700 14px/1 var(--label);letter-spacing:.08em;text-transform:uppercase;padding:10px 8px;white-space:nowrap}
 nav a:hover,nav a:focus-visible,nav a[aria-current="true"]{background:rgba(243,234,215,.14);color:#fff}
@@ -43,6 +43,10 @@ nav .menu hr{border:0;border-top:1px dashed rgba(42,33,24,.35);margin:4px 8px}
   /* with JavaScript: one row, the logo and a three-bar button; the button drops the whole nav down as one paper list */
   html.js .bar{flex-wrap:nowrap;justify-content:space-between;padding:4px 6px 4px 12px}
   .logo img{height:32px}
+  /* Work with us stays on the bar, so it is left out of the list (Devin, Dec 2026) */
+  html.js .quick{display:flex;align-items:center;min-height:44px;margin-left:auto;padding:0 12px;background:var(--pin);color:var(--ink);font:700 13px/1 var(--label);letter-spacing:.05em;text-transform:uppercase;text-decoration:none;white-space:nowrap}
+  html.js .quick[aria-current="true"]{background:#f0c94a}
+  html.js nav li:has(>.cta){display:none}
   html.js .burger{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;background:none;color:var(--paper);cursor:pointer}
   .burger span,.burger span::before,.burger span::after{display:block;width:26px;height:3px;background:currentColor;transition:transform .2s,background-color .2s}
   .burger span{position:relative}
@@ -255,6 +259,13 @@ html.js .sheet.on{transform:none;visibility:visible;transition:transform .7s cub
   html.js #our-plan ol.timeline:not(:has(.past)){border-top-color:var(--pin)}
   html.js #our-plan ol.timeline li{padding:4px 10px 6px 0}
   html.js #our-plan ol.timeline li::before{top:-19px}
+}
+/* low laptop screens: the team fits without a scrollbar */
+@media(min-width:1200px) and (max-height:760px){
+  html.js .stop#our-team{right:190px}
+  html.js #our-team .card{padding:12px 14px 10px 232px}
+  html.js #our-team ul.team li{padding:7px 8px;font-size:13px;line-height:1.28}
+  html.js #our-team ul.team .org{max-width:46px;max-height:32px}
 }
 /* a step or a person picked on the map (js/scene.js: pick) */
 html.canpick{cursor:pointer}

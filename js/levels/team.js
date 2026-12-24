@@ -1,6 +1,6 @@
 // Stop 6, "Our team" (zoom in): the card map again, closer in on Europe, where everyone works (cardMap in js/scene.js). A pin
-// at each city; each person's polaroid (striped until its photo has loaded, or if there is none) and typed name tag hang
-// clear of each other out over the Atlantic and to the east and south, tied to the pin by a thread. Sandhra George, the
+// at each city; each person's polaroid (striped until its photo has loaded, or if there is none), with the name typed on
+// its white strip, hangs clear of the others out over the Atlantic and to the east and south, tied to the pin by a thread. Sandhra George, the
 // former member, is greyed like her slip on the card. Names come from the team card (story.json, or index.html).
 // Clicking a photo lights up that person's slip on the card (hits).
 
@@ -11,6 +11,8 @@ const CITY = { // [lat, lon]
 // where each polaroid hangs: [middle, top] as fractions of kit.mapArea(), on wide screens and on phones
 const WIDE = { Glasgow: [.265, .05], Oxford: [.10, .05], Harwell: [.10, .53], London: [.265, .53], Geneva: [.415, .60], Tallinn: [.80, .08], Rome: [.70, .53] };
 const TALL = { Glasgow: [.13, .03], Oxford: [.375, .10], Geneva: [.61, .03], Tallinn: [.845, .10], Harwell: [.18, .69], London: [.49, .69], Rome: [.81, .69] };
+// low, wide screens (most laptops): one row instead, on either side of the pins, because the photos come out about twice as big
+const ROW = [['Oxford', 'Harwell', 'London', 'Glasgow'], ['Geneva', 'Tallinn', 'Rome']];
 
 function people(kit) {
   const s = kit.story && kit.story.stops.find(s => s.team)?.team;
@@ -29,8 +31,19 @@ export function loadPhotos(kit) {
   }));
 }
 
-function polaroid(kit, g, x, top, P, PH, rot, grey, photo) {
-  const { u, sh } = kit, m = P * .08;
+const EDGE = .06, LINE = 1.12, FONT = px => `700 ${px}px "Courier Prime","Courier New",monospace`;
+// how big the polaroids can be, at most `most` wide and `room` high with the name. The name is always on two lines
+// (first name, surname), at a readable size (d = canvas pixels per screen pixel), a little smaller where a polaroid is narrow
+const split = n => { const i = n.lastIndexOf(' '); return [n.slice(0, i), n.slice(i + 1)] };
+function size(g, names, most, room, d) {
+  g.font = FONT(100); const w = Math.max(...names.flatMap(split).map(t => g.measureText(t).width)) / 100;
+  let fs = (innerWidth >= 1200 && innerHeight >= 800 ? 15 : innerWidth >= 700 ? 13 : 11) * d, P = 0;
+  for (let i = 0; i < 4; i++) { P = Math.min(most, (room - fs * (2 * LINE + .7)) / (1 - EDGE)); fs = Math.min(fs, P * (1 - EDGE) / w) }
+  return { P, PH: P * (1 - EDGE) + fs * (2 * LINE + .7), fs };
+}
+
+function polaroid(kit, g, x, top, P, PH, rot, grey, photo, lines, fs) {
+  const { u, sh } = kit, m = P * EDGE;
   g.save(); g.translate(x, top + PH / 2); g.rotate(rot); if (grey) g.globalAlpha *= .55;
   g.save(); sh(g, 6, 2, 4, .5); g.fillStyle = '#fbf8f0'; g.fillRect(-P / 2, -PH / 2, P, PH); g.restore();
   const px = -P / 2 + m, py = -PH / 2 + m, pw = P - 2 * m;
@@ -38,32 +51,38 @@ function polaroid(kit, g, x, top, P, PH, rot, grey, photo) {
   g.strokeStyle = grey ? '#c6c1b8' : '#cbbd9e'; g.lineWidth = 3 * u; g.beginPath();
   for (let k = -pw; k < pw; k += 6 * u) { g.moveTo(px + k, py + pw); g.lineTo(px + k + pw, py) } g.stroke();
   if (photo) { g.imageSmoothingQuality = 'high'; g.drawImage(photo, px, py, pw, pw) } g.restore();
+  g.font = FONT(fs); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#2a2118'; const mid = (py + pw + PH / 2) / 2;
+  lines.forEach((t, i) => g.fillText(t, 0, mid + (i - (lines.length - 1) / 2) * fs * LINE));
   g.fillStyle = 'rgba(236,226,196,.85)'; g.save(); g.rotate(.05); g.fillRect(-P * .22, -PH / 2 - P * .06, P * .44, P * .13); g.restore();
   g.restore();
 }
 
 export default async function buildTeam(kit) {
-  const { F, W, H, u, mk, tag, pin, LONDON } = kit, wide = innerWidth >= 900;
+  const { F, W, H, u, mk, pin, LONDON } = kit, wide = innerWidth >= 900;
   const c = mk(W, H), g = c.getContext('2d'), r = kit.rng(9), map = await kit.cardMap('team'); g.drawImage(map.img, 0, 0);
-  const [bx, by, bw, bh] = kit.mapArea(), P = wide ? Math.min(bw * .08, bh * .24) : Math.min(bw * .17, bh * .17), PH = P * 1.2;
-  const fs = wide ? 13 : 11, th = 24 * u * fs / 14, gap = 5 * u;
-  g.font = `700 ${fs * u}px "Courier Prime","Courier New",monospace`;
-  // the lowest a photo can hang and still keep its name tag clear of the card below and the tape on it
-  const low = by + bh - (wide ? 26 * W / innerWidth : 4 * u) - PH - gap - th;
-  const items = people(kit).filter(p => CITY[p.city]).map(p => {
-    const [lat, lon] = CITY[p.city], [fx, fy] = (wide ? WIDE : TALL)[p.city], tw = g.measureText(p.name).width + 16 * u;
-    return Object.assign(p, { px: map.X(lon), py: map.Y(lat), x: bx + fx * bw, y: Math.min(by + fy * bh, low), tw, rot: (r() - .5) * .09 });
+  const [bx, by, bw, bh] = kit.mapArea(), team = people(kit).filter(p => CITY[p.city]);
+  const foot = wide ? 26 * W / innerWidth : 6 * u;                // kept clear of the card below and the tape on it
+  const d = W / innerWidth, names = team.map(p => p.name);
+  let { P, PH, fs } = size(g, names, bw * (wide ? .105 : .22), wide ? (bh * .95 - foot) / 2 - 7 * u : bh * .31, d), row = null; const low = () => by + bh - foot - PH;
+  team.forEach(p => { const [lat, lon] = CITY[p.city]; p.px = map.X(lon); p.py = map.Y(lat) });
+  if (wide) {
+    const xs = team.map(p => p.px), zones = [[bx + 10 * d, Math.min(...xs) - 22 * d], [Math.max(...xs) + 22 * d, bx + bw - 10 * d]];
+    const one = size(g, names, Math.min(...zones.map(([a, b], i) => (b - a) / ROW[i].length)) - 12 * d, bh - foot - 26 * d, d);
+    if (one.P > P) { ({ P, PH, fs } = one); row = {}; zones.forEach(([a, b], i) => ROW[i].forEach((city, k, l) => row[city] = [a + (b - a) * (k + .5) / l.length, k % 2])) }
+  }
+  const items = team.map(p => {
+    const [fx, fy] = (wide ? WIDE : TALL)[p.city], top = by + 16 * d;
+    return Object.assign(p, row ? { x: row[p.city][0], y: row[p.city][1] ? Math.min(low(), top + 24 * d) : top } : { x: bx + fx * bw, y: Math.min(by + fy * bh, low()) }, { rot: (r() - .5) * .09 });
   });
-  // threads first: from the pin to the nearest side of the polaroid, or to its tag when it hangs above the pin
+  // threads first: from the pin to the nearest side of the polaroid, or to its foot when it hangs above the pin
   items.forEach(p => {
-    const bottom = p.y + PH + gap + th, dx = p.px - p.x; let tx = p.x, ty = p.y + 3 * u;
+    const bottom = p.y + PH, dx = p.px - p.x; let tx = p.x, ty = p.y + 3 * u;
     if (bottom < p.py) ty = bottom - 4 * u; else if (Math.abs(dx) > P && p.y < p.py + P) { tx = p.x + Math.sign(dx) * P * .48; ty = p.y + PH * .5 }
     g.save(); if (p.former) g.globalAlpha = .5; g.strokeStyle = 'rgba(42,33,24,.7)'; g.lineWidth = 1.2 * u; g.beginPath(); g.moveTo(p.px, p.py);
     g.quadraticCurveTo((p.px + tx) / 2, (p.py + ty) / 2 + 14 * u, tx, ty); g.stroke(); g.restore();
   });
   items.forEach(p => {
-    polaroid(kit, g, p.x, p.y, P, PH, p.rot, p.former, PHOTOS[p.photo]);
-    g.save(); if (p.former) g.globalAlpha = .7; tag(g, p.name, p.x - p.tw / 2, p.y + PH + gap + th / 2, -p.rot * .5, 1, fs); g.restore();
+    polaroid(kit, g, p.x, p.y, P, PH, p.rot, p.former, PHOTOS[p.photo], split(p.name), fs);
     p.boxes = [[p.x - P / 2, p.y, P, PH]];
   });
   // small pins: Oxford, Harwell and London almost touch

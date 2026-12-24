@@ -271,7 +271,11 @@ function flatFrame(b, cos, box) {
 async function flatLayer(o) {
   const fr = flatFrame(o.b, o.cos, o.box), { X, Y } = fr, [x0, y0, mw, mh] = fr.rect, c = mk(W, H), g = c.getContext('2d');
   const off = pts => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [lo, la] of pts) { if (lo < x0) x0 = lo; if (lo > x1) x1 = lo; if (la < y0) y0 = la; if (la > y1) y1 = la } return X(x1) < -40 || X(x0) > W + 40 || Y(y0) < -40 || Y(y1) > H + 40 };   // wholly off the screen
-  const ringPath = (P, ring) => { if (off(ring)) return; let px = null; ring.forEach(([lo, la], j) => { const x = X(lo), y = Y(la); if (!j || Math.abs(lo - px) > 180) P.moveTo(x, y); else P.lineTo(x, y); px = lo }); P.closePath() };
+  // a coast that crosses the 180 degree line (Russia, Fiji) is followed across it, and drawn on both edges of the map
+  const ringPath = (P, ring) => {
+    let add = 0, lo0 = 1e9, lo1 = -1e9; const pts = ring.map(([lo, la], k) => { if (k) { const d = lo - ring[k - 1][0]; if (d > 180) add -= 360; else if (d < -180) add += 360 } lo += add; if (lo < lo0) lo0 = lo; if (lo > lo1) lo1 = lo; return [lo, la] });
+    for (const by of [0, lo1 > 180 ? -360 : lo0 < -180 ? 360 : 0]) { const r = by ? pts.map(([lo, la]) => [lo + by, la]) : pts; if (!off(r)) { r.forEach(([lo, la], k) => k ? P.lineTo(X(lo), Y(la)) : P.moveTo(X(lo), Y(la))); P.closePath() } if (lo1 <= 180 && lo0 >= -180) return }
+  };
   const sea = new Path2D(); o.bleed ? sea.rect(-20, F.y - 20, W + 40, H) : sea.rect(...(o.frame || [x0, y0, mw, mh])); card(g, W, H, sea, '#4f7f96', [14, 5, 8], .45);
   const land = new Path2D(), pieces = {}; await breathe();
   for (const cn of [...COUNTRIES]) { if ((o.bleed || o.frame) && cn.name === 'Antarctica') continue; const p = new Path2D(); for (const r of cn.rings) { ringPath(p, r); await breathe() } land.addPath(p); pieces[cn.name] = p }
@@ -575,7 +579,8 @@ function updateUI() {
   whereEl.textContent = stop === SHEET ? NAMES[stop] : `${stop} · ${NAMES[stop]}`;
   $$('.bar a[href^="#"]').forEach(a => a.removeAttribute('aria-current'));
   const cur = $(`#workMenu a[href="#${IDS[stop]}"]`); if (cur) cur.setAttribute('aria-current', 'true');
-  const top = navMap(stop) === 'work' ? $('#workBtn') : $(`.bar a[href="#${IDS[stop]}"]:not(#workMenu a)`); if (top) top.setAttribute('aria-current', 'true');
+  const tops = navMap(stop) === 'work' ? [$('#workBtn')] : $$('.bar a[href="#' + IDS[stop] + '"]').filter(a => !a.closest('#workMenu'));    // Work with us is there twice: in the nav and, on phones, on the bar
+  tops.forEach(a => a.setAttribute('aria-current', 'true'));
 }
 // a card taller than its space scrolls inside itself first
 const panel = () => stop === SHEET || pulled ? sheet : secs[visCard(stop)].querySelector('.card');
