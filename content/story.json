@@ -63,7 +63,8 @@
     "antalya": "ANTALYA · IAC 2026",
     "_stop5": "Stop 6 board. Name tags use the names on the team card; Sandhra's pin, polaroid and tag are greyed.",
     "_stop6": "Stop 7 world map. No shading until a cited dataset is approved. Never word it as expansion plans.",
-    "rwCase": "RWANDA · FIRST CASE STUDY"
+    "rwCase": "RWANDA · FIRST CASE STUDY",
+    "drag": "◂ DRAG THE MAP ▸"
   },
   "stops": [
     {

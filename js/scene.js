@@ -258,18 +258,19 @@ function drawPlaceholder(name, rect) {
 // ---------- flat card maps for stops 5 to 7 (flatLayer from zoom-flow.html) ----------
 // The frame: the map's box fitted into `box` (default: the prototype's 92% x 90% of the scene frame).
 const LONDON = [-0.128, 51.507];
-function flatFrame(b, cos, box) {
+function flatFrame(b, cos, box, off = 0) {
   const k = typeof cos === 'number' ? cos : cos ? Math.cos((b.s + b.n) / 2 * D2R) : 1, asp = (b.e - b.w) * k / (b.n - b.s);
   const [bx, by, bw, bh] = box || [F.cx - F.w * .46, F.cy - F.h * .45, F.w * .92, F.h * .9];
   let mw = bw, mh = mw / asp; if (mh > bh) { mh = bh; mw = mh * asp }
   const x0 = bx + (bw - mw) / 2, y0 = by + (bh - mh) / 2, X = lon => x0 + (lon - b.w) / (b.e - b.w) * mw, Y = lat => y0 + (b.n - lat) / (b.n - b.s) * mh;
-  return { rect: [x0, y0, mw, mh], X, Y, unit: mw / (b.e - b.w), A: { rw: [X(RWC[0]), Y(RWC[1])], uk: [X(LONDON[0]), Y(LONDON[1])], c: [F.cx, F.cy] } }
+  return { rect: [x0, y0, mw, mh], X, Y, unit: mw / (b.e - b.w), off, A: { rw: [X(RWC[0]) - off, Y(RWC[1])], uk: [X(LONDON[0]) - off, Y(LONDON[1])], c: [F.cx, F.cy] } }
 }
 // Kraft land on blue card, inner borders scored (a light edge and a faint crease), raised pieces, pins with tags.
 // bleed: the sea fills the whole screen under the bar, whatever the map's own box; frame: the sea is this rectangle
 // o: { b: bounds, cos, box, bleed, frame, raise: [country names], pins: [{ ll: [lat, lon], t, side, dy }] }
-async function flatLayer(o) {
-  const fr = flatFrame(o.b, o.cos, o.box), { X, Y } = fr, [x0, y0, mw, mh] = fr.rect, c = mk(W, H), g = c.getContext('2d');
+const mapWide = o => o.wide || W;
+async function flatLayer(o, W = mapWide(o)) {               // o.wide: a picture wider than the screen, to slide along (stop 7 on phones)
+  const fr = flatFrame(o.b, o.cos, o.box, o.off), { X, Y } = fr, [x0, y0, mw, mh] = fr.rect, c = mk(W, H), g = c.getContext('2d');
   const off = pts => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [lo, la] of pts) { if (lo < x0) x0 = lo; if (lo > x1) x1 = lo; if (la < y0) y0 = la; if (la > y1) y1 = la } return X(x1) < -40 || X(x0) > W + 40 || Y(y0) < -40 || Y(y1) > H + 40 };   // wholly off the screen
   // a coast that crosses the 180 degree line (Russia, Fiji) is followed across it, and drawn on both edges of the map
   const ringPath = (P, ring) => {
@@ -304,14 +305,17 @@ function mapFit(name) {
   const area = mapArea(), [x, y, w, h] = area; let b = MAPS[name], box = area;
   if (name === 'join') {                                // always the full width. cos stretches it north to south to fill tall screens
     const px = w / (b.e - b.w), span = b.n - b.s;
-    if (!wideMap()) { const mh = px * span / .62, f = [x, y + (h - mh) / 2, w, mh]; return { b, cos: .62, box: f, frame: f } }   // phones: a wide strip
+    if (!wideMap()) {                                  // phones: edge to edge at its true shape, about two screens wide, Rwanda in the middle; a drag slides it (join.js)
+      const n = 58, s = -44, cos = .85, wide = Math.max(w, Math.round(F.h / (n - s) * cos * (b.e - b.w)));
+      return { b: { ...b, n, s }, cos, box: [0, F.y, wide, F.h], bleed: true, wide, off: (RWC[0] - b.w) / (b.e - b.w) * wide - W / 2 };
+    }
     const cos = Math.min(1, Math.max(.75, px * span / h)), d = h * cos / px, n = d >= span ? b.n + (d - span) / 2 : 47;    // short screens: the far south goes behind the panel
     return { b: { ...b, n, s: n - d }, cos, box: area, bleed: true };
   }
   if (!wideMap()) box = name === 'team' ? [x, y + h * .36, w, h * .27] : [x + w * .02, y + h * .04, w * .96, h * .92];
   return { b, cos: b.cos, box, ...(wideMap() ? { bleed: true } : { frame: area }) };
 }
-const mapFrame = name => { const o = mapFit(name); return flatFrame(o.b, o.cos, o.box) };
+const mapFrame = name => { const o = mapFit(name); return flatFrame(o.b, o.cos, o.box, o.off) };
 
 // ---------- stage ----------
 const cv = $('#scene'), ctx = cv.getContext('2d');
@@ -454,9 +458,17 @@ function hitAt(e) {
   const near = hitsNow().map(h => [h, Math.min(...h.boxes.map(far))]).sort((p, q) => p[1] - q[1])[0];
   return near && near[1] < (m + 1) * 1e4 ? near[0] : null;
 }
+let popped = null, popAt = 0;                              // the pin springs up a little past its size, then settles
+function popIn(id) { const now = performance.now(); if (id !== popped) { popped = id; popAt = now } const t = reduce ? 1 : Math.min(1, (now - popAt) / 260), q = t - 1; return .4 + .6 * (1 + 2.7 * q * q * q + 1.7 * q * q) }
 function drawSel() {
+  if (!sel) popped = null;
   const h = sel && hitsNow().find(k => k.id === sel); if (!h) return;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.strokeStyle = '#f2c230'; ctx.lineWidth = 3.5 * u; ctx.lineJoin = 'round'; ctx.shadowColor = 'rgba(30,18,8,.55)'; ctx.shadowBlur = 5 * u;
+  if (h.pop) {
+    const { pin: [px, py], thread, grey } = h.pop, all = new Path2D(); all.rect(0, 0, W, H); hitsNow().forEach(o => o.boxes.forEach(b => all.rect(...b)));
+    ctx.save(); ctx.clip(all, 'evenodd'); ctx.lineWidth = 3 * u; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(px, py); ctx.quadraticCurveTo(...thread); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.shadowColor = 'transparent'; ctx.translate(px, py); const big = 1.55 * popIn(h.id); ctx.scale(big, big); pin(ctx, 0, 0, grey ? '#9c9284' : '#e3b62c'); ctx.restore();
+  }
   h.boxes.forEach(([x, y, w, k]) => ctx.strokeRect(x - 5 * u, y - 5 * u, w + 10 * u, k + 10 * u)); ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
   if (h.name) { const [x, y, w, k] = h.boxes[0], left = x > W * .6; tag(ctx, h.name.toUpperCase(), left ? x - 9 * u : x + w + 9 * u, y + k / 2, 0, left ? -1 : 1, innerWidth < 900 ? 13 : 14) }
 }

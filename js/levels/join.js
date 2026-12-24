@@ -2,7 +2,7 @@
 // the Systematic Observations Financing Facility (SOFF, a UN fund for missing basic weather stations) has support programmed:
 // https://un-soff.org/operations/countries/, "Readiness support programmed", 66 countries, read 24 Dec 2026. Rwanda, our first case
 // study, is on the list too and keeps its yellow pin. The list is about weather stations, not soil or slope sensors, and a pin is
-// not a partnership or a plan: the card says so. Nothing here moves or pings. Clicking a pin shows the country's name (hits).
+// not a partnership or a plan: the card says so. Nothing here pings. On phones the map is wider than the screen and a sideways drag slides it. Clicking a pin shows the country's name (hits).
 // Positions are rough middles of each country, for a pin on a world map only.
 
 const SOFF = { // name: [lat, lon]
@@ -23,12 +23,38 @@ const SOFF = { // name: [lat, lon]
 
 export default async function buildJoin(kit) {
   const { u, pin, tag } = kit, T = kit.labels, small = innerWidth < 900, join = await kit.cardMap('join', { raise: ['Rwanda'] }), g = join.img.getContext('2d');
-  const k = small ? .5 : .68, at = ([lat, lon]) => [join.X(lon < -150 ? lon + 360 : lon), join.Y(lat)];   // the map runs from 150 W eastward to 150 W
+  const k = small ? .6 : .68, at = ([lat, lon]) => [join.X(lon < -150 ? lon + 360 : lon), join.Y(lat)];   // the map runs from 150 W eastward to 150 W
   const names = Object.keys(SOFF).filter(n => n !== 'Rwanda'), boxes = {};
   names.forEach(n => {
     const [x, y] = at(SOFF[n]); g.save(); g.translate(x, y); g.scale(k, k); pin(g, 0, 0, '#c23a2b'); g.restore(); boxes[n] = [[x - 7 * k * u, y - 7 * k * u, 14 * k * u, 14 * k * u]];
   });
-  const [rx, ry] = at(SOFF.Rwanda); tag(g, T.rwCase, rx - 14 * u, ry + 22 * u, -.03, -1, small ? 12 : 14); pin(g, rx, ry);
-  join.hits = names.map(n => ({ id: n, name: n, boxes: boxes[n] }));
+  const [rx, ry] = at(SOFF.Rwanda); if (!small) tag(g, T.rwCase, rx - 14 * u, ry + 22 * u, -.03, -1, 14); pin(g, rx, ry);
+  if (!small) { join.hits = names.map(n => ({ id: n, name: n, boxes: boxes[n] })); return { join } }
+  // phones: the picture is wider than the screen. x is how far it has been dragged; it glides on a little after a drag and
+  // slides back to Rwanda when the visitor leaves, so the camera always meets it in the middle
+  const { W, F, reduce } = kit, off = join.off, lo = Math.min(0, W + off - join.img.width), hi = Math.max(0, off), d = W / innerWidth;
+  slide = { kit, x: 0, v: 0, held: false, used: false, by(dx) { this.x = Math.max(lo, Math.min(hi, this.x + dx * d)) } };
+  const S = slide;
+  join.draw = (ctx, now, s) => {
+    if (kit.at !== STOP) { S.held = false; S.v = 0; S.x = reduce || Math.abs(S.x) < 1 ? 0 : S.x * .84 }
+    else if (!S.held && Math.abs(S.v) > .15) { S.by(S.v); S.v *= .93 }
+    ctx.drawImage(join.img, Math.round(S.x - off), 0);
+    const x = rx - off + S.x; if (x > 0 && x < W + 150 * d) tag(ctx, T.rwCase, x - 12 * u, ry + 24 * u, -.03, -1, 12);      // Rwanda's label goes with its pin
+    if (kit.at === STOP && !S.used) tag(ctx, T.drag, W - 12 * d, F.y + 24 * d, .015, -1, 13);
+  };
+  join.hits = names.map(n => ({ id: n, name: n, get boxes() { return boxes[n].map(([x, y, w, h]) => [x - off + S.x, y, w, h]) } }));
   return { join };
 }
+
+const STOP = 7; let slide = null, drag = null, swallow = false;
+const onMap = e => innerWidth < 900 && slide && slide.kit.at === STOP && e.target instanceof Element && !!e.target.closest('#sceneBox') && !document.documentElement.classList.contains('pulled');
+document.addEventListener('pointerdown', e => { swallow = false; if (onMap(e) && e.isPrimary && !e.button) drag = { x: e.clientX, y: e.clientY, last: e.clientX, on: false } }, true);
+document.addEventListener('pointermove', e => {
+  if (!drag || !e.isPrimary) return;
+  if (!drag.on) { const dx = Math.abs(e.clientX - drag.x), dy = Math.abs(e.clientY - drag.y); if (Math.max(dx, dy) < 7) return; if (dy > dx) { drag = null; return } drag.on = slide.held = slide.used = true; drag.last = e.clientX }   // up and down still changes page
+  const dx = e.clientX - drag.last; drag.last = e.clientX; slide.by(dx); slide.v = slide.v * .4 + dx * .6; slide.kit.paint();
+});
+const drop = () => { if (drag && drag.on) { swallow = true; slide.held = false; if (slide.kit.reduce) slide.v = 0 } drag = null };
+document.addEventListener('pointerup', drop); document.addEventListener('pointercancel', drop);
+document.addEventListener('click', e => { if (swallow) { swallow = false; e.stopPropagation(); e.preventDefault() } }, true);      // the end of a drag is not a tap on a pin
+addEventListener('wheel', e => { if (onMap(e) && Math.abs(e.deltaX) > Math.abs(e.deltaY)) { slide.used = true; slide.v = 0; slide.by(-e.deltaX); slide.kit.paint() } }, { passive: true });

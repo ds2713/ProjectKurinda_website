@@ -2,7 +2,7 @@
 // at each city; each person's polaroid (striped until its photo has loaded, or if there is none), with the name typed on
 // its white strip, hangs clear of the others out over the Atlantic and to the east and south, tied to the pin by a thread. Sandhra George, the
 // former member, is greyed like her slip on the card. Names come from the team card (story.json, or index.html).
-// Clicking a photo lights up that person's slip on the card (hits).
+// Pointing at or clicking a photo lights up that person's slip on the card, their thread and their pin (hits).
 
 const CITY = { // [lat, lon]
   London: [51.507, -0.128], Oxford: [51.752, -1.258], Harwell: [51.575, -1.315], Glasgow: [55.864, -4.252],
@@ -79,7 +79,7 @@ export default async function buildTeam(kit) {
     const bottom = p.y + PH, dx = p.px - p.x; let tx = p.x, ty = p.y + 3 * u;
     if (bottom < p.py) ty = bottom - 4 * u; else if (Math.abs(dx) > P && p.y < p.py + P) { tx = p.x + Math.sign(dx) * P * .48; ty = p.y + PH * .5 }
     g.save(); if (p.former) g.globalAlpha = .5; g.strokeStyle = 'rgba(42,33,24,.7)'; g.lineWidth = 1.2 * u; g.beginPath(); g.moveTo(p.px, p.py);
-    g.quadraticCurveTo((p.px + tx) / 2, (p.py + ty) / 2 + 14 * u, tx, ty); g.stroke(); g.restore();
+    p.thread = [(p.px + tx) / 2, (p.py + ty) / 2 + 14 * u, tx, ty]; g.quadraticCurveTo(...p.thread); g.stroke(); g.restore();
   });
   items.forEach(p => {
     polaroid(kit, g, p.x, p.y, P, PH, p.rot, p.former, PHOTOS[p.photo], split(p.name), fs);
@@ -87,5 +87,5 @@ export default async function buildTeam(kit) {
   });
   // small pins: Oxford, Harwell and London almost touch
   items.forEach(p => { g.save(); g.translate(p.px, p.py); g.scale(.62, .62); pin(g, 0, 0, p.former ? '#9c9284' : '#e3b62c'); g.restore() });
-  return { team: { img: c, unit: map.unit, A: { uk: [map.X(LONDON[0]), map.Y(LONDON[1])], c: [F.cx, F.cy] }, hits: items.map(p => ({ id: p.name, boxes: p.boxes })) } };
+  return { team: { img: c, unit: map.unit, A: { uk: [map.X(LONDON[0]), map.Y(LONDON[1])], c: [F.cx, F.cy] }, hits: items.map(p => ({ id: p.name, boxes: p.boxes, pop: { pin: [p.px, p.py], thread: p.thread, grey: p.former } })) } };
 }

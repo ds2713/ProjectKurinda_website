@@ -44,15 +44,26 @@ function fetchElev() {
   return fetching;
 }
 
-function cloud(g, x, y, r, a, u, sh) {
-  g.save(); g.globalAlpha *= a; const p = new Path2D(); [[0, 0, 1], [-.9, .2, .7], [.9, .25, .75], [-.4, -.45, .75], [.45, -.4, .7], [1.6, .4, .5], [-1.5, .45, .5]].forEach(([dx, dy, s]) => { p.moveTo(x + dx * r + s * r, y + dy * r); p.arc(x + dx * r, y + dy * r, s * r, 0, 7) });
-  sh(g, 10, 5, 12, .45); g.fillStyle = '#efe6d2'; g.fill(p); g.restore(); g.save(); g.globalAlpha *= a * .5; g.strokeStyle = 'rgba(42,33,24,.35)'; g.lineWidth = .8 * u; g.stroke(p); g.restore();
+// A cloud of cut paper: three sheets stacked like the hills, each one smaller, lower and lighter, with its own soft shadow. Drawn once, then only moved.
+const PUFFS = [
+  ['#dfd5be', [[0, 0, 1], [-.9, .2, .7], [.9, .25, .75], [-.4, -.45, .75], [.45, -.4, .7], [1.6, .4, .5], [-1.5, .45, .5]]],
+  ['#eee6d4', [[-.15, .2, .8], [-.95, .4, .52], [.75, .42, .58], [.3, -.08, .6], [1.35, .58, .33], [-1.4, .62, .3]]],
+  ['#fdf9ef', [[-.35, .48, .5], [.3, .42, .56], [-.88, .64, .3], [.88, .66, .3]]],
+];
+function paperCloud(r, { mk, sh, grain, u }) {
+  const w = Math.ceil(r * 5.2), h = Math.ceil(r * 3.8), c = mk(w, h), g = c.getContext('2d');
+  PUFFS.forEach(([col, puffs], i) => {
+    const p = new Path2D(); puffs.forEach(([dx, dy, s]) => { const x = w / 2 + dx * r, y = h * .46 + dy * r; p.moveTo(x + s * r, y); p.arc(x, y, s * r, 0, 7) });
+    g.save(); i ? sh(g, 5, 1, 2.5, .4) : sh(g, 10, 4, 9, .45); g.fillStyle = col; g.fill(p); g.restore();
+  });
+  grain(g, w, h); return c;
 }
+function cloud(g, img, x, y, k, a) { g.save(); g.globalAlpha *= a; g.drawImage(img, x - img.width * k / 2, y - img.height * k * .46, img.width * k, img.height * k); g.restore() }
 const fmt = (s, o) => (s || '').replace(/\{(\w+)\}/g, (_, k) => o[k]);
 
 export default async function buildRwanda(kit) {
   const { F, W, H, u, mk, rng, breathe, sm, sh, card, grain, tag, pin, drawSat, COUNTRIES, ARCLL, USE, KRAFT, RWC, NWP, reduce } = kit;
-  const T = kit.labels;
+  const T = kit.labels; let puff = null;
   const k = Math.min(F.w * .74 / CROP.w, F.h * .74 / CROP.h);
   const ox = F.cx - mx(RWC[0]) * k, oy = F.cy - my(RWC[1]) * k;
   const geo = (lon, lat) => [ox + mx(lon) * k, oy + my(lat) * k];
@@ -186,7 +197,7 @@ export default async function buildRwanda(kit) {
         const off = reduce ? 0 : (now * 90 * u) % (26 * u); g.save(); g.globalAlpha = base * cl * ra * .8; g.strokeStyle = '#2f6d9c'; g.lineWidth = 1.4 * u; g.lineCap = 'round'; g.beginPath();
         drops.forEach(([dx, dy]) => { const rx = ex + dx * Rw + drift, ry = ey + dy * Rw + off; g.moveTo(rx, ry); g.lineTo(rx - 4 * u, ry + 10 * u) }); g.stroke(); g.restore();
       }
-      [[-.1, -.1, 1], [.03, -.15, .8], [.12, -.07, .9]].forEach(([dx, dy, sc], j) => cloud(g, ex + dx * Rw + drift * (1 + j * .25), ey + dy * Rw, sc * Rw * .055, cl, u, sh));
+      [[-.1, -.1, 1], [.03, -.15, .8], [.12, -.07, .9]].forEach(([dx, dy, sc], j) => cloud(g, puff || (puff = paperCloud(Rw * .055, kit)), ex + dx * Rw + drift * (1 + j * .25), ey + dy * Rw, sc, cl));
     }
     // the event: hours long, between the passes; over before the next one
     if (ea > .003) { const over = d > STRIP.ev[1]; g.save(); g.globalAlpha = base * ea; pin(g, ex, ey, over ? '#8c7b66' : '#a33b2b'); tag(g, over ? T.eventOver : T.event, ex + 14 * u, ey + 18 * u, .03, 1); g.restore() }
