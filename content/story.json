@@ -178,10 +178,10 @@
       "name": "Work with us",
       "title": "Work with us",
       "body": [
-        "Rwanda is not alone. Across the Global South, basic data from the ground is missing: in the poorest countries and small island states, only 9% of the weather stations needed report to international standards.",
+        "Rwanda is not alone. Across the Global South, only 9% of the weather stations needed report to international standards.",
         "The red pins, with Rwanda, are the 66 countries in the UN fund set up to close that gap. We bring the hardware, the engineering and testing, and an open design that can be adapted. Our partners bring the local experts for integration and maintenance."
       ],
-      "note": "The list covers weather stations, not soil or slope sensors. A pin is not a partnership or a planned deployment.",
+      "note": "The 9% is for the least developed countries and small island states. The list covers weather stations, not soil or slope sensors. A pin is not a partnership or a planned deployment.",
       "links": [
         { "text": "Country list: SOFF, a UN fund, December 2026", "href": "https://un-soff.org/operations/countries/" },
         { "text": "The 9%: SOFF annual report 2025 (PDF)", "href": "https://mptf.undp.org/sites/default/files/documents/2026-05/soff_fund_report_2025.pdf" }
