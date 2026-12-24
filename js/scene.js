@@ -35,7 +35,7 @@ function modesHTML(m) {
 }
 // a team slip's pictures: the photo (or a striped placeholder) on the left, the employer's logo top right. Both are decorative
 // (the name and the employer are in the text), and lazy, so nothing loads before the team card is on screen.
-const slipPics = m => `<span class="ph" aria-hidden="true">${m.photo ? `<img src="${esc(m.photo)}" alt="" width="280" height="280" loading="lazy">` : ''}</span>` +
+const slipPics = m => `<span class="ph" aria-hidden="true">${m.photo ? `<img src="${esc(m.photo)}" alt="" width="420" height="420" loading="lazy">` : ''}</span>` +
   (m.logo ? `<img class="org" src="${esc(m.logo.src)}" alt="" width="${m.logo.w}" height="${m.logo.h}" loading="lazy">` : '');
 function stopHTML(s, i) {
   const H = i ? 'h2' : 'h1';
@@ -195,7 +195,7 @@ function globeLayer(R, onRw, o = {}) {
 const kit = {
   reduce, mk, rng, tick, sm, sh, grain, card, kraftOver, tag, pin, drawSat, satOnGlobe, wire,
   D2R, xyz, RWC, NWP, COUNTRIES, ViewC, landPath, split, orbitPts, front, globeLayer, KRAFT,
-  noise, flatFrame: (...a) => flatFrame(...a), flatLayer: o => flatLayer(o), get MAPS() { return MAPS }, LONDON: [-0.128, 51.507],
+  noise, flatFrame: (...a) => flatFrame(...a), flatLayer: o => flatLayer(o), get MAPS() { return MAPS }, worldMap: o => flatLayer({ b: MAPS.world, box: worldBox(), bleed: true, ...o }), worldBox: () => worldBox(), LONDON: [-0.128, 51.507],
   get story() { return TEXT },
   get restingAt() { return anim ? -1 : stop },          // the stop the camera rests on, or -1 during a move
   get ARCLL() { return ARCLL }, get USE() { return USE }, paint: () => paint(),
@@ -223,12 +223,13 @@ function flatFrame(b, cos, box) {
   return { rect: [x0, y0, mw, mh], X, Y, unit: mw / (b.e - b.w), A: { rw: [X(RWC[0]), Y(RWC[1])], uk: [X(LONDON[0]), Y(LONDON[1])], c: [F.cx, F.cy] } }
 }
 // Kraft land on blue card, inner borders scored (a light edge and a faint crease), raised pieces, pins with tags.
-// o: { b: bounds, cos, box, raise: [country names], pins: [{ ll: [lat, lon], t, side, dy }] }
+// bleed: the sea fills the whole screen under the bar, whatever the map's own box
+// o: { b: bounds, cos, box, bleed, raise: [country names], pins: [{ ll: [lat, lon], t, side, dy }] }
 function flatLayer(o) {
   const fr = flatFrame(o.b, o.cos, o.box), { X, Y } = fr, [x0, y0, mw, mh] = fr.rect, c = mk(W, H), g = c.getContext('2d');
   const ringPath = (P, ring) => { let px = null; ring.forEach(([lo, la], j) => { const x = X(lo), y = Y(la); if (!j || Math.abs(lo - px) > 180) P.moveTo(x, y); else P.lineTo(x, y); px = lo }); P.closePath() };
-  const sea = new Path2D(); sea.rect(x0, y0, mw, mh); card(g, W, H, sea, '#4f7f96', [14, 5, 8], .45);
-  const land = new Path2D(), pieces = {}; COUNTRIES.forEach(cn => { const p = new Path2D(); cn.rings.forEach(r => ringPath(p, r)); land.addPath(p); pieces[cn.name] = p });
+  const sea = new Path2D(); o.bleed ? sea.rect(-20, F.y - 20, W + 40, H) : sea.rect(x0, y0, mw, mh); card(g, W, H, sea, '#4f7f96', [14, 5, 8], .45);
+  const land = new Path2D(), pieces = {}; COUNTRIES.forEach(cn => { if (o.bleed && cn.name === 'Antarctica') return; const p = new Path2D(); cn.rings.forEach(r => ringPath(p, r)); land.addPath(p); pieces[cn.name] = p });
   g.save(); g.clip(sea); g.save(); g.translate(-.9 * u, -.9 * u); g.fillStyle = '#e3c9a0'; g.fill(land); g.restore(); card(g, W, H, land, '#c9a27a', [4, 2, 3], .55);
   const inner = new Path2D(); ARCLL.forEach((a, i) => { if (USE[i] < 2) return; a.forEach(([lo, la], j) => { j && Math.abs(lo - a[j - 1][0]) < 180 ? inner.lineTo(X(lo), Y(la)) : inner.moveTo(X(lo), Y(la)) }) });
   g.save(); g.translate(.7 * u, .7 * u); g.strokeStyle = 'rgba(255,242,220,.45)'; g.lineWidth = .9 * u; g.stroke(inner); g.restore(); g.strokeStyle = 'rgba(42,26,10,.32)'; g.lineWidth = .8 * u; g.stroke(inner);
@@ -238,7 +239,11 @@ function flatLayer(o) {
   grain(g, W, H);
   return Object.assign(fr, { img: c, note: [x0 + mw * .03, y0 + mh * .08] });
 }
-const MAPS = { plan: { w: -20, e: 48, s: -12, n: 62 }, europe: { w: -11, e: 29, s: 37, n: 61 }, world: { w: -170, e: 190, s: -56, n: 80 } };
+// Stops 5 and 6 share one world map across the whole screen, in the same place, so one flows into the other.
+// The land sits in the space above the panel: on wide screens the panel is a strip along the bottom (css: #our-team, #work-with-us).
+const PANEL = 290;
+function worldBox() { return innerWidth >= 900 ? [0, F.y, W, Math.max(H * .45, H - F.y - PANEL * DPR)] : [0, F.y, W, F.h] }
+const MAPS = { plan: { w: -20, e: 48, s: -12, n: 62 }, world: { w: -170, e: 190, s: -56, n: 80 } };
 
 // ---------- stage ----------
 const cv = $('#scene'), ctx = cv.getContext('2d');
@@ -261,7 +266,7 @@ function redrawTeam() {
 function maps(L) {
   if (LATER) { LATER.forEach(f => Object.assign(L, f(kit))); return }
   const S = n => (TEXT ? TEXT.stops[n].name : NAMES[n]);
-  const plan = flatFrame(MAPS.plan, true), eu = flatFrame(MAPS.europe, true), world = flatFrame(MAPS.world);
+  const plan = flatFrame(MAPS.plan, true), eu = flatFrame(MAPS.world, false, worldBox()), world = flatFrame(MAPS.world, false, worldBox());
   L.plan = Object.assign(placeholder(S(4), plan.rect), plan);
   L.team = Object.assign(placeholder(S(5), eu.rect), eu);
   L.join = Object.assign(placeholder(S(6), world.rect), world);
@@ -274,10 +279,19 @@ function edges(L) {
 }
 let LAY = null, EDGES = null, EW = [], CW = [], ready = false, building = 0;
 
+// How many canvas pixels per CSS pixel. At least 2, so labels stay readable when the visitor zooms the page in, but
+// never more than PIXELS in all: every picture is a canvas of this size, and phones run out of canvas memory.
+// Two slow camera moves in a row and the pictures are drawn again at the old, lighter 1.5 (see arrive()).
+const PIXELS = 5.5e6; let light = false, slow = 0;
+function sharpness(cw, ch) {
+  const d = devicePixelRatio || 1;
+  return light ? Math.min(1.5, d) : Math.min(cw < 900 ? 2.5 : 3, Math.max(2, d), Math.max(1.5, Math.sqrt(PIXELS / (cw * ch))));
+}
 async function build() {
   const my = ++building;
-  DPR = Math.min(1.5, devicePixelRatio || 1);
-  const cw = innerWidth, ch = innerHeight, bar = $('#bar').offsetHeight, root = document.documentElement.style;
+  const cw = innerWidth, ch = innerHeight;
+  DPR = sharpness(cw, ch);
+  const bar = $('#bar').offsetHeight, root = document.documentElement.style;
   const w = Math.round(cw * DPR), h = Math.round(ch * DPR), desk = cw >= 900;
   let f, ftop = 0;
   if (desk) f = { x: 150 * DPR, y: bar * DPR, w: w * .64 - 150 * DPR, h: h - bar * DPR };
@@ -379,7 +393,8 @@ function go(n, { push = true, from = 'gesture' } = {}) {
   if (!dur) arrive();
 }
 function arrive() {
-  if (mv) { const d = mv.dts.slice(1), avg = d.reduce((x, y) => x + y, 0) / Math.max(1, d.length); lastMoveStats = { from: mv.from, to: mv.to, frames: d.length + 1, avgMs: +avg.toFixed(2), fps: +(1000 / avg).toFixed(1), worstMs: +Math.max(0, ...d).toFixed(1), over20ms: d.filter(x => x > 20).length }; mv = null }
+  if (mv) { const d = mv.dts.slice(1), avg = d.reduce((x, y) => x + y, 0) / Math.max(1, d.length); lastMoveStats = { from: mv.from, to: mv.to, frames: d.length + 1, avgMs: +avg.toFixed(2), fps: +(1000 / avg).toFixed(1), worstMs: +Math.max(0, ...d).toFixed(1), over20ms: d.filter(x => x > 20).length }; mv = null;
+    slow = avg > 34 ? slow + 1 : 0; if (slow >= 2 && !light && !queued) { light = true; build() } }
   live.textContent = NAMES[stop];
   if (stop >= 1) { wantTerrain(); wantLater() }       // the visitor has left the first screen
   paint(); updateMore();

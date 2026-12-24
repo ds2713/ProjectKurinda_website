@@ -15,7 +15,7 @@ GitHub Pages serves the `main` branch at kurinda.space (`CNAME`; don't edit it).
 | `js/levels/` | One file per stop: `orbit.js` (0), `earth.js` (1), `rwanda.js` (2), `catchment.js` (3), `plan.js` (4), `team.js` (5), `join.js` (6). Stops 4 to 6 load only once the visitor leaves the first screen. |
 | `content/story.json` | All site text: cards, nav, buttons, canvas labels, footer, the 404 page. |
 | `assets/data/` | Map data: `world-simple.js` (Natural Earth countries) and `rwanda-elev.png` (Rwanda elevation for stop 2), plus their sources. |
-| `assets/img/` | Logo (`kurinda-logo.svg`), favicons, the share image (`share.jpg`), `team/` (photos, 280 px square WebP) and `logos/` (team members' employers). |
+| `assets/img/` | Logo (`kurinda-logo.svg`), favicons, the share image (`share.jpg`), `team/` (photos, 420 px square WebP) and `logos/` (team members' employers). |
 | `assets/papers/` | The three PDFs linked from the site. |
 | `.claude/` | Local tools: `serve.ps1` (preview server), `check-links.ps1` (link check), `simplify-world.ps1` (makes `world-simple.js`). |
 
